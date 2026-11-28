@@ -1,0 +1,29 @@
+name: Problema no app
+description: "Falha, travamento, mensagem de erro ou comportamento inesperado"
+labels: [bug]
+body:
+  - type: textarea
+    id: descricao
+    attributes:
+      label: Descrição
+      description: O que aconteceu e o que era esperado.
+    validations:
+      required: true
+  - type: textarea
+    id: passos
+    attributes:
+      label: Passos para reproduzir
+      placeholder: |
+        1. Acessar a aba Grupo
+        2. Clicar em ...
+        3. Observar ...
+  - type: input
+    id: ambiente
+    attributes:
+      label: Ambiente
+      placeholder: "Ex.: Android, Chrome 131"
+  - type: textarea
+    id: evidencias
+    attributes:
+      label: Evidências
+      description: Capturas de tela ou mensagens de erro, se houver.

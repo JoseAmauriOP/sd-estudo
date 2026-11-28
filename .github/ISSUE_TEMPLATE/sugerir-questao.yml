@@ -1,0 +1,51 @@
+name: Sugerir questão
+description: Proposta de questão nova para o banco
+labels: [questao-nova]
+body:
+  - type: dropdown
+    id: topico
+    attributes:
+      label: Tópico
+      options:
+        - Fundamentos e arquiteturas
+        - Comunicação, middleware e falhas
+        - Programação paralela (MPI, Pthreads, OpenMP)
+        - Líder, difusão e coleta
+        - Exclusão mútua e semáforo distribuído
+        - Deadlock
+        - Tempo, ordenação e snapshot
+        - Transações e consistência
+        - HPC, Cloud e Big Data
+        - IoT, Fog e Edge
+    validations:
+      required: true
+  - type: textarea
+    id: enunciado
+    attributes:
+      label: Enunciado
+      description: Questão discursiva, preferencialmente envolvendo análise de trade-offs.
+    validations:
+      required: true
+  - type: textarea
+    id: resposta
+    attributes:
+      label: Resposta-modelo
+      description: Resposta completa, correspondente à nota máxima.
+    validations:
+      required: true
+  - type: textarea
+    id: rubrica
+    attributes:
+      label: Rubrica
+      description: De 3 a 8 critérios verificáveis, um por linha.
+    validations:
+      required: true
+  - type: textarea
+    id: aprofundamento
+    attributes:
+      label: Pergunta de aprofundamento (opcional)
+  - type: input
+    id: fonte
+    attributes:
+      label: Fonte
+      placeholder: "Ex.: Algoritmos Distribuídos, slide 57 / Coulouris, cap. 15"

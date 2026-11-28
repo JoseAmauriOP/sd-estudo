@@ -1,0 +1,30 @@
+name: Erro numa questão
+description: "Resposta-modelo incorreta, rubrica incompleta ou enunciado ambíguo"
+labels: [conteudo]
+body:
+  - type: input
+    id: questao
+    attributes:
+      label: Questão
+      description: "Identificador (ex.: mutex-01) ou início do enunciado."
+    validations:
+      required: true
+  - type: dropdown
+    id: tipo
+    attributes:
+      label: Tipo de problema
+      options:
+        - Erro técnico na resposta-modelo
+        - Critério ausente na rubrica
+        - Critério incorreto ou não verificável
+        - Enunciado ambíguo
+        - Outro
+    validations:
+      required: true
+  - type: textarea
+    id: correcao
+    attributes:
+      label: Correção proposta
+      description: Descreva a correção e, se possível, cite a fonte (slide ou capítulo da bibliografia).
+    validations:
+      required: true
