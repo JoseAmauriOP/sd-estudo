@@ -8,6 +8,7 @@ import Settings from './pages/Settings'
 import Guide from './pages/Guide'
 import { Cuia } from './components/Art'
 import { ensureProfile } from './lib/api'
+import { CONTRIBUTING_URL, ISSUES_URL } from './lib/config'
 
 export const SESSION = 'sdestudo_user'
 export const TABS = [
@@ -86,7 +87,14 @@ export default function App() {
         {tab === 'guia' && <Guide go={go} />}
         {tab === 'config' && <Settings user={user} onLogout={logout} />}
       </main>
-      <footer>Feito pela turma, pra turma · bons estudos!</footer>
+      <footer>
+        <p>Feito pela turma, pra turma · bons estudos!</p>
+        <p className="footer-links">
+          <a href={ISSUES_URL} target="_blank" rel="noreferrer">Achou um erro? Reporta aqui</a>
+          <span aria-hidden="true"> · </span>
+          <a href={CONTRIBUTING_URL} target="_blank" rel="noreferrer">Quer ajudar no projeto?</a>
+        </p>
+      </footer>
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import Link from '../components/Link'
 import { MIN_PUBLICO } from '../lib/privacy'
+import { CONTRIBUTING_URL, ISSUES_URL, REPO_URL } from '../lib/config'
 
 // Aba "Como usar": explica o sistema e o porquê de cada etapa
 export default function Guide({ go }) {
@@ -66,6 +67,16 @@ export default function Guide({ go }) {
         <details><summary>Me avaliei errado numa questão. E agora?</summary><p>Sem problema: ela volta no dia agendado e tu se avalia de novo. Vale a avaliação mais recente.</p></details>
         <details><summary>A IA deu erro de limite.</summary><p>No plano gratuito há limite de uso por minuto e por dia. Espera um pouco e tenta de novo. Tudo funciona sem IA também.</p></details>
         <details><summary>Quero começar do zero.</summary><p>Em <Link to='config' go={go}>Ajustes → Começar do zero</Link> tu apaga tuas respostas e revisões. Não dá pra desfazer.</p></details>
+      </div>
+
+      <div className="card destaque">
+        <h3>Achou um erro ou quer ajudar?</h3>
+        <p>O SD Estudo é da turma e o código é aberto. Uma resposta-modelo errada atrapalha todo mundo, então se tu achar uma, avisa!</p>
+        <ul>
+          <li><a href={ISSUES_URL} target="_blank" rel="noreferrer">Reportar um problema ou erro numa questão</a> (tem formulário pronto, não precisa programar)</li>
+          <li><a href={CONTRIBUTING_URL} target="_blank" rel="noreferrer">Guia pra contribuir</a> com questões novas ou com o código</li>
+          <li><a href={REPO_URL} target="_blank" rel="noreferrer">Repositório no GitHub</a></li>
+        </ul>
       </div>
 
       <div className="row">

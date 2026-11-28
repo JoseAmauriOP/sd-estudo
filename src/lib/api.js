@@ -3,12 +3,19 @@ import { db } from './db'
 import { nextReview } from './srs'
 
 export async function login(name, groupCode) {
-  const row = { name: name.trim(), group_code: groupCode.trim().toLowerCase() }
+  const row = { name: name.replace(/\s+/g, ' ').trim(), group_code: groupCode.trim().toLowerCase() }
   if (row.name.length < 2) throw new Error('O nome precisa ter pelo menos 2 letras.')
   if (!row.group_code) throw new Error('Informa o código do grupo.')
-  const found = await db.select('profiles', row)
-  if (found.length) return found[0]
+  // Acha a pessoa ignorando maiúsculas, acentos e espaços extras ("amauri" = "Amauri" = "Amaurí")
+  const key = nameKey(row.name)
+  const found = (await db.select('profiles', { group_code: row.group_code }, { order: 'created_at' }))
+    .find(p => nameKey(p.name) === key)
+  if (found) return found
   return db.insert('profiles', row)
+}
+
+export function nameKey(name) {
+  return name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase()
 }
 
 // Confere se o perfil salvo no navegador ainda existe no banco.

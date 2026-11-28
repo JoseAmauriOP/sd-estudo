@@ -175,3 +175,7 @@ button.perigo { background: var(--vermelho); color: #fff; border-color: var(--ve
 .passo:nth-of-type(4) .passo-num { background: var(--erva); }
 .faq summary { cursor: pointer; font-weight: 600; padding: .45rem 0; }
 .faq details { border-top: 1px dashed var(--line); }
+
+footer p { margin: .2rem 0; }
+.footer-links a { color: var(--muted); font-weight: 500; }
+.footer-links a:hover { color: var(--verde); }

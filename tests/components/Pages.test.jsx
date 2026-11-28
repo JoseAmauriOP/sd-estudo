@@ -148,6 +148,16 @@ describe('<Study /> e <Guide />', () => {
     await user.click(screen.getByRole('button', { name: 'Primeiro quero estudar' }))
     expect(go).toHaveBeenCalledWith('estudar')
   })
+
+  it('Guia aponta pro repositório: reportar problema e guia de contribuição', () => {
+    setup(<Guide go={() => {}} />)
+    expect(screen.getByRole('link', { name: /Reportar um problema/ }))
+      .toHaveAttribute('href', 'https://github.com/JoseAmauriOP/sd-estudo/issues/new/choose')
+    const guia = screen.getByRole('link', { name: 'Guia pra contribuir' })
+    expect(guia).toHaveAttribute('href', 'https://github.com/JoseAmauriOP/sd-estudo/blob/main/CONTRIBUTING.md')
+    expect(guia).toHaveAttribute('target', '_blank')
+    expect(guia).toHaveAttribute('rel', 'noreferrer')
+  })
 })
 
 describe('textos no tom da turma', () => {

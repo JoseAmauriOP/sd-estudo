@@ -48,6 +48,15 @@ describe('<App /> — sessão e navegação', () => {
     expect(screen.getByRole('heading', { name: 'Vai treinar como?' })).toBeInTheDocument()
   })
 
+  it('rodapé tem links pra reportar erro e contribuir', async () => {
+    const ana = await api.login('Ana', 'sd-ufc-2026')
+    localStorage.setItem(SESSION, JSON.stringify(ana))
+    setup(<App />)
+    await screen.findByText('E aí, Ana!')
+    expect(screen.getByRole('link', { name: /Achou um erro/ })).toHaveAttribute('href', expect.stringMatching(/\/issues\/new\/choose$/))
+    expect(screen.getByRole('link', { name: /Quer ajudar no projeto/ })).toHaveAttribute('href', expect.stringMatching(/CONTRIBUTING\.md$/))
+  })
+
   it('hash desconhecido cai no início', async () => {
     location.hash = '#nao-existe'
     const ana = await api.login('Ana', 'sd-ufc-2026')

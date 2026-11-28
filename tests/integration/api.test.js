@@ -29,6 +29,14 @@ describe.each(Object.entries(backends))('api com banco %s', (name, make) => {
     it('é idempotente: mesmo nome + grupo = mesmo perfil', async () => {
       expect((await api.login('Ana', 'TURMA-1')).id).toBe(ana.id)
     })
+    it('não cria pessoa duplicada por maiúscula, acento ou espaço', async () => {
+      for (const variant of ['ana', 'ANA', '  Ana ', 'Aná']) expect((await api.login(variant, 'turma-1')).id).toBe(ana.id)
+      expect(await api.groupMembers(ana)).toHaveLength(2)
+      expect((await api.login('ana', 'turma-1')).name).toBe('Ana') // mantém o nome como foi cadastrado
+    })
+    it('nomes diferentes continuam sendo pessoas diferentes', async () => {
+      expect((await api.login('Ana Paula', 'turma-1')).id).not.toBe(ana.id)
+    })
     it('valida nome curto e grupo vazio', async () => {
       await expect(api.login('A', 'g')).rejects.toThrow(/2 letras/)
       await expect(api.login('Ana', '   ')).rejects.toThrow(/código do grupo/)
