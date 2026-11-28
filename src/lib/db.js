@@ -3,8 +3,11 @@
 // - localStorage (fallback) → funciona só neste navegador, útil para testar ou estudar offline
 import { createClient } from '@supabase/supabase-js'
 
-const url = import.meta.env.VITE_SUPABASE_URL
-const key = import.meta.env.VITE_SUPABASE_ANON_KEY
+import { SUPABASE_URL, SUPABASE_KEY } from './config'
+
+// Variáveis de ambiente (se existirem) têm prioridade; string vazia força o modo local.
+const url = import.meta.env.VITE_SUPABASE_URL ?? SUPABASE_URL
+const key = import.meta.env.VITE_SUPABASE_ANON_KEY ?? SUPABASE_KEY
 
 export const isShared = Boolean(url && key)
 const supabase = isShared ? createClient(url, key) : null
