@@ -3,8 +3,11 @@
 // - localStorage (fallback) → funciona só neste navegador, útil para testar ou estudar offline
 import { createClient } from '@supabase/supabase-js'
 
-const url = import.meta.env.VITE_SUPABASE_URL
-const key = import.meta.env.VITE_SUPABASE_ANON_KEY
+import { SUPABASE_URL, SUPABASE_KEY } from './config'
+
+// Variáveis de ambiente (se existirem) têm prioridade; string vazia força o modo local.
+const url = import.meta.env.VITE_SUPABASE_URL ?? SUPABASE_URL
+const key = import.meta.env.VITE_SUPABASE_ANON_KEY ?? SUPABASE_KEY
 
 export const isShared = Boolean(url && key)
 const supabase = isShared ? createClient(url, key) : null
@@ -57,7 +60,7 @@ const local = {
 // ---------- back-end Supabase ----------
 function applyFilters(q, filters = {}) {
   for (const [col, cond] of Object.entries(filters)) {
-    if (cond && typeof cond === 'object' && 'in' in cond) q = q.in(col, cond.in.length ? cond.in : ['__vazio__'])
+    if (cond && typeof cond === 'object' && 'in' in cond) q = q.in(col, cond.in)
     else if (cond && typeof cond === 'object' && 'neq' in cond) q = q.neq(col, cond.neq)
     else q = q.eq(col, cond)
   }
@@ -68,7 +71,10 @@ function check({ data, error }) {
   return data
 }
 const remote = {
-  async select(table, filters, { order } = {}) {
+  async select(table, filters = {}, { order } = {}) {
+    // Filtro "in" com lista vazia não casa com nada: devolve vazio sem consultar
+    // (evita enviar valor inválido para colunas uuid)
+    if (Object.values(filters).some(c => c && typeof c === 'object' && 'in' in c && c.in.length === 0)) return []
     let q = applyFilters(supabase.from(table).select('*'), filters)
     if (order) q = q.order(order, { ascending: true })
     return check(await q)

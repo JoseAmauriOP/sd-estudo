@@ -21,7 +21,7 @@ export default function Feynman({ user }) {
   }
   useEffect(() => { load() }, [user])
 
-  if (error) return <p className="error">Erro: {error}</p>
+  if (error) return <p className="error">Não consegui carregar: {error}</p>
   if (!data) return <p className="muted">Carregando…</p>
   const nameOf = id => data.members.find(m => m.id === id)?.name || '?'
   const exps = data.exps.filter(e => e.topic_id === topic)
@@ -35,8 +35,8 @@ export default function Feynman({ user }) {
   return (
     <div>
       <div className="card">
-        <h3>Explique para o grupo (técnica de Feynman)</h3>
-        <p className="muted small">Escolha um tópico e explique como se fosse para um colega que faltou à aula: defina cada termo, use um exemplo concreto e diga onde o mecanismo falha. Quem lê deixa pelo menos 2 perguntas; quem explicou responde. Onde você travar é exatamente o que precisa estudar.</p>
+        <h3>Explica pra galera</h3>
+        <p className="muted small">Escolhe um tópico e explica como se fosse pra um colega que faltou a aula: define cada termo, dá um exemplo concreto e diz onde a coisa falha. Quem lê deixa pelo menos 2 perguntas e quem explicou responde. Onde tu travar é justamente o que precisa estudar.</p>
         <div className="topic-tabs">
           {topics.map(t => {
             const n = data.exps.filter(e => e.topic_id === t.id).length
@@ -50,10 +50,10 @@ export default function Feynman({ user }) {
       ))}
 
       <div className="card">
-        <h3>Escrever minha explicação deste tópico</h3>
-        <textarea rows={8} value={draft} onChange={e => setDraft(e.target.value)} placeholder="Explique com suas palavras…" />
-        <button className="primary" disabled={draft.trim().length < 80 || saving} onClick={publish}>Publicar para o grupo</button>
-        <span className="muted small"> mínimo de 80 caracteres</span>
+        <h3>Escrever minha explicação</h3>
+        <textarea rows={8} value={draft} onChange={e => setDraft(e.target.value)} placeholder="Explica com tuas palavras…" />
+        <button className="primary" disabled={draft.trim().length < 80 || saving} onClick={publish}>Publicar pro grupo</button>
+        <span className="muted small"> (pelo menos 80 caracteres)</span>
       </div>
     </div>
   )
@@ -77,15 +77,15 @@ function Explanation({ exp, author, user, qs, nameOf, reload }) {
           <b>{nameOf(x.user_id)}:</b> {x.question}
           {x.answer ? <p className="pre">↳ <b>{author}:</b> {x.answer}</p> : mine ? (
             <div className="row">
-              <input value={answers[x.id] || ''} onChange={e => setAnswers(a => ({ ...a, [x.id]: e.target.value }))} placeholder="Sua resposta" />
+              <input value={answers[x.id] || ''} onChange={e => setAnswers(a => ({ ...a, [x.id]: e.target.value }))} placeholder="Tua resposta" />
               <button className="secondary" disabled={!answers[x.id]} onClick={() => answer(x.id)}>Responder</button>
             </div>
-          ) : <p className="muted small">aguardando resposta de {author}</p>}
+          ) : <p className="muted small">esperando {author} responder</p>}
         </div>
       ))}
       {!mine && (
         <div className="row">
-          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Pergunte um 'por quê' ou 'e se…' que a explicação não respondeu" />
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Pergunta um “por quê?” ou “e se…?” que a explicação não respondeu" />
           <button className="secondary" disabled={q.trim().length < 10} onClick={ask}>Perguntar</button>
         </div>
       )}

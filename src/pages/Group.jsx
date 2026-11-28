@@ -7,9 +7,9 @@ import { qById, topicTitle, topics } from '../lib/bank'
 import { isShared } from '../lib/db'
 
 const TABS = [
-  ['cruzada', 'Correção cruzada'],
-  ['lacunas', 'Painel de lacunas'],
-  ['feynman', 'Explicar (Feynman)'],
+  ['cruzada', 'Corrigir colegas'],
+  ['lacunas', 'Onde a galera erra'],
+  ['feynman', 'Explicar pra galera'],
   ['simulado', 'Simulado'],
 ]
 
@@ -19,7 +19,7 @@ export default function Group({ user }) {
     <div>
       <div className="card">
         <h2>Grupo <span className="chip">{user.group_code}</span></h2>
-        {!isShared && <p className="warn-box">Modo local: sem banco compartilhado, você só verá seus próprios dados.</p>}
+        {!isShared && <p className="warn-box">Modo local: sem o banco do grupo, tu só vê teus próprios dados.</p>}
         <div className="topic-tabs">
           {TABS.map(([id, label]) => <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>)}
         </div>
@@ -46,7 +46,7 @@ function Gaps({ user }) {
       } catch (e) { setError(e.message) }
     })()
   }, [user])
-  if (error) return <p className="error">Erro: {error}</p>
+  if (error) return <p className="error">Não consegui carregar: {error}</p>
   if (!data) return <p className="muted">Carregando…</p>
 
   // Cada avaliação (autoavaliação avaliada + correções de colegas) é uma amostra por ponto da rubrica
@@ -79,20 +79,20 @@ function Gaps({ user }) {
   return (
     <div>
       <div className="card">
-        <h3>Pontos da rubrica que o grupo mais erra</h3>
-        <p className="muted small">Baseado nas autoavaliações e correções cruzadas das atividades em grupo e simulados. Use esta lista para escolher o tema da próxima sessão juntos.</p>
-        {gaps.length === 0 && <p className="muted">Ainda não há dados suficientes.</p>}
+        <h3>O que a galera mais esquece nas respostas</h3>
+        <p className="muted small">Sai das autoavaliações e das correções entre colegas (modo grupo e simulados). Usa essa lista pra escolher o assunto do próximo estudo juntos.</p>
+        {gaps.length === 0 && <p className="vazio">Ainda não tem dados. Quando a galera responder no modo grupo, aparece aqui.</p>}
         <ol className="gaps">
           {gaps.map(g => (
             <li key={g.qid + g.i}>
-              <b>{Math.round(g.miss * 100)}% erram</b> ({g.n} aval.) — {qById[g.qid].rubric[g.i]}
+              <b>{Math.round(g.miss * 100)}% esquecem</b> ({g.n} aval.) — {qById[g.qid].rubric[g.i]}
               <div className="muted small">{topicTitle(qById[g.qid].topic)} · {qById[g.qid].prompt.slice(0, 90)}…</div>
             </li>
           ))}
         </ol>
       </div>
       <div className="card">
-        <h3>Domínio por pessoa e tópico (%)</h3>
+        <h3>Quem tá bem em quê (%)</h3>
         <div className="table-wrap">
           <table>
             <thead><tr><th>Tópico</th>{data.members.map(m => <th key={m.id}>{m.name}</th>)}</tr></thead>
@@ -106,7 +106,7 @@ function Gaps({ user }) {
             </tbody>
           </table>
         </div>
-        <p className="muted small">Quem domina um tópico pode explicá-lo na aba Feynman para quem está com dificuldade.</p>
+        <p className="muted small">Quem tá bem num tópico pode explicar pros outros na aba “Explicar pra galera”.</p>
       </div>
     </div>
   )

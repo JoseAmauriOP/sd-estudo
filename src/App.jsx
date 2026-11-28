@@ -5,6 +5,7 @@ import Study from './pages/Study'
 import Practice from './pages/Practice'
 import Group from './pages/Group'
 import Settings from './pages/Settings'
+import { Cuia } from './components/Art'
 
 const SESSION = 'sdestudo_user'
 const TABS = [
@@ -12,7 +13,7 @@ const TABS = [
   ['estudar', 'Estudar'],
   ['praticar', 'Praticar'],
   ['grupo', 'Grupo'],
-  ['config', 'Config.'],
+  ['config', 'Ajustes'],
 ]
 
 export default function App() {
@@ -33,12 +34,15 @@ export default function App() {
   return (
     <div className="app">
       <header>
-        <span className="logo">SD Estudo</span>
-        <nav>
-          {TABS.map(([id, label]) => (
-            <button key={id} className={tab === id ? 'on' : ''} onClick={() => go(id)}>{label}</button>
-          ))}
-        </nav>
+        <div className="header-in">
+          <span className="logo"><Cuia size={30} /><span>SD Estudo<small>Sistemas Distribuídos · P2</small></span></span>
+          <nav>
+            {TABS.map(([id, label]) => (
+              <button key={id} className={tab === id ? 'on' : ''} onClick={() => go(id)}>{label}</button>
+            ))}
+          </nav>
+        </div>
+        <div className="faixa" />
       </header>
       <main>
         {tab === 'inicio' && <Home user={user} go={go} />}
@@ -47,6 +51,7 @@ export default function App() {
         {tab === 'grupo' && <Group user={user} />}
         {tab === 'config' && <Settings user={user} onLogout={() => { localStorage.removeItem(SESSION); setUser(null) }} />}
       </main>
+      <footer>Feito pela turma, pra turma · bons estudos!</footer>
     </div>
   )
 }

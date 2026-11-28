@@ -18,7 +18,7 @@ export const hasAI = () => Boolean(getAIConfig().key)
 
 async function callGemini(prompt, { json = true } = {}) {
   const { key, model } = getAIConfig()
-  if (!key) throw new Error('Nenhuma chave de IA configurada.')
+  if (!key) throw new Error('Tu ainda não colocou uma chave de IA.')
   const res = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
     {
@@ -33,12 +33,12 @@ async function callGemini(prompt, { json = true } = {}) {
   const body = await res.json().catch(() => ({}))
   if (!res.ok) {
     const msg = body?.error?.message || `HTTP ${res.status}`
-    if (res.status === 429) throw new Error('Limite de uso da sua chave atingido (plano gratuito?). Tente de novo em alguns minutos. Detalhe: ' + msg)
+    if (res.status === 429) throw new Error('Tua chave bateu o limite de uso (plano gratuito?). Tenta de novo daqui a uns minutos. Detalhe: ' + msg)
     throw new Error(msg)
   }
   const text = body?.candidates?.[0]?.content?.parts?.map(p => p.text).join('') || ''
   if (!json) return text
-  try { return JSON.parse(text) } catch { throw new Error('A IA respondeu em formato inesperado.') }
+  try { return JSON.parse(text) } catch { throw new Error('A IA respondeu num formato estranho. Tenta de novo.') }
 }
 
 export async function testKey() {

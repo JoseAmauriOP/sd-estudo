@@ -19,7 +19,7 @@ export default function CrossReview({ user }) {
   }
   useEffect(() => { load() }, [user])
 
-  if (error) return <p className="error">Erro: {error}</p>
+  if (error) return <p className="error">Não consegui carregar: {error}</p>
   if (!data) return <p className="muted">Carregando…</p>
 
   const nameOf = id => data.members.find(m => m.id === id)?.name || '?'
@@ -45,9 +45,9 @@ export default function CrossReview({ user }) {
   return (
     <div>
       <div className="card">
-        <h3>Para você corrigir ({toReview.length})</h3>
-        <p className="muted small">Corrigir a resposta de um colega pela rubrica treina você a reconhecer o que torna uma resposta completa — exatamente o que o professor faz.</p>
-        {toReview.length === 0 && <p className="muted">Nada pendente.</p>}
+        <h3>Pra tu corrigir ({toReview.length})</h3>
+        <p className="muted small">Corrigir a resposta de um colega te ensina a enxergar o que deixa uma resposta completa, que é justamente o que o professor faz na correção.</p>
+        {toReview.length === 0 && <p className="vazio">Nada pra corrigir agora.</p>}
         {toReview.map(a => (
           <div key={a.id} className="list-item">
             <div><b>{nameOf(a.user_id)}</b> · {qById[a.question_id].prompt.slice(0, 110)}…</div>
@@ -57,8 +57,8 @@ export default function CrossReview({ user }) {
       </div>
 
       <div className="card">
-        <h3>Bloqueadas — responda primeiro ({lockedQs.length})</h3>
-        <p className="muted small">Colegas responderam estas questões. Você só vê a resposta deles depois de escrever a sua (correção às cegas).</p>
+        <h3>Trancadas: responde primeiro ({lockedQs.length})</h3>
+        <p className="muted small">A galera já respondeu essas. Tu só vê a resposta deles depois de escrever a tua, pra ninguém se influenciar.</p>
         {lockedQs.map(qid => (
           <div key={qid} className="list-item">
             <div>🔒 {qById[qid].prompt.slice(0, 120)}…</div>
@@ -68,17 +68,17 @@ export default function CrossReview({ user }) {
       </div>
 
       <div className="card">
-        <h3>Correções que você recebeu</h3>
-        {myShared.length === 0 && <p className="muted">Pratique no modo 👥 Grupo ou faça um simulado para seus colegas corrigirem.</p>}
+        <h3>O que a galera achou das tuas respostas</h3>
+        {myShared.length === 0 && <p className="vazio">Treina no modo 👥 Grupo ou faz um simulado pra galera poder corrigir.</p>}
         {myShared.map(a => {
           const rs = data.prs.filter(p => p.attempt_id === a.id)
           const q = qById[a.question_id]
           if (!q) return null
           return (
             <details key={a.id} className="list-block">
-              <summary>{q.prompt.slice(0, 100)}… — <b>{rs.length}</b> correção(ões)</summary>
+              <summary>{q.prompt.slice(0, 100)}… · <b>{rs.length}</b> {rs.length === 1 ? 'correção' : 'correções'}</summary>
               <p className="pre small">{a.answer}</p>
-              <p className="small">Sua autoavaliação: {(a.rubric_hits || []).length}/{q.rubric.length} pontos</p>
+              <p className="small">Tu se deu {(a.rubric_hits || []).length}/{q.rubric.length} pontos</p>
               {rs.map(r => (
                 <div key={r.id} className="peer">
                   <b>{nameOf(r.reviewer_id)}</b>: {(r.rubric_hits || []).length}/{q.rubric.length} pontos
@@ -114,14 +114,14 @@ function ReviewForm({ attempt, author, user, onDone, onCancel }) {
       <h2 className="prompt">{q.prompt}</h2>
       <h3>Resposta de {author}</h3>
       <p className="pre answer-box">{attempt.answer}</p>
-      <h3>Quais pontos da rubrica a resposta cobre corretamente?</h3>
+      <h3>O que a resposta explicou certinho?</h3>
       <Rubric items={q.rubric} hits={hits} onToggle={toggle} />
-      <button className="link" onClick={() => setShowModel(s => !s)}>{showModel ? 'Esconder' : 'Ver'} resposta-modelo</button>
+      <button className="link" onClick={() => setShowModel(s => !s)}>{showModel ? 'Esconder' : 'Ver'} a resposta-modelo</button>
       {showModel && <div className="model pre">{q.model_answer}</div>}
-      <label>Comentário (o que faltou, o que está impreciso, uma pergunta para o colega)
+      <label>Comentário (o que faltou, o que ficou confuso, ou uma pergunta pro colega)
         <textarea rows={4} value={comment} onChange={e => setComment(e.target.value)} />
       </label>
-      <button className="primary" disabled={saving} onClick={save}>Enviar correção</button>
+      <button className="primary" disabled={saving} onClick={save}>Mandar correção</button>
       {error && <p className="error">{error}</p>}
     </div>
   )

@@ -16,7 +16,7 @@ export default function Home({ user, go }) {
       .catch(e => setError(e.message))
   }, [user])
 
-  if (error) return <p className="error">Erro ao carregar: {error}</p>
+  if (error) return <p className="error">Não consegui carregar teus dados: {error}</p>
   if (!attempts) return <p className="muted">Carregando…</p>
 
   const latest = {}
@@ -28,25 +28,29 @@ export default function Home({ user, go }) {
 
   return (
     <div className="home">
+      <div className="saudacao">
+        <h1>E aí, {user.name.split(' ')[0]}!</h1>
+        <p className="muted">{d > 1 ? `Faltam ${d} dias pra P2. Um pouquinho todo dia rende mais que virar a noite na véspera.` : d === 1 ? 'A P2 é amanhã! Hoje é dia de revisar o que tu mais erra e descansar.' : d === 0 ? 'Hoje é dia de prova. Boa sorte!' : 'A P2 já passou.'}</p>
+      </div>
       <div className="stats">
-        <div className="stat"><b>{d > 0 ? d : d === 0 ? 'Hoje!' : '—'}</b><span>{d > 0 ? 'dias até a P2' : 'P2'}</span></div>
-        <div className="stat"><b>{due}</b><span>revisões para hoje</span></div>
-        <div className="stat"><b>{seen}/{questions.length}</b><span>questões já praticadas</span></div>
-        <div className="stat"><b>{attempts.length}</b><span>respostas escritas</span></div>
+        <div className="stat"><b>{d > 0 ? d : d === 0 ? 'Hoje!' : '—'}</b><span>{d > 0 ? 'dias pra P2' : 'P2'}</span></div>
+        <div className="stat"><b>{due}</b><span>revisões pra hoje</span></div>
+        <div className="stat"><b>{seen}/{questions.length}</b><span>questões que tu já treinou</span></div>
+        <div className="stat"><b>{attempts.length}</b><span>respostas que tu escreveu</span></div>
       </div>
 
-      <div className="card">
+      <div className="card destaque">
         <h2>O que fazer agora</h2>
         <ol className="plan">
-          <li><b>Entender:</b> leia um tópico na aba <a onClick={() => go('estudar')}>Estudar</a> (ou nos slides) sem pressa.</li>
-          <li><b>Praticar:</b> {due > 0 ? <>faça suas <a onClick={() => go('praticar')}>{due} revisões de hoje</a> primeiro</> : <>pratique <a onClick={() => go('praticar')}>questões novas</a> ({fresh} restantes)</>}, respondendo de memória.</li>
-          <li><b>Em grupo:</b> corrija as respostas dos colegas e explique um tópico na aba <a onClick={() => go('grupo')}>Grupo</a>.</li>
+          <li><b>Entender:</b> lê um tópico com calma na aba <a onClick={() => go('estudar')}>Estudar</a> (ou nos slides do professor).</li>
+          <li><b>Treinar:</b> {due > 0 ? <>começa pelas <a onClick={() => go('praticar')}>{due} revisões de hoje</a></> : <>pega umas <a onClick={() => go('praticar')}>questões novas</a> (ainda tem {fresh})</>}, respondendo de cabeça, sem olhar nada.</li>
+          <li><b>Junto com a galera:</b> corrige a resposta dos colegas e explica um tópico pra eles na aba <a onClick={() => go('grupo')}>Grupo</a>.</li>
         </ol>
       </div>
 
       <div className="card">
-        <h2>Domínio por tópico</h2>
-        <p className="muted small">Média da sua última avaliação em cada questão (questões não praticadas contam como zero).</p>
+        <h2>Como tu tá em cada tópico</h2>
+        <p className="muted small">Média da tua última avaliação em cada questão. As que tu ainda não fez contam como zero.</p>
         {topics.map(t => {
           const qs = questions.filter(q => q.topic === t.id)
           const val = qs.reduce((s, q) => s + (SCORE[latest[q.id]] ?? 0), 0) / qs.length

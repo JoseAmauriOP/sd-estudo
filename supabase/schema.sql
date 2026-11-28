@@ -95,3 +95,7 @@ begin
     execute format('create policy "acesso_app" on %I for all to anon, authenticated using (true) with check (true)', t);
   end loop;
 end $$;
+
+-- Permissões da API para a chave pública (projetos novos do Supabase não concedem automaticamente)
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to anon, authenticated;

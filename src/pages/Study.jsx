@@ -8,8 +8,8 @@ export default function Study() {
   return (
     <div className="study">
       <div className="card">
-        <h2>Estudar (leitura)</h2>
-        <p className="muted small">Aqui não há pergunta nem cronômetro. Leia, tente explicar em voz alta cada resposta-modelo com suas palavras e confira nos slides. Quando sentir que entendeu, vá praticar de memória.</p>
+        <h2>Estudar com calma</h2>
+        <p className="muted small">Aqui não tem pergunta nem cronômetro. Lê, tenta explicar em voz alta com tuas palavras e confere nos slides. Quando sentir que pegou o assunto, vai treinar de cabeça na aba Praticar.</p>
         <div className="topic-tabs">
           {topics.map(t => (
             <button key={t.id} className={t.id === topic ? 'on' : ''} onClick={() => setTopic(t.id)}>{t.title}</button>
@@ -18,11 +18,11 @@ export default function Study() {
       </div>
       {qs.map(q => (
         <details key={q.id} className="card study-item">
-          <summary><b>{q.prompt}</b>{q.source === 'bibliografia' && <span className="chip muted">bibliografia</span>}</summary>
+          <summary><b>{q.prompt}</b>{q.source === 'bibliografia' && <span className="chip amarelo">livro</span>}</summary>
           <div className="model pre">{q.model_answer}</div>
-          <h4>Pontos que a resposta precisa ter</h4>
+          <h4>O que não pode faltar na resposta</h4>
           <ul>{q.rubric.map((r, i) => <li key={i}>{r}</li>)}</ul>
-          <h4>Para pensar</h4>
+          <h4>Pra pensar</h4>
           <p className="followup">{q.elaboration}</p>
         </details>
       ))}
