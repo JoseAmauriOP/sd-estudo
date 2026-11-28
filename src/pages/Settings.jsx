@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { DEFAULT_MODEL, getAIConfig, setAIConfig, testKey } from '../lib/ai'
 import { isShared } from '../lib/db'
+import { resetProgress } from '../lib/api'
+
+export const CONFIRM_WORD = 'ZERAR'
 
 export default function Settings({ user, onLogout }) {
   const cfg = getAIConfig()
@@ -40,6 +43,47 @@ export default function Settings({ user, onLogout }) {
         <button className="primary" onClick={save}>Salvar e testar</button>
         {status && <p>{status}</p>}
       </div>
+      <ResetCard user={user} />
+    </div>
+  )
+}
+
+function ResetCard({ user }) {
+  const [open, setOpen] = useState(false)
+  const [typed, setTyped] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+
+  async function doReset() {
+    setBusy(true); setMsg('')
+    try {
+      await resetProgress(user)
+      setMsg('Pronto! Teu progresso foi zerado. Agora é começar de novo, com calma.')
+      setOpen(false); setTyped('')
+    } catch (e) { setMsg('Não consegui zerar: ' + e.message) }
+    setBusy(false)
+  }
+
+  return (
+    <div className="card zona-perigo">
+      <h2>Começar do zero</h2>
+      <p className="muted small">Apaga <b>todas as tuas respostas</b> (inclusive de simulados), as correções que a galera fez nelas e o agendamento das revisões. Tuas explicações e perguntas em “Explicar pra galera” continuam lá. <b>Não dá pra desfazer.</b></p>
+      {!open ? (
+        <button className="perigo" onClick={() => { setOpen(true); setMsg('') }}>Zerar meu progresso</button>
+      ) : (
+        <div className="confirmar">
+          <label>Pra confirmar, digita <b>{CONFIRM_WORD}</b>:
+            <input value={typed} onChange={e => setTyped(e.target.value)} aria-label="Confirmação" autoComplete="off" />
+          </label>
+          <div className="row">
+            <button className="perigo" disabled={typed.trim().toUpperCase() !== CONFIRM_WORD || busy} onClick={doReset}>
+              {busy ? 'Apagando…' : 'Sim, apagar tudo'}
+            </button>
+            <button className="ghost" onClick={() => { setOpen(false); setTyped('') }}>Cancelar</button>
+          </div>
+        </div>
+      )}
+      {msg && <p role="status">{msg}</p>}
     </div>
   )
 }

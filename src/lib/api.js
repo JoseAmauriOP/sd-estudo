@@ -4,9 +4,32 @@ import { nextReview } from './srs'
 
 export async function login(name, groupCode) {
   const row = { name: name.trim(), group_code: groupCode.trim().toLowerCase() }
+  if (row.name.length < 2) throw new Error('O nome precisa ter pelo menos 2 letras.')
+  if (!row.group_code) throw new Error('Informa o código do grupo.')
   const found = await db.select('profiles', row)
   if (found.length) return found[0]
   return db.insert('profiles', row)
+}
+
+// Confere se o perfil salvo no navegador ainda existe no banco.
+// Se não existir (ex.: entrou quando o app estava em modo local, ou o banco foi recriado),
+// recria/reencontra o perfil pelo nome + grupo, para não dar erro ao salvar respostas.
+export async function ensureProfile(session) {
+  if (!session?.name || !session?.group_code) return null
+  let byId = []
+  try { if (session.id) byId = await db.select('profiles', { id: session.id }) } catch { byId = [] } // id inválido p/ o banco
+  if (byId.length) return byId[0]
+  return login(session.name, session.group_code)
+}
+
+// Apaga as respostas (e, em cascata, as correções recebidas) e o agendamento de revisões da pessoa.
+// Explicações e perguntas no "Explicar pra galera" são mantidas, porque fazem parte da conversa do grupo.
+export async function resetProgress(user) {
+  await db.remove('reviews', { user_id: user.id })
+  const mine = await db.select('attempts', { user_id: user.id })
+  // No modo local não há cascata: apaga as correções dessas respostas explicitamente
+  await db.remove('peer_reviews', { attempt_id: { in: mine.map(a => a.id) } })
+  await db.remove('attempts', { user_id: user.id })
 }
 
 export async function saveAttempt(user, data) {

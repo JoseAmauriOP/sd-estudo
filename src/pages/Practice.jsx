@@ -53,7 +53,7 @@ export default function Practice({ user }) {
     return (
       <div className="card">
         <h2>{count('acertei') >= results.length * 0.7 ? 'Massa, mandou bem!' : 'Sessão concluída!'}</h2>
-        <p>Foram {results.length} questões: {count('acertei')} certas, {count('parcial')} parciais e {count('errei')} erradas.</p>
+        <p>Foram {results.length} {results.length === 1 ? 'questão' : 'questões'}. Certas: <b>{count('acertei')}</b> · Parciais: <b>{count('parcial')}</b> · Erradas: <b>{count('errei')}</b></p>
         <p className="muted">As que tu errou voltam amanhã. Dá uma pausa de uns minutos antes da próxima: o intervalo ajuda a fixar.</p>
         <button className="primary" onClick={() => { setQueue(null); load() }}>Voltar</button>
       </div>
@@ -79,7 +79,7 @@ export default function Practice({ user }) {
         <h2>Revisões de hoje</h2>
         {due.length ? (
           <>
-            <p>Tem {due.length} questões esperando por ti hoje.</p>
+            <p>Tem {due.length} {due.length === 1 ? 'questão' : 'questões'} esperando por ti hoje.</p>
             <button className="primary" onClick={() => startQueue(due.map(r => r.question_id).filter(id => qById[id]))}>Bora revisar</button>
           </>
         ) : <p className="muted">Nenhuma revisão pra hoje. Tá em dia!</p>}
@@ -93,7 +93,7 @@ export default function Practice({ user }) {
             {topics.map(t => <option key={t.id} value={t.id}>{t.title}</option>)}
           </select>
         </label>
-        <p className="muted small">Ainda tem {fresh.length} questões que tu não fez{topic !== 'all' ? ' neste tópico' : ''}. Misturar tópicos dá mais trabalho, mas fixa bem melhor.</p>
+        <p className="muted small">Ainda tem {fresh.length} {fresh.length === 1 ? 'questão' : 'questões'} que tu não fez{topic !== 'all' ? ' neste tópico' : ''}. Misturar tópicos dá mais trabalho, mas fixa bem melhor.</p>
         <div className="row">
           <button className="primary" disabled={!fresh.length} onClick={() => startQueue(shuffle(fresh).slice(0, 5).map(q => q.id))}>Sessão de 5</button>
           <button className="secondary" disabled={!fresh.length} onClick={() => startQueue(shuffle(fresh).slice(0, 1).map(q => q.id))}>Só uma</button>

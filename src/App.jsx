@@ -5,31 +5,62 @@ import Study from './pages/Study'
 import Practice from './pages/Practice'
 import Group from './pages/Group'
 import Settings from './pages/Settings'
+import Guide from './pages/Guide'
 import { Cuia } from './components/Art'
+import { ensureProfile } from './lib/api'
 
-const SESSION = 'sdestudo_user'
-const TABS = [
+export const SESSION = 'sdestudo_user'
+export const TABS = [
   ['inicio', 'Início'],
   ['estudar', 'Estudar'],
   ['praticar', 'Praticar'],
   ['grupo', 'Grupo'],
+  ['guia', 'Como usar'],
   ['config', 'Ajustes'],
 ]
+const VALID = new Set(TABS.map(([id]) => id))
+const tabFromHash = () => {
+  const h = location.hash.slice(1)
+  return VALID.has(h) ? h : 'inicio'
+}
+
+function readSession() {
+  try { return JSON.parse(localStorage.getItem(SESSION)) } catch { return null }
+}
 
 export default function App() {
-  const [user, setUser] = useState(() => {
-    try { return JSON.parse(localStorage.getItem(SESSION)) } catch { return null }
-  })
-  const [tab, setTab] = useState(() => location.hash.slice(1) || 'inicio')
+  const [user, setUser] = useState(readSession)
+  // A sessão salva só é usada depois de confirmada no banco
+  const [checked, setChecked] = useState(false)
+  const [sessionError, setSessionError] = useState('')
+  const [tab, setTab] = useState(tabFromHash)
 
   useEffect(() => {
-    const onHash = () => setTab(location.hash.slice(1) || 'inicio')
+    const onHash = () => setTab(tabFromHash())
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
-  const go = t => { location.hash = t; setTab(t); window.scrollTo(0, 0) }
 
-  if (!user) return <Login onLogin={u => { localStorage.setItem(SESSION, JSON.stringify(u)); setUser(u) }} />
+  useEffect(() => {
+    let alive = true
+    const saved = readSession()
+    if (!saved) { setChecked(true); return }
+    ensureProfile(saved)
+      .then(p => {
+        if (!alive) return
+        if (!p) { localStorage.removeItem(SESSION); setUser(null) }
+        else { localStorage.setItem(SESSION, JSON.stringify(p)); setUser(p) }
+        setChecked(true)
+      })
+      .catch(e => { if (alive) { setSessionError(e.message); setChecked(true) } })
+    return () => { alive = false }
+  }, [])
+
+  const go = t => { location.hash = t; setTab(t); window.scrollTo(0, 0) }
+  const logout = () => { localStorage.removeItem(SESSION); setUser(null) }
+
+  if (!checked) return <div className="login"><p className="muted">Carregando…</p></div>
+  if (!user) return <Login onLogin={u => { localStorage.setItem(SESSION, JSON.stringify(u)); setUser(u); setSessionError(''); go('inicio') }} />
 
   return (
     <div className="app">
@@ -45,11 +76,15 @@ export default function App() {
         <div className="faixa" />
       </header>
       <main>
+        {sessionError && (
+          <p className="warn-box">Não consegui confirmar teu login com o banco ({sessionError}). Se algo não salvar, sai em Ajustes e entra de novo.</p>
+        )}
         {tab === 'inicio' && <Home user={user} go={go} />}
         {tab === 'estudar' && <Study />}
         {tab === 'praticar' && <Practice user={user} />}
         {tab === 'grupo' && <Group user={user} />}
-        {tab === 'config' && <Settings user={user} onLogout={() => { localStorage.removeItem(SESSION); setUser(null) }} />}
+        {tab === 'guia' && <Guide go={go} />}
+        {tab === 'config' && <Settings user={user} onLogout={logout} />}
       </main>
       <footer>Feito pela turma, pra turma · bons estudos!</footer>
     </div>

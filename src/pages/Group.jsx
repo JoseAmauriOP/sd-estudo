@@ -5,6 +5,7 @@ import Mock from './Mock'
 import { groupAttempts, groupMembers, peerReviewsFor } from '../lib/api'
 import { qById, topicTitle, topics } from '../lib/bank'
 import { isShared } from '../lib/db'
+import { MIN_PUBLICO, visibleScore } from '../lib/privacy'
 
 const TABS = [
   ['cruzada', 'Corrigir colegas'],
@@ -33,6 +34,7 @@ export default function Group({ user }) {
 }
 
 const SCORE = { acertei: 1, parcial: 0.5, errei: 0 }
+
 
 function Gaps({ user }) {
   const [data, setData] = useState(null)
@@ -92,21 +94,25 @@ function Gaps({ user }) {
         </ol>
       </div>
       <div className="card">
-        <h3>Quem tá bem em quê (%)</h3>
+        <h3>Quem pode ajudar em quê</h3>
+        <p className="muted small">Pra ninguém ficar exposto, o número dos colegas só aparece a partir de {MIN_PUBLICO}%. Abaixo disso fica “—”, igual a quem ainda não respondeu. Os teus números aparecem completos, mas só pra ti.</p>
         <div className="table-wrap">
           <table>
-            <thead><tr><th>Tópico</th>{data.members.map(m => <th key={m.id}>{m.name}</th>)}</tr></thead>
+            <thead><tr><th>Tópico</th>{data.members.map(m => <th key={m.id}>{m.id === user.id ? `${m.name} (tu)` : m.name}</th>)}</tr></thead>
             <tbody>
               {topics.map(t => (
                 <tr key={t.id}>
                   <td>{t.title}</td>
-                  {data.members.map(m => { const v = cell(m.id, t.id); return <td key={m.id} className={v == null ? 'muted' : v >= 70 ? 'ok' : v >= 40 ? 'mid' : 'low'}>{v ?? '—'}</td> })}
+                  {data.members.map(m => {
+                    const v = visibleScore(cell(m.id, t.id), m.id === user.id)
+                    return <td key={m.id} className={v == null ? 'muted' : v >= 70 ? 'ok' : v >= MIN_PUBLICO ? 'mid' : 'low'}>{v == null ? '—' : `${v}%`}</td>
+                  })}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="muted small">Quem tá bem num tópico pode explicar pros outros na aba “Explicar pra galera”.</p>
+        <p className="muted small">Quem aparece com número num tópico pode dar uma força pros outros na aba “Explicar pra galera”.</p>
       </div>
     </div>
   )

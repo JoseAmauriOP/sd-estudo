@@ -1,3 +1,4 @@
+import Link from '../components/Link'
 import { useEffect, useState } from 'react'
 import { myAttempts, myReviews } from '../lib/api'
 import { questions, topics } from '../lib/bank'
@@ -32,6 +33,9 @@ export default function Home({ user, go }) {
         <h1>E aí, {user.name.split(' ')[0]}!</h1>
         <p className="muted">{d > 1 ? `Faltam ${d} dias pra P2. Um pouquinho todo dia rende mais que virar a noite na véspera.` : d === 1 ? 'A P2 é amanhã! Hoje é dia de revisar o que tu mais erra e descansar.' : d === 0 ? 'Hoje é dia de prova. Boa sorte!' : 'A P2 já passou.'}</p>
       </div>
+      {attempts.length === 0 && (
+        <p className="warn-box">Primeira vez por aqui? Dá uma olhada em <Link to='guia' go={go}>Como usar</Link>: leva 2 minutos.</p>
+      )}
       <div className="stats">
         <div className="stat"><b>{d > 0 ? d : d === 0 ? 'Hoje!' : '—'}</b><span>{d > 0 ? 'dias pra P2' : 'P2'}</span></div>
         <div className="stat"><b>{due}</b><span>revisões pra hoje</span></div>
@@ -42,9 +46,9 @@ export default function Home({ user, go }) {
       <div className="card destaque">
         <h2>O que fazer agora</h2>
         <ol className="plan">
-          <li><b>Entender:</b> lê um tópico com calma na aba <a onClick={() => go('estudar')}>Estudar</a> (ou nos slides do professor).</li>
-          <li><b>Treinar:</b> {due > 0 ? <>começa pelas <a onClick={() => go('praticar')}>{due} revisões de hoje</a></> : <>pega umas <a onClick={() => go('praticar')}>questões novas</a> (ainda tem {fresh})</>}, respondendo de cabeça, sem olhar nada.</li>
-          <li><b>Junto com a galera:</b> corrige a resposta dos colegas e explica um tópico pra eles na aba <a onClick={() => go('grupo')}>Grupo</a>.</li>
+          <li><b>Entender:</b> lê um tópico com calma na aba <Link to='estudar' go={go}>Estudar</Link> (ou nos slides do professor).</li>
+          <li><b>Treinar:</b> {due > 0 ? <>começa pelas <Link to='praticar' go={go}>{due} revisões de hoje</Link></> : <>pega umas <Link to='praticar' go={go}>questões novas</Link> (ainda tem {fresh})</>}, respondendo de cabeça, sem olhar nada.</li>
+          <li><b>Junto com a galera:</b> corrige a resposta dos colegas e explica um tópico pra eles na aba <Link to='grupo' go={go}>Grupo</Link>.</li>
         </ol>
       </div>
 

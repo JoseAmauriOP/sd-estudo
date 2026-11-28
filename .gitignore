@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# prints gerados pelos testes ponta a ponta
+tests/e2e/screenshots/
