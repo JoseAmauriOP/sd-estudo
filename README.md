@@ -48,7 +48,7 @@ Organização:
 - `tests/components/`: telas exercitadas como pelo usuário (cliques, digitação e conteúdo exibido), sobre o mesmo Postgres.
 - `tests/e2e/`: aplicação compilada em modo `e2e`, que roda o mesmo Postgres dentro do navegador e nunca acessa dados de produção. Capturas de tela são salvas em `tests/e2e/screenshots/`.
 
-O GitHub Actions (`.github/workflows/testes.yml`) executa todas as verificações a cada push e Pull Request.
+O GitHub Actions (`.github/workflows/testes.yml`) executa todas as verificações a cada Pull Request e a cada push na `main`.
 
 ## Banco de dados
 

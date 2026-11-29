@@ -1,10 +1,21 @@
 name: Testes
 
+# Pull Request testa a branch; push testa só a main (antes, todo commit de PR rodava duas vezes)
 on:
   push:
+    branches: [main]
   pull_request:
 
+# Commit novo no mesmo PR cancela a execução do commit anterior
+concurrency:
+  group: testes-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
+  # "testes" é o check obrigatório da main. Renomear o job trava o merge de todo PR.
   testes:
     runs-on: ubuntu-latest
     steps:
