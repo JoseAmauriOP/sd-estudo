@@ -1,21 +1,38 @@
 import { useEffect, useState } from 'react'
 import Md, { Inline } from '../components/Md'
-import { deckDoDia, decks, doneIn, loadDeck, qKey, readProgress, saveProgress, toReview } from '../lib/aprender'
+import { aplicar, carregarProgresso, deckDoDia, decks, doneIn, loadDeck, qKey, toReview } from '../lib/aprender'
+import { marcarAprender } from '../lib/api'
 import { SLIDES_BASE } from '../lib/config'
 import { today } from '../lib/srs'
 
 const RATED = { ok: 'acertou', parcial: 'acertou em parte', errei: 'errou' }
+// Rascunhos das respostas abertas: sobrevivem à troca de bloco ou de aba (somem ao recarregar a página)
+const rascunhos = new Map()
 
 // Aba "Aprender": cada slide do professor, na ordem, com explicação, exemplo, pegadinha e checagem.
 // Vem antes do Praticar: primeiro entender, depois treinar de memória.
 export default function Learn({ abrir = null }) {
-  const [prog, setProg] = useState(readProgress)
+  const [prog, setProg] = useState(null)
   const [view, setView] = useState({ deck: abrir })
   const [contents, setContents] = useState({})
   const [error, setError] = useState('')
+  const [erroSalvar, setErroSalvar] = useState('')
+  const [tentativa, setTentativa] = useState(0)
 
-  const update = change => setProg(p => { const n = change(p); saveProgress(n); return n })
-  const rate = (k, r) => update(p => ({ ...p, q: { ...p.q, [k]: r } }))
+  useEffect(() => {
+    carregarProgresso().then(setProg).catch(e => setError(e.message))
+  }, [tentativa])
+
+  // Atualiza na tela na hora e grava no banco; se falhar, avisa e volta pro que está salvo
+  const marcar = (item, valor) => {
+    setProg(p => aplicar(p, item, valor))
+    setErroSalvar('')
+    marcarAprender(item, valor).catch(e => {
+      setErroSalvar(`Não consegui salvar teu progresso (${e.message}). Confere a internet e tenta de novo.`)
+      carregarProgresso().then(setProg).catch(() => {})
+    })
+  }
+  const rate = (k, r) => marcar(k, r)
   const open = (deckId, si) => { setView({ deck: deckId, si }); window.scrollTo(0, 0) }
 
   useEffect(() => {
@@ -25,9 +42,15 @@ export default function Learn({ abrir = null }) {
     Promise.all(missing.map(id => loadDeck(id).then(c => [id, c])))
       .then(list => setContents(cs => ({ ...cs, ...Object.fromEntries(list) })))
       .catch(e => setError(e.message))
-  }, [view, contents])
+  }, [view, contents, tentativa])
 
-  if (error) return <p className="error">Não consegui carregar o conteúdo: {error}</p>
+  if (error) return (
+    <div className="card">
+      <p className="error">Não consegui carregar a aba Aprender ({error}).</p>
+      <button className="secondary" onClick={() => { setError(''); setTentativa(n => n + 1) }}>Tentar de novo</button>
+    </div>
+  )
+  if (!prog) return <p className="muted">Carregando…</p>
 
   if (view.review) {
     if (decks.some(d => !contents[d.id])) return <p className="muted">Carregando…</p>
@@ -90,6 +113,7 @@ export default function Learn({ abrir = null }) {
 
   const s = c.sections[si]
   const done = !!prog.done[s.id]
+  const respondeu = s.check.every((_, i) => prog.q[qKey(s.id, i)])
   const next = () => open(deck.id, si + 1 < c.sections.length ? si + 1 : 'final')
   return (
     <div className="aprender">
@@ -105,11 +129,13 @@ export default function Learn({ abrir = null }) {
       <div className="card pegadinha"><h3>Pegadinha de prova</h3><Md text={s.trap} /></div>
       <h3 className="secao">Checagem: responde sem olhar</h3>
       {s.check.map((q, i) => <Check key={qKey(s.id, i)} k={qKey(s.id, i)} q={q} prev={prog.q[qKey(s.id, i)]} rate={rate} />)}
+      {erroSalvar && <p className="error" role="alert">{erroSalvar}</p>}
+      {!done && !respondeu && <p className="muted small">Responde todas as perguntas da checagem pra marcar o bloco como entendido.</p>}
       <div className="row">
-        <button className="primary" onClick={() => { update(p => ({ ...p, done: { ...p.done, [s.id]: true } })); next() }}>
-          {done ? '✓ Entendido · próximo' : 'Entendi este bloco · próximo'}
-        </button>
-        {done && <button className="ghost" onClick={() => update(p => { const d = { ...p.done }; delete d[s.id]; return { ...p, done: d } })}>Desmarcar</button>}
+        {done || respondeu
+          ? <button className="primary" onClick={() => { if (!done) marcar(s.id, 'done'); next() }}>{done ? '✓ Entendido · próximo' : 'Entendi este bloco · próximo'}</button>
+          : <button className="secondary" onClick={next}>Pular bloco</button>}
+        {done && <button className="ghost" onClick={() => marcar(s.id, null)}>Desmarcar</button>}
         {si > 0 && <button className="ghost" onClick={() => open(deck.id, si - 1)}>← Bloco anterior</button>}
       </div>
     </div>
@@ -150,7 +176,8 @@ function Check({ k, q, prev, rate }) {
   const [picked, setPicked] = useState(null)
   const [shown, setShown] = useState(false)
   const [mine, setMine] = useState(null)
-  const before = prev && <p className="muted small">Da última vez: {RATED[prev]}</p>
+  const [anterior] = useState(prev) // o que valia ao abrir; não muda com a resposta de agora
+  const before = anterior && <p className="muted small">Da última vez: {RATED[anterior]}</p>
 
   if (q.type === 'mc') return (
     <div className="card check">
@@ -172,7 +199,8 @@ function Check({ k, q, prev, rate }) {
   return (
     <div className="card check">
       <p className="prompt"><Inline text={q.q} /></p>
-      <textarea rows={4} aria-label="Tua resposta" placeholder="Escreve tua resposta antes de ver a do gabarito…" />
+      <textarea rows={4} aria-label="Tua resposta" placeholder="Escreve tua resposta antes de ver a do gabarito…"
+        defaultValue={rascunhos.get(k) || ''} onChange={e => rascunhos.set(k, e.target.value)} />
       {!shown && <button className="ghost" onClick={() => setShown(true)}>Ver resposta</button>}
       {shown && <>
         <Md text={q.answer} className="md model" />

@@ -1,4 +1,5 @@
 import decks from '../data/aprender/decks.json'
+import { marcarAprender, meuAprender } from './api'
 
 export { decks }
 
@@ -6,16 +7,33 @@ export { decks }
 const files = import.meta.glob(['../data/aprender/*.json', '!../data/aprender/decks.json'])
 export const loadDeck = id => files[`../data/aprender/${id}.json`]().then(m => m.default)
 
-// Progresso da aba Aprender: só neste navegador, nunca vai pro banco do grupo
-const KEY = 'sdestudo_aprender'
-export function readProgress() {
-  try {
-    const p = JSON.parse(localStorage.getItem(KEY)) || {}
-    return { done: p.done || {}, q: p.q || {} }
-  } catch { return { done: {}, q: {} } }
+// Progresso da aba Aprender: fica no banco, junto com o login (vale em qualquer aparelho)
+const LEGADO = 'sdestudo_aprender' // versão anterior guardava só no navegador
+const ITEM = /^[a-z0-9]+-([0-9]{2}|final)(#[0-9])?$/
+
+export async function carregarProgresso() {
+  const p = await meuAprender()
+  let legado = null
+  try { legado = JSON.parse(localStorage.getItem(LEGADO)) } catch { /* ilegível: ignora */ }
+  if (!legado) return p
+  // Sobe o que só existia neste navegador; o legado só é apagado depois que tudo foi gravado
+  const itens = [
+    ...Object.keys(legado.done || {}).filter(k => legado.done[k] && !p.done[k]).map(k => [k, 'done']),
+    ...Object.entries(legado.q || {}).filter(([k, v]) => !p.q[k] && ['ok', 'parcial', 'errei'].includes(v)),
+  ].filter(([k]) => ITEM.test(k))
+  await Promise.all(itens.map(([k, v]) => marcarAprender(k, v)))
+  const migrado = itens.reduce((acc, [k, v]) => aplicar(acc, k, v), p)
+  try { localStorage.removeItem(LEGADO) } catch { /* sem armazenamento */ }
+  return migrado
 }
-export function saveProgress(p) {
-  try { localStorage.setItem(KEY, JSON.stringify(p)) } catch { /* navegador sem armazenamento: segue sem salvar */ }
+
+// Aplica uma marcação no estado local (valor nulo apaga)
+export function aplicar(p, item, valor) {
+  const campo = item.includes('#') ? 'q' : 'done'
+  const novo = { ...p[campo] }
+  if (valor == null) delete novo[item]
+  else novo[item] = campo === 'done' ? true : valor
+  return { ...p, [campo]: novo }
 }
 
 export const qKey = (blockId, i) => `${blockId}#${i}`
