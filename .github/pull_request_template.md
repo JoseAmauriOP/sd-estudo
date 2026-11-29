@@ -1,6 +1,6 @@
 ## Descrição
 
-<!-- Resumo das alterações e motivação. Referencie a issue relacionada, se houver (ex.: Closes #12). -->
+<!-- Resumo das alterações e motivação. Referencie a issue da tarefa (ex.: Closes #12). -->
 
 ## Tipo de alteração
 
