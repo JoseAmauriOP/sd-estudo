@@ -603,18 +603,20 @@
     {
       "id": "cloud-03",
       "topic": "cloud",
-      "source": "bibliografia",
-      "prompt": "Descreva a arquitetura do HDFS (NameNode, DataNodes, blocos e replicação) e explique o princípio de 'levar a computação até os dados' no MapReduce.",
-      "model_answer": "O HDFS divide arquivos em blocos grandes (ex.: 128 MB) replicados (padrão 3 réplicas) em DataNodes diferentes, inclusive em racks diferentes, para tolerância a falhas. O NameNode guarda os metadados (namespace, mapeamento arquivo → blocos → DataNodes) e coordena; os DataNodes armazenam blocos e enviam heartbeats; se um DataNode falha, o NameNode re-replica seus blocos. O NameNode é ponto crítico (mitigado com NameNode secundário/standby em HA). O modelo é escrever uma vez, ler muitas. No MapReduce, o escalonador executa as tarefas map nos nós que já têm os blocos de entrada (localidade de dados), porque mover terabytes pela rede é muito mais caro que mover o código; só os resultados intermediários são transferidos na fase de shuffle para os reducers.",
+      "source": "slides",
+      "type": "explicar",
+      "ref": { "deck": "bigdata", "pages": [11, 20] },
+      "prompt": "Descreva a arquitetura do HDFS (NameNode, DataNodes, blocos e réplicas) e o esquema de replicação por racks com os custos de leitura/escrita apresentados em aula (2, 4 e 6). Por que não colocar todas as réplicas no mesmo rack, nem espalhá-las por data centers diferentes? Explique também o que acontece quando um DataNode falha e como a localidade dos dados orienta onde cada Map é executado.",
+      "model_answer": "O HDFS divide cada arquivo em blocos grandes (chunks) e guarda várias réplicas de cada bloco em DataNodes diferentes (padrão de 3). O NameNode mantém os metadados (nomes dos arquivos e em quais DataNodes está cada bloco) e controla a quantidade de réplicas; os DataNodes guardam os blocos e enviam heartbeats ao NameNode. A replicação dá maior disponibilidade e maior largura de banda de leitura/escrita, porque uma leitura pode ser atendida por qualquer réplica. O custo de leitura/escrita cresce com a distância na topologia: no mesmo rack custa 2, entre racks diferentes 4 e entre data centers 6. Colocar todas as réplicas no mesmo rack deixaria a escrita barata, mas a queda daquele rack (switch, energia) perderia todas as cópias; espalhar por data centers pagaria o custo máximo (6) em toda escrita, com latência alta. Por isso as réplicas ficam em racks diferentes do mesmo data center: o dado sobrevive à perda de um rack inteiro com custo intermediário. Quando um DataNode falha, o NameNode deixa de receber seus heartbeats, marca o nó como morto e os blocos que ele guardava são copiados a partir das réplicas restantes até recompor o número de cópias. Na execução, o escalonamento procura rodar cada Map no nó (ou pelo menos no rack) que já tem uma réplica do bloco: leva-se a computação até o dado, e só os dados intermediários, gravados no disco local dos Maps, atravessam a rede no shuffle. Mais réplicas significam mais opções de nós com o dado local. O NameNode é ponto crítico do sistema, mitigado com um NameNode de reserva.",
       "rubric": [
-        "Blocos grandes replicados (3 réplicas, racks diferentes)",
-        "NameNode: metadados; DataNodes: dados + heartbeats",
-        "Re-replicação em caso de falha",
-        "NameNode como ponto crítico",
-        "Localidade de dados: map executa onde estão os blocos",
-        "Shuffle transfere apenas os dados intermediários"
+        "Blocos grandes replicados em vários DataNodes (padrão de 3 réplicas)",
+        "NameNode guarda os metadados e controla o número de réplicas; DataNodes guardam blocos e mandam heartbeats",
+        "Custos de leitura/escrita por distância: mesmo rack 2, racks diferentes 4, data centers diferentes 6",
+        "Justifica réplicas em racks diferentes: sobrevive à queda de um rack sem pagar o custo entre data centers",
+        "Falha de DataNode: sem heartbeat, os blocos são recopiados para recompor o número de réplicas",
+        "Localidade: o Map roda onde (ou perto de onde) está a réplica; só os dados intermediários trafegam no shuffle"
       ],
-      "elaboration": "Por que o HDFS usa blocos tão grandes em comparação a sistemas de arquivos locais?",
+      "elaboration": "Se o fator de replicação subisse de 3 para 6, o que melhoraria e o que pioraria em leitura, escrita, espaço ocupado e escalonamento dos Maps?",
       "difficulty": 3
     },
     {
@@ -847,6 +849,45 @@
         "Explica a localidade: levar a computação ao dado e o efeito do número de réplicas"
       ],
       "elaboration": "Por que a execução especulativa não resolveria o problema se a lentidão fosse causada por um bloco de entrada gigante, em vez de uma máquina lenta?",
+      "difficulty": 3
+    },
+    {
+      "id": "cloud-08",
+      "topic": "cloud",
+      "source": "slides",
+      "type": "codigo",
+      "ref": { "deck": "bigdata", "pages": [39, 51] },
+      "prompt": "No exercício do laboratório, um arquivo de 9 GB tem linhas no formato (node_name, event_type, start_time, end_time), em que event_type = 1 indica máquina ligada e 0 desligada. Projete um job MapReduce que liste as máquinas com tempo médio ligado de pelo menos 1 hora por dia, considerando que ficaram ativas por 300 dias, informando nome, tempo médio, tempo de início e de fim. Diga o que o Map emite (chave e valor), o que o Reduce calcula, se dá para usar um Combiner e o que ele pode ou não fazer.",
+      "model_answer": "Map: lê cada linha, descarta os eventos com event_type = 0 e, para os eventos de máquina ligada, calcula a duração end_time − start_time. Emite a chave node_name (Text) e um valor com (duração, start_time, end_time), por exemplo um Writable próprio ou um Text com os três campos (a duração cabe em LongWritable). O shuffle agrupa por chave, então todos os eventos de uma mesma máquina chegam ao mesmo Reduce, mesmo que estejam em splits diferentes. Reduce: para cada máquina soma as durações, guarda o menor start_time e o maior end_time, calcula a média diária = total / 300 e só emite (node_name, média, início, fim) se a média for maior ou igual a 1 hora (3600 s, convertida para a unidade do timestamp do arquivo). A saída é gravada no HDFS (um arquivo part por Reduce). Combiner: pode ser usado para adiantar no próprio mapper a soma parcial das durações e o mínimo/máximo dos tempos, porque soma, mínimo e máximo são associativos e comutativos, e isso reduz o tráfego no shuffle. Mas o Combiner precisa emitir o mesmo formato que o Map (somas parciais), e a divisão por 300 e o filtro de 1 hora só podem ficar no Reduce: o Combiner vê apenas parte dos eventos, então filtrar ali descartaria máquinas que atingem a média só no total, e uma média de médias parciais daria resultado errado. Esse job segue a estrutura do WordCount, trocando o (palavra, 1) por (máquina, duração).",
+      "rubric": [
+        "Map descarta event_type = 0 e calcula a duração end_time − start_time dos eventos de máquina ligada",
+        "Map emite chave node_name e valor com duração, início e fim",
+        "Shuffle leva todos os eventos de uma máquina ao mesmo Reduce, mesmo vindos de splits diferentes",
+        "Reduce soma as durações e guarda o menor início e o maior fim de cada máquina",
+        "Reduce divide o total por 300 e só emite máquinas com média de pelo menos 1 hora (na unidade do timestamp)",
+        "Combiner só faz soma, mínimo e máximo parciais; média e filtro ficam no Reduce, com justificativa"
+      ],
+      "elaboration": "Por que filtrar a média de 1 hora já no Combiner daria resultado errado, e o que mudaria no job se o objetivo fosse o tempo ligado por dia de cada máquina em vez da média geral?",
+      "difficulty": 3
+    },
+    {
+      "id": "cloud-09",
+      "topic": "cloud",
+      "source": "slides",
+      "type": "simular",
+      "ref": { "deck": "bigdata", "pages": [21, 26] },
+      "prompt": "Mostre como o MapReduce calcula x = M·v para M = [[1, 2], [0, 3]] e v = [4, 5]: o que cada Map emite para cada elemento m_ij e o que o Reduce faz com cada chave i. Em seguida, explique como fazer em MapReduce a junção (join) das tabelas Matricula(aluno, disciplina) e Disciplina(disciplina, professor) pela coluna disciplina, e cite as outras operações da álgebra relacional que o slide lista.",
+      "model_answer": "Multiplicação matriz-vetor (x_i = soma de m_ij · v_j): cada Map processa um pedaço (chunk) da matriz e, para cada elemento m_ij, emite (i, m_ij · v_j). Para os dados: m11 = 1 gera (1, 1·4 = 4); m12 = 2 gera (1, 2·5 = 10); m21 = 0 gera (2, 0), ou é omitido, já que matrizes grandes costumam ser esparsas; m22 = 3 gera (2, 3·5 = 15). O shuffle agrupa por i e o Reduce soma os termos de cada chave: (1, 14) e (2, 15), logo x = [14, 15]. Isso exige que o vetor v esteja disponível em todos os Maps (cabe na memória); o PageRank é essa multiplicação repetida a cada iteração. Join: o Map lê as duas tabelas e emite chave = disciplina e valor marcado com a origem, por exemplo (disciplina, ('M', aluno)) para Matricula e (disciplina, ('D', professor)) para Disciplina. O shuffle leva todas as tuplas da mesma disciplina ao mesmo Reduce, que combina cada tupla de Matricula com cada tupla de Disciplina daquela chave e emite (aluno, disciplina, professor). Outras operações da álgebra relacional citadas: seleção, projeção, união, interseção e diferença, além de agrupamento e agregação (o WordCount é uma agregação).",
+      "rubric": [
+        "Map emite (i, m_ij · v_j) para cada elemento: (1, 4), (1, 10), (2, 0) ou omitido, (2, 15)",
+        "Reduce soma os termos de cada chave i, obtendo x = [14, 15]",
+        "Observa que o vetor v precisa estar disponível em todos os Maps",
+        "Relaciona ao PageRank como multiplicação matriz-vetor iterada",
+        "Join: Map emite chave = disciplina e valor marcado com a tabela de origem",
+        "Reduce combina cada tupla de Matricula com cada tupla de Disciplina da mesma chave",
+        "Cita outras operações: seleção, projeção, união, interseção, diferença, agrupamento e agregação"
+      ],
+      "elaboration": "Por que o WordCount é um caso de agrupamento e agregação, e o que mudaria no join se a tabela Disciplina fosse pequena o bastante para caber na memória de cada Map?",
       "difficulty": 3
     },
     {
