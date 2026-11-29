@@ -209,18 +209,26 @@ test('celular: navegação cabe na tela e o ciclo funciona', async browser => {
   await page.screenshot({ path: `${SHOTS}/05-celular.png`, fullPage: true })
 })
 
-test('aprender: abre um deck, responde a checagem e marca o bloco', async browser => {
+test('aprender: checagem libera o bloco e o progresso volta noutra sessão', async browser => {
   const page = await newPage(browser)
   await login(page, 'Iris')
   await nav(page, 'Aprender')
   await page.getByRole('button', { name: /Programação MPI/ }).click()
-  await page.locator('.opcoes').first().getByRole('button').first().click()
+  await page.getByRole('button', { name: 'Pular bloco' }).waitFor()
+  for (const card of await page.locator('.check').all()) {
+    if (await card.locator('.opcoes').count()) await card.locator('.opcoes button').first().click()
+    else { await card.getByRole('button', { name: 'Ver resposta' }).click(); await card.getByRole('button', { name: 'Acertei' }).click() }
+  }
   await page.locator('.opcoes button.certa').first().waitFor()
   await page.getByRole('button', { name: 'Entendi este bloco · próximo' }).click()
   await page.getByText(/bloco 2 de/).waitFor()
   await page.screenshot({ path: `${SHOTS}/06-aprender.png`, fullPage: true })
   await page.getByRole('button', { name: '← Roteiro' }).click()
-  assert(await page.getByText(/^1\/\d+ blocos entendidos/).isVisible(), 'progresso do roteiro atualizado')
+  await page.getByText(/^1\/\d+ blocos entendidos/).waitFor()
+  await logout(page)
+  await login(page, 'Iris')
+  await nav(page, 'Aprender')
+  await page.getByText(/^1\/\d+ blocos entendidos/).waitFor()
 })
 
 // ---------- execução ----------

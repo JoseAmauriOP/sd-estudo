@@ -111,8 +111,9 @@ describe('<Home />', () => {
   it('destaca o deck do dia no roteiro e leva pra aba Aprender', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(2026, 11, 2, 12))
-    localStorage.setItem('sdestudo_aprender', JSON.stringify({ done: { 'alg1-01': true, 'alg1-02': true }, q: {} }))
     await people('Ana')
+    await api.marcarAprender('alg1-01', 'done')
+    await api.marcarAprender('alg1-02', 'done')
     const go = vi.fn()
     const { user } = setup(<Home user={{ name: 'Ana' }} go={go} />)
     const card = (await screen.findByRole('heading', { name: 'Hoje: Algoritmos Distribuídos I' })).closest('.card')
