@@ -109,13 +109,23 @@ create table if not exists mock_exams (
   created_at timestamptz not null default now()
 );
 
+-- Progresso da aba Aprender: um item por bloco entendido ("intro-01" = 'done')
+-- ou por pergunta de checagem respondida ("intro-01#0", "intro-final#2" = 'ok' | 'parcial' | 'errei')
+create table if not exists learn_progress (
+  user_id uuid not null references profiles(id) on delete cascade,
+  item text not null check (item ~ '^[a-z0-9]+-([0-9]{2}|final)(#[0-9])?$'),
+  value text not null check (value in ('done','ok','parcial','errei')),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, item)
+);
+
 -- -----------------------------------------------------------------------------
 -- Bloqueio do acesso direto às tabelas
 -- -----------------------------------------------------------------------------
 do $$
 declare t text;
 begin
-  foreach t in array array['profiles','sessions','attempts','reviews','peer_reviews','explanations','explanation_questions','mock_exams']
+  foreach t in array array['profiles','sessions','attempts','reviews','peer_reviews','explanations','explanation_questions','mock_exams','learn_progress']
   loop
     execute format('alter table %I enable row level security', t);
     execute format('drop policy if exists "acesso_app" on %I', t); -- política aberta da versão anterior
@@ -338,13 +348,44 @@ begin
   return (select coalesce(jsonb_agg(to_jsonb(r) order by r.due_date, r.question_id), '[]') from reviews r where r.user_id = u.id);
 end $$;
 
--- Apaga respostas (as correções recebidas vão junto, em cascata) e revisões. Explicações ficam.
+-- Apaga respostas (as correções recebidas vão junto, em cascata), revisões e o progresso do Aprender. Explicações ficam.
 create or replace function public.zerar_progresso(p_token text) returns void
 language plpgsql security definer set search_path = public, pg_catalog as $$
 declare u profiles := sd_privado.usuario(p_token);
 begin
+  delete from learn_progress where user_id = u.id;
   delete from reviews where user_id = u.id;
   delete from attempts where user_id = u.id;
+end $$;
+
+-- -----------------------------------------------------------------------------
+-- RPC: aba Aprender (progresso só da própria pessoa)
+-- -----------------------------------------------------------------------------
+create or replace function public.meu_aprender(p_token text) returns jsonb
+language plpgsql stable security definer set search_path = public, pg_catalog as $$
+declare u profiles := sd_privado.usuario(p_token);
+begin
+  return jsonb_build_object(
+    'done', coalesce((select jsonb_object_agg(item, true) from learn_progress where user_id = u.id and value = 'done'), '{}'),
+    'q', coalesce((select jsonb_object_agg(item, value) from learn_progress where user_id = u.id and value <> 'done'), '{}'));
+end $$;
+
+-- Grava (ou apaga, com p_valor nulo) um item. 'done' só vale pra bloco; nota só pra pergunta ("#n").
+create or replace function public.marcar_aprender(p_token text, p_item text, p_valor text) returns void
+language plpgsql security definer set search_path = public, pg_catalog as $$
+declare u profiles := sd_privado.usuario(p_token);
+begin
+  if p_item is null or p_item !~ '^[a-z0-9]+-([0-9]{2}|final)(#[0-9])?$'
+     or (p_valor = 'done' and p_item ~ '#') or (p_valor in ('ok','parcial','errei') and p_item !~ '#')
+     or (p_valor is not null and p_valor not in ('done','ok','parcial','errei')) then
+    raise exception 'ITEM_INVALIDO';
+  end if;
+  if p_valor is null then
+    delete from learn_progress where user_id = u.id and item = p_item;
+  else
+    insert into learn_progress (user_id, item, value) values (u.id, p_item, p_valor)
+    on conflict (user_id, item) do update set value = excluded.value, updated_at = now();
+  end if;
 end $$;
 
 -- -----------------------------------------------------------------------------
@@ -547,6 +588,8 @@ grant execute on function
   public.minhas_respostas(text),
   public.minhas_revisoes(text),
   public.zerar_progresso(text),
+  public.meu_aprender(text),
+  public.marcar_aprender(text, text, text),
   public.membros_grupo(text),
   public.correcao_cruzada(text),
   public.corrigir(text, uuid, jsonb, text),

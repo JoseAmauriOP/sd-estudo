@@ -103,7 +103,7 @@ function ResetCard({ user }) {
   return (
     <div className="card zona-perigo">
       <h2>Começar do zero</h2>
-      <p className="muted small">Apaga <b>todas as tuas respostas</b> (inclusive de simulados), as correções que a galera fez nelas e o agendamento das revisões. Tuas explicações e perguntas em “Explicar pra galera” continuam lá. <b>Não dá pra desfazer.</b></p>
+      <p className="muted small">Apaga <b>todas as tuas respostas</b> (inclusive de simulados), as correções que a galera fez nelas, o agendamento das revisões e teu progresso na aba Aprender. Tuas explicações e perguntas em “Explicar pra galera” continuam lá. <b>Não dá pra desfazer.</b></p>
       {!open ? (
         <button className="perigo" onClick={() => { setOpen(true); setMsg('') }}>Zerar meu progresso</button>
       ) : (
