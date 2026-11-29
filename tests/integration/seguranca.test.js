@@ -59,6 +59,58 @@ describe('acesso direto às tabelas com a chave pública', () => {
   })
 })
 
+// Estes testes leem o catálogo do Postgres em vez de uma lista fixa:
+// tabela, view ou função criada depois entra na verificação sem ninguém lembrar de incluir.
+describe('regras que valem para toda tabela e função do schema, inclusive as novas', () => {
+  const relacoes = () => sql(`
+    select c.relname as nome, c.relkind in ('r', 'p') as tabela, c.relrowsecurity as rls,
+           has_table_privilege('anon', c.oid, 'select, insert, update, delete, truncate, references, trigger') as anon_acessa
+      from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'public' and c.relkind in ('r', 'p', 'v', 'm', 'f')
+     order by c.relname`)
+
+  // Funções que a chave pública consegue executar. Só estas duas funcionam sem sessão.
+  const SEM_SESSAO = ['entrar', 'sair']
+  const funcoesDaApi = () => sql(`
+    select p.proname as nome, p.proargnames as args, p.prosecdef as definer,
+           exists (select 1 from unnest(p.proconfig) cfg where cfg like 'search_path=%') as search_path_fixo
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')
+     order by p.proname`)
+
+  it('TABELAS (src/lib/devdb.js) lista todas as tabelas do schema', async () => {
+    const tabelas = (await relacoes()).filter(r => r.tabela).map(r => r.nome)
+    expect(tabelas).toEqual([...TABELAS].sort())
+  })
+
+  it('toda tabela tem RLS ligado e a chave pública não tem permissão em nenhuma tabela ou view', async () => {
+    const rs = await relacoes()
+    expect(rs.length).toBeGreaterThanOrEqual(TABELAS.length)
+    for (const r of rs) {
+      if (r.tabela) expect(r.rls, `${r.nome}: RLS desligado (faltou no bloqueio de tabelas do schema.sql?)`).toBe(true)
+      expect(r.anon_acessa, `${r.nome}: anon tem permissão direta`).toBe(false)
+    }
+  })
+
+  it('toda função que a chave pública executa é security definer com search_path fixo', async () => {
+    const fns = await funcoesDaApi()
+    expect(fns.length).toBeGreaterThan(SEM_SESSAO.length)
+    for (const f of fns) {
+      expect(f.definer, `${f.nome}: falta security definer`).toBe(true)
+      expect(f.search_path_fixo, `${f.nome}: falta set search_path`).toBe(true)
+    }
+  })
+
+  it('toda função que a chave pública executa, exceto entrar e sair, recusa token inválido', async () => {
+    const fns = (await funcoesDaApi()).filter(f => !SEM_SESSAO.includes(f.nome))
+    expect(fns.length).toBeGreaterThan(0)
+    for (const f of fns) {
+      const args = Object.fromEntries((f.args ?? []).map(a => [a, a === 'p_token' ? 'invalido' : null]))
+      await expect(rpc(f.nome, args), f.nome).rejects.toThrow('SESSAO_INVALIDA')
+    }
+  })
+})
+
 describe('entrar com nome + PIN', () => {
   it('cria a conta e devolve perfil sem dados sensíveis', async () => {
     const r = await rpc('entrar', { p_nome: '  Ana   Paula ', p_grupo: ' TURMA-1 ', p_pin: '123456' })

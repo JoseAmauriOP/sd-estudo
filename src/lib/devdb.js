@@ -4,11 +4,14 @@ import { PGlite } from '@electric-sql/pglite'
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
 import schemaSql from '../../supabase/schema.sql?raw'
 
-// Papéis que o Supabase já tem e que o schema referencia
+// Papéis que o Supabase já tem e que o schema referencia.
+// As permissões padrão reproduzem o pior caso do Supabase: dependendo da configuração do projeto,
+// tabela ou view nova em "public" já nasce acessível pela chave pública. O schema precisa revogar.
 const PRELUDIO = `
 do $$ begin create role anon nologin; exception when duplicate_object then null; end $$;
 do $$ begin create role authenticated nologin; exception when duplicate_object then null; end $$;
 grant usage on schema public to anon, authenticated;
+alter default privileges in schema public grant select, insert, update, delete on tables to anon, authenticated;
 `
 
 export const TABELAS = ['profiles', 'sessions', 'attempts', 'reviews', 'peer_reviews', 'explanations', 'explanation_questions', 'mock_exams', 'learn_progress']
