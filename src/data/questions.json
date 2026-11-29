@@ -700,6 +700,264 @@
       ],
       "elaboration": "Relacione muitos-para-um e um-para-muitos com os algoritmos de coleta (Probe/Echo) e difusão vistos em algoritmos distribuídos.",
       "difficulty": 2
+    },
+    {
+      "id": "fund-06",
+      "topic": "fund",
+      "source": "slides",
+      "type": "cenario",
+      "ref": { "deck": "intro", "pages": [7, 13] },
+      "prompt": "Uma loja virtual roda hoje em um único servidor (mainframe) e a diretoria avalia migrar para um sistema distribuído com vários servidores comuns, pois o tráfego triplica na Black Friday. Com base na matéria, apresente as vantagens esperadas dessa migração, as desvantagens que a equipe deve aceitar e as dificuldades de projeto que precisarão ser tratadas.",
+      "model_answer": "Vantagens: crescimento incremental (na Black Friday basta acrescentar mais servidores comuns, em vez de trocar o mainframe por um maior), razões econômicas (máquinas baratas), desempenho, confiabilidade por falhas independentes (se um dos servidores cair, os demais seguem atendendo, ao contrário do mainframe único, em que cai tudo), compartilhamento de dados e dispositivos e flexibilidade. Desvantagens: software mais complexo, atrasos na rede e segurança (mais componentes e mais pontos de ataque ou de falha). Dificuldades de projeto: grande variação de modos de uso (carga, banda e latência, SLA), alta heterogeneidade (hardware, sistema operacional, middleware), gerenciamento de tarefas e sincronização (concorrência e ausência de relógio global) e segurança. A confiabilidade é apenas uma vantagem potencial: só se concretiza se o sistema for bem projetado para tolerar falhas independentes.",
+      "rubric": [
+        "Cita crescimento incremental como vantagem, ligado ao pico da Black Friday",
+        "Cita confiabilidade por falhas independentes (cai um servidor, os outros continuam)",
+        "Cita ao menos mais uma vantagem (econômica, desempenho, compartilhamento ou flexibilidade)",
+        "Lista as desvantagens: software mais complexo, atrasos de rede e segurança",
+        "Lista dificuldades: heterogeneidade, variação de carga/SLA, sincronização e gerenciamento de tarefas",
+        "Esclarece que a confiabilidade depende de bom projeto (é vantagem potencial)"
+      ],
+      "elaboration": "Por que a falha independente de um componente, que é uma vantagem de disponibilidade, também aparece como fonte de dificuldade no projeto de um sistema distribuído?",
+      "difficulty": 2
+    },
+    {
+      "id": "fund-07",
+      "topic": "fund",
+      "source": "slides",
+      "type": "simular",
+      "ref": { "deck": "intro", "pages": [88, 91] },
+      "prompt": "Um programa leva 120 s em 1 processador. Ao ser paralelizado, leva 40 s com 4 processadores e 24 s com 8 processadores. Calcule o speedup e a eficiência (speedup dividido pelo número de processadores) em cada caso, compare os dois resultados e explique, com base na metodologia de Foster, por que a eficiência cai quando se dobra o número de processadores e que etapa pode ajudar a recuperá-la.",
+      "model_answer": "Speedup = T1 / Tp e eficiência = speedup / p. Com 4 processadores: speedup = 120 / 40 = 3 e eficiência = 3 / 4 = 0,75 (75%). Com 8 processadores: speedup = 120 / 24 = 5 e eficiência = 5 / 8 = 0,625 (62,5%). O speedup ideal (linear) seria 4 e 8, com eficiência de 100%. Dobrar os processadores aumentou o speedup (de 3 para 5), mas menos do que o dobro, então a eficiência caiu: com mais tarefas e mais processos, aumentam a comunicação e a espera, e a parte de computação por processador diminui. Segundo Foster, comunicação homogênea gera menos espera e maior speedup, e o agrupamento (clustering), ao criar tarefas maiores, reduz a concorrência mas melhora a razão entre custo de comunicação e processamento, melhorando speedup e eficiência. O mapeamento de tarefas que se comunicam muito para nós próximos também reduz o custo de comunicação. As fórmulas de speedup e eficiência são as definições usuais da área; o slide associa speedup e eficiência à comunicação e ao clustering.",
+      "rubric": [
+        "Calcula o speedup 3 para 4 processadores e 5 para 8 processadores",
+        "Calcula a eficiência 0,75 (75%) e 0,625 (62,5%) usando speedup dividido por p",
+        "Compara: o speedup cresce, mas a eficiência cai por ficar abaixo do ideal linear",
+        "Atribui a queda ao aumento do custo de comunicação e espera",
+        "Cita clustering (tarefas maiores) ou mapeamento como forma de melhorar a razão comunicação/processamento"
+      ],
+      "elaboration": "Se a comunicação fosse totalmente homogênea e sobreposta ao processamento, o speedup de 8 processadores poderia chegar a 8? Que parte do programa ainda limitaria o ganho?",
+      "difficulty": 3
+    },
+    {
+      "id": "alg-05",
+      "topic": "alg",
+      "source": "slides",
+      "type": "simular",
+      "ref": { "deck": "alg1", "pages": [20, 22] },
+      "prompt": "Considere um anel unidirecional síncrono com 6 processos, em que as mensagens andam P1 -> P2 -> P3 -> P4 -> P5 -> P6 -> P1. Os UIDs são: P1 = 4, P2 = 1, P3 = 6, P4 = 2, P5 = 5, P6 = 3. Simule o algoritmo LCR round a round, informe quantas mensagens são enviadas em cada round e no total, em que round e por qual processo o líder é descoberto, e indique em que posição estaria o melhor caso de mensagens para esse mesmo n.",
+      "model_answer": "Regra: no início cada nó envia seu UID; ao receber u, descarta se u for menor que o seu UID, repassa se for maior e se declara líder se for igual. Round 1 (6 mensagens): cada P envia seu UID. P2 recebe 4 > 1 e repassa; P3 recebe 1 < 6 e descarta; P4 recebe 6 > 2 e repassa; P5 recebe 2 < 5 e descarta; P6 recebe 5 > 3 e repassa; P1 recebe 3 < 4 e descarta. Round 2 (3 mensagens): P2 envia 4, P4 envia 6, P6 envia 5. P3 descarta o 4 (4 < 6), P5 repassa o 6 (6 > 5) e P1 repassa o 5 (5 > 4). Round 3 (2 mensagens): P5 envia 6 e P1 envia 5. P6 repassa o 6 e P2 repassa o 5. Round 4 (2 mensagens): P6 envia 6 e P2 envia 5. P1 repassa o 6 (6 > 4) e P3 descarta o 5 (5 < 6). Round 5 (1 mensagem): P1 envia 6 e P2 o repassa. Round 6 (1 mensagem): P2 envia 6 a P3, que o recebe igual ao seu UID e se declara líder. Total = 6 + 3 + 2 + 2 + 1 + 1 = 15 mensagens em 6 rounds (n rounds). O líder é P3 (UID 6, o maior), que só descobre isso quando o próprio UID volta após a volta completa. Para n = 6, o melhor caso (UIDs crescentes no sentido das mensagens) teria 2n - 1 = 11 mensagens e o pior caso (decrescentes) n(n+1)/2 = 21, da ordem de n ao quadrado.",
+      "rubric": [
+        "Aplica a regra: descarta UID menor, repassa maior, declara-se líder ao receber o próprio UID",
+        "Conta 6, 3, 2, 2, 1 e 1 mensagens nos rounds, totalizando 15",
+        "Identifica P3 (UID 6) como líder, descoberto no round 6 (n rounds)",
+        "Mostra quais UIDs morrem e onde (por exemplo, o 4 morre em P3 e o 5 morre em P3)",
+        "Indica melhor caso 2n - 1 = 11 e pior caso n(n+1)/2 = 21, com ordem n e n ao quadrado"
+      ],
+      "elaboration": "O número de nós n é desconhecido pelos processos no LCR. Como o líder consegue saber que a mensagem completou a volta sem conhecer n, e por que isso depende de UIDs únicos?",
+      "difficulty": 3
+    },
+    {
+      "id": "alg-06",
+      "topic": "alg",
+      "source": "slides",
+      "type": "simular",
+      "ref": { "deck": "alg1", "pages": [8, 61] },
+      "prompt": "Um grafo G = (V, E) tem V = {1, 2, 3, 4, 5} e arestas bidirecionais E = {1-2, 2-3, 3-4, 4-5, 2-5}. Calcule n, out-nbrs(2), distance(1, 4) e o diâmetro (dim) do grafo. Em seguida, para uma difusão iniciada no nó 2, dê o número de mensagens e o tempo pelo método da spanning tree (com raiz em 2) e o número de mensagens pelo método dos vizinhos, e diga qual deles é mais barato e a que custo.",
+      "model_answer": "n = |V| = 5. out-nbrs(2) = {1, 3, 5} (como as arestas são bidirecionais, in-nbrs(2) é o mesmo conjunto). distance(1, 4) = 3, pelo menor caminho 1-2-3-4 (ou 1-2-5-4); não há caminho menor. O diâmetro é a maior distância mínima entre todos os pares: distance(1, 3) = 2, distance(1, 5) = 2, distance(2, 4) = 2, distance(3, 5) = 2 e distance(1, 4) = 3, logo dim = 3. Difusão com spanning tree com raiz em 2: a árvore tem filhos 1, 3 e 5 de 2 e, por exemplo, o nó 4 como filho de 3 (a aresta 4-5 ou 2-5 que fecharia ciclo é descartada). Mensagens = N - 1 = 4 e tempo = altura da árvore = 2. Pelo método dos vizinhos em grafo qualquer: 2E = 2 x 5 = 10 mensagens (uma por sentido em cada aresta) e, no pior caso, N mensagens encadeadas de tempo. A spanning tree é mais barata (4 contra 10), mas exige que o nó iniciador conheça a topologia e construa a árvore antes, e as N - 1 mensagens não contam o custo de construí-la. Nenhum dos dois algoritmos tolera falhas, redes dinâmicas ou difusões simultâneas.",
+      "rubric": [
+        "Dá n = 5 e out-nbrs(2) = {1, 3, 5}",
+        "Dá distance(1, 4) = 3 como comprimento do menor caminho",
+        "Dá o diâmetro 3 como a maior distância mínima entre pares (não confunde com n)",
+        "Spanning tree: N - 1 = 4 mensagens e tempo igual à altura da árvore (2)",
+        "Vizinhos: 2E = 10 mensagens, justificando uma mensagem por sentido em cada aresta",
+        "Conclui que a árvore é mais barata, mas exige conhecer a topologia e o custo de construí-la fica de fora"
+      ],
+      "elaboration": "Se a mesma rede fosse um grafo completo com 5 nós, quantas mensagens o método dos vizinhos usaria, e por que a fórmula N(N-1) coincide com 2E?",
+      "difficulty": 3
+    },
+    {
+      "id": "alg-07",
+      "topic": "alg",
+      "source": "slides",
+      "type": "simular",
+      "ref": { "deck": "alg1", "pages": [62, 64] },
+      "prompt": "Em uma árvore com raiz 0, os filhos de 0 são 1, 2 e 3, os filhos de 1 são 4 e 5, e o filho de 3 é 6. Cada nó guarda uma temperatura: 0 = 20, 1 = 22, 2 = 19, 3 = 25, 4 = 21, 5 = 23, 6 = 18. O nó 0 inicia uma coleta de dados com Probe e Echo. Descreva a sequência de Probes e de Echos, o que cada nó envia ao seu pai, o que o nó 0 obtém ao final e o total de mensagens.",
+      "model_answer": "Descida (Probes): o nó que recebe o primeiro Probe o torna seu pai e repassa Probes a todos os vizinhos, menos o pai. 0 envia Probe a 1, 2 e 3; 1 envia a 4 e 5; 3 envia a 6. São 6 Probes (N - 1, com N = 7). Subida (Echos): cada nó espera os Echos de todos os vizinhos, menos o pai, acumula com a sua própria informação e envia o acumulado ao pai. Folhas respondem logo: 4 envia Echo{21} a 1, 5 envia Echo{23} a 1, 2 envia Echo{19} a 0 e 6 envia Echo{18} a 3. O nó 1 acumula {22, 21, 23} e envia ao 0; o nó 3 acumula {25, 18} e envia ao 0. O nó 0 recebe {22, 21, 23}, {19} e {25, 18}, junta com a sua (20) e obtém as 7 temperaturas {20, 22, 21, 23, 19, 25, 18}, por exemplo soma 148, média cerca de 21,1 e máximo 25. Total: 6 Probes + 6 Echos = 12 mensagens (um Probe e um Echo por aresta da árvore), em 2 passos de descida e 2 de subida. Nenhum nó envia seu Echo antes de receber os de todos os filhos, senão a informação dos descendentes ficaria de fora.",
+      "rubric": [
+        "Descreve a descida: Probes a todos os vizinhos, exceto o pai, totalizando 6 Probes",
+        "Descreve a subida: cada nó espera os Echos dos filhos antes de responder ao pai",
+        "Mostra o acúmulo parcial (por exemplo, o nó 1 envia {22, 21, 23} e o nó 3 envia {25, 18})",
+        "O nó 0 obtém as 7 temperaturas, incluindo a sua",
+        "Total de 12 mensagens (6 Probes + 6 Echos), um par por aresta da árvore"
+      ],
+      "elaboration": "Como o algoritmo precisaria mudar se a topologia fosse um grafo com ciclos, de modo que o mesmo nó pudesse receber mais de um Probe?",
+      "difficulty": 3
+    },
+    {
+      "id": "cloud-05",
+      "topic": "cloud",
+      "source": "slides",
+      "type": "explicar",
+      "ref": { "deck": "bigdata", "pages": [1, 6] },
+      "prompt": "Distinga dado, informação e conhecimento, ilustrando a diferença com o exemplo de um valor de temperatura de pacientes em um hospital. Em seguida, nomeie e explique os cinco Vs de Big Data, associando cada um a uma característica de uma rede de hospitais que coleta prontuários, exames de imagem, sensores de leito e comentários de pacientes.",
+      "model_answer": "Dado é um registro que, sozinho, não carrega informação (por exemplo, o número 38,5). Informação é o dado com significado atribuído (a temperatura do paciente João é 38,5 graus, ou seja, ele tem febre). Conhecimento resulta do cruzamento de várias informações, sobre as quais se fazem inferências e se gera informação nova (cruzando febre, tosse, bairro e semana de 500 pacientes, infere-se um surto de gripe). Os cinco Vs: Volume (petabytes, históricos e transações, como anos de prontuários e imagens); Velocidade (batch, near real-time e stream, como os sensores de leito enviando leituras continuamente); Variedade (dados estruturados, semi-estruturados e não estruturados, como prontuários em tabelas, imagens e comentários em texto livre); Veracidade (autenticidade e confiabilidade do dado, como erros de digitação ou comentários falsos); Valor (o que se extrai de útil, como correlações, eventos e hipóteses para decisão clínica). O iceberg de Jim Gray (2007) ilustra que a maior parte dos dados fica submersa, sem tratamento.",
+      "rubric": [
+        "Define dado como registro sem significado isolado e informação como dado com significado",
+        "Define conhecimento como cruzamento de informações gerando inferência nova",
+        "Nomeia os cinco Vs: Volume, Velocidade, Variedade, Veracidade e Valor",
+        "Explica corretamente ao menos três Vs (por exemplo, Variedade com estruturados, semi e não estruturados)",
+        "Associa cada V a um elemento do cenário do hospital",
+        "Distingue Veracidade (confiabilidade do dado) de Valor (o que se extrai dele)"
+      ],
+      "elaboration": "Se um conjunto de dados tiver grande Volume, mas baixa Veracidade, ele ainda gera Valor? Que etapa do tratamento dos dados deve vir antes da análise?",
+      "difficulty": 2
+    },
+    {
+      "id": "cloud-06",
+      "topic": "cloud",
+      "source": "slides",
+      "type": "simular",
+      "ref": { "deck": "bigdata", "pages": [7, 33] },
+      "prompt": "Execute à mão o WordCount em MapReduce para três splits de entrada: L1 = \"chuva sol chuva\", L2 = \"sol vento\", L3 = \"chuva vento vento\", com 3 tarefas Map e 2 Reduces. Suponha que o hash da chave leve \"chuva\" e \"sol\" ao Reduce A e \"vento\" ao Reduce B. Mostre a saída de cada Map, o resultado do shuffle em cada Reduce, a saída final e quantos pares saem dos Maps. Depois, diga o efeito de usar um combiner.",
+      "model_answer": "Pseudo-código: o Map emite (palavra, 1) para cada ocorrência e o Reduce soma a lista de valores de cada chave. Saída dos Maps: Map1 (L1) = (chuva,1), (sol,1), (chuva,1); Map2 (L2) = (sol,1), (vento,1); Map3 (L3) = (chuva,1), (vento,1), (vento,1). Total de 8 pares intermediários. Shuffle (hash + merge e envio, feito pelo framework, com número de partições igual ao número de Reduces): o Reduce A recebe chuva -> [1,1,1] e sol -> [1,1]; o Reduce B recebe vento -> [1,1,1]. Todos os pares de uma mesma chave vão ao mesmo Reduce, senão nenhum teria a contagem completa. Reduce: A emite (chuva,3) e (sol,2); B emite (vento,3), gravados no sistema de arquivos distribuído. O programador escreve só Map e Reduce, e o shuffle é responsabilidade do framework. Com um combiner (soma local no mapper antes do shuffle), Map1 emitiria (chuva,2) e (sol,1), Map3 emitiria (chuva,1) e (vento,2) e Map2 continuaria com 2 pares: 6 pares em vez de 8 atravessariam a rede, sem mudar o resultado final.",
+      "rubric": [
+        "Mostra as saídas dos três Maps com (palavra, 1) para cada ocorrência (8 pares)",
+        "Mostra o shuffle agrupando por chave: chuva -> [1,1,1] e sol -> [1,1] em A; vento -> [1,1,1] em B",
+        "Mostra a saída final (chuva,3), (sol,2) e (vento,3)",
+        "Explica que o shuffle é feito pelo framework e leva todos os valores de uma chave ao mesmo Reduce",
+        "Explica o combiner como soma local antes do shuffle, reduzindo o tráfego (6 pares em vez de 8)"
+      ],
+      "elaboration": "Por que o Reduce só pode concluir depois que todos os Maps entregam dados da sua partição (barreira computacional), e o que o prefetch de dados intermediários consegue adiantar nesse caso?",
+      "difficulty": 3
+    },
+    {
+      "id": "cloud-07",
+      "topic": "cloud",
+      "source": "slides",
+      "type": "cenario",
+      "ref": { "deck": "bigdata", "pages": [11, 17] },
+      "prompt": "Um job Hadoop tem 40 tarefas Map. Trinta e nove terminam em cerca de 1 minuto, mas a tarefa Map 40 já passou de 6 minutos, embora a máquina que a executa continue enviando heartbeats. Outro nó, M5, parou de enviar heartbeats. Explique o que o Hadoop faz em cada situação, que componentes do YARN estão envolvidos e como a localidade das réplicas do HDFS influencia onde cada Map é escalonado.",
+      "model_answer": "Os dois casos são tratados por mecanismos diferentes. M5, sem heartbeat, é considerado falho: o master o dá como morto e reexecuta as tarefas dele em outras máquinas (os dados intermediários do Map ficam no disco local, então se perdem e são recalculados). A Map 40, com heartbeat mas muito acima do tempo médio das demais, é um straggler (retardatário), em geral uma máquina lenta (disco, CPU ou rede). Pela barreira computacional, o job só avança quando o último Map termina, então um só Map lento atrasa tudo. O Resource Manager controla o progresso e lança uma tarefa especulativa, cópia da lenta em outra máquina; vale o resultado de quem terminar primeiro (as duas competem) e a máquina straggler deixa de receber novos dados. Assim o job termina em cerca de 2 minutos, em vez de mais de 6. No YARN, o Resource Manager contém o Scheduler e o Application Manager, que lançam e acompanham o job, o Node Manager de cada slave lança e gerencia os Containers onde as tarefas rodam, e o Application Master acompanha as tarefas daquele job. O escalonamento observa a localidade dos dados: o Map é levado à máquina que já guarda uma réplica do bloco, pois mover o programa é barato e mover terabytes pela rede é caro; mais réplicas aumentam a chance de achar um slot livre numa máquina que tenha o bloco.",
+      "rubric": [
+        "Trata M5 (sem heartbeat) como falha, com reexecução das tarefas em outras máquinas",
+        "Identifica a Map 40 como straggler, definido em relação ao tempo médio das outras tarefas",
+        "Explica a execução especulativa: cópia em outra máquina e vale quem terminar primeiro",
+        "Liga o impacto do straggler à barreira computacional (o job espera o último Map)",
+        "Cita papéis do YARN: Resource Manager (Scheduler e Application Manager), Node Manager com Containers e Application Master",
+        "Explica a localidade: levar a computação ao dado e o efeito do número de réplicas"
+      ],
+      "elaboration": "Por que a execução especulativa não resolveria o problema se a lentidão fosse causada por um bloco de entrada gigante, em vez de uma máquina lenta?",
+      "difficulty": 3
+    },
+    {
+      "id": "iot-05",
+      "topic": "iot",
+      "source": "slides",
+      "type": "vf",
+      "ref": { "deck": "iot", "pages": [1, 12] },
+      "prompt": "Julgue como verdadeira ou falsa e justifique: \"A Internet das Coisas é o mesmo que computação móvel, e o RFID é um outro nome para a IoT, pois uma etiqueta RFID antifurto já é uma aplicação de IoT completa.\"",
+      "model_answer": "Falsa. Computação móvel é o usuário usar serviços computacionais independentemente de onde está (processamento, mobilidade e comunicação sem fio). A IoT herda mais da computação pervasiva e ubíqua, na linha da frase de Mark Weiser (1991), segundo a qual as tecnologias mais profundas são as que desaparecem de tão integradas à vida cotidiana: a computação está presente, mas invisível, coleta informações do ambiente e se adapta dinamicamente. O RFID (identificação por radiofrequência) não é sinônimo de IoT, e sim a tecnologia que originou o termo: Kevin Ashton, do Auto-ID Center do MIT, cunhou Internet das Coisas em 1999 e criou o padrão global de RFID. A definição de IoT inclui virtualmente qualquer objeto conectado, com sensores ou atuadores, gerenciado pela Internet, para coletar dados do ambiente E atuar sobre ele. Uma etiqueta antifurto isolada identifica o objeto, mas só vira IoT quando o sistema percebe o ambiente, atua e está conectado à rede. A antifurto com RFID é, nos slides, um exemplo de computação pervasiva.",
+      "rubric": [
+        "Julga a afirmação como falsa",
+        "Define computação móvel (usuário usa serviços independentemente de onde está)",
+        "Define computação pervasiva/ubíqua (invisível, coleta do ambiente e adaptação) e cita Weiser",
+        "Explica que o RFID originou o termo (Ashton, 1999), mas não é sinônimo de IoT",
+        "Inclui na definição de IoT sensoriar e atuar sobre o ambiente, com objetos conectados"
+      ],
+      "elaboration": "Dê um exemplo de sistema que seja computação móvel, mas não pervasiva, e outro pervasivo, mas sem acesso à Internet, justificando a diferença.",
+      "difficulty": 2
+    },
+    {
+      "id": "iot-06",
+      "topic": "iot",
+      "source": "slides",
+      "type": "explicar",
+      "ref": { "deck": "iot", "pages": [59, 130] },
+      "prompt": "Explique o que são ZigBee e 6LoWPAN e em que camadas ou aspectos de uma rede IoT cada um atua, destacando o papel do IEEE 802.15.4 e do RPL. Depois, compare as arquiteturas de referência de 3, 4 e 5 camadas e diga que limitação cada versão procura resolver em relação à anterior.",
+      "model_answer": "ZigBee é uma tecnologia de comunicação sem fio de curto alcance (cerca de 100 m, 915 MHz ou 2,4 GHz, 250 kbps, topologia estrela ou mesh), apropriada para redes de dispositivos de baixa potência com repasse entre nós. 6LoWPAN é o grupo da IETF que define IPv6 sobre IEEE 802.15.4, com regras de adaptação nas camadas de enlace e física em PANs, de modo que cada objeto tenha endereço IPv6 e fale IP, sem a necessidade de gateways de aplicação, que eram a desvantagem das RSSF por falta de interoperabilidade. O grupo RoLL padroniza o roteamento sobre IPv6 em redes LLN (Low-Power and Lossy Networks) e definiu o RPL, estado da arte em roteamento para IoT. Arquiteturas em camadas: a de 3 camadas (Percepção, Rede e Aplicação) é simples e fácil de implementar, mas deixa a abstração de serviços e o conhecimento do ambiente com o programador; a de 4 camadas (Sensing, Network, Service e Interface) acrescenta autenticação e confirmação de mensagens para suprir deficiências de segurança, embora ainda sujeita a DoS e força bruta; a de 5 camadas introduz o Middleware, que dá abstração simplificada dos serviços e mais segurança. Na visão SOA, a Fog absorve parte da complexidade dos protocolos e a Cloud fornece serviços complexos às camadas inferiores.",
+      "rubric": [
+        "Descreve ZigBee como rádio de curto alcance e baixa taxa (cerca de 100 m, 250 kbps, estrela/mesh)",
+        "Define 6LoWPAN como IPv6 sobre IEEE 802.15.4 (adaptação em enlace e física)",
+        "Distingue 6LoWPAN (adaptação) de RoLL/RPL (roteamento em LLN)",
+        "Descreve as camadas da arquitetura de 3 camadas: Percepção, Rede e Aplicação",
+        "Explica a motivação da de 4 camadas (segurança) e da de 5 camadas (middleware e abstração)"
+      ],
+      "elaboration": "Por que a arquitetura fim-a-fim original da Internet não foi projetada para IoT, e como o 6LoWPAN e o in-network processing respondem a essa limitação?",
+      "difficulty": 3
+    },
+    {
+      "id": "iot-07",
+      "topic": "iot",
+      "source": "slides",
+      "type": "cenario",
+      "ref": { "deck": "iot", "pages": [29, 100] },
+      "prompt": "Uma fazenda tem 500 sensores de umidade do solo e válvulas de irrigação. A conexão com a Internet é instável e pode ficar horas fora do ar, e os sensores funcionam a bateria. Projete a solução: onde ficará o processamento (Edge, Fog ou Cloud), qual protocolo de aplicação (MQTT ou CoAP) será usado, qual paradigma de comunicação entre os objetos se aplica e quais limitações o projeto aceita. Justifique cada escolha.",
+      "model_answer": "Processamento: a decisão de irrigar deve ficar perto dos dispositivos, pois não pode depender da Internet instável. A irrigação deve ser decidida na Fog, com um gateway ou servidor local na fazenda que recebe os dados dos sensores, aplica regras e aciona as válvulas (o Edge, processamento no próprio dispositivo, serve para tarefas simples, como filtrar ou agregar a leitura no sensor, mas a decisão que exige dados de vários sensores cabe à Fog). A Cloud fica apenas para análise pesada, histórico e armazenamento de longo prazo, sincronizados quando a conexão voltar. Isso dá menor latência, menor consumo de energia dos sensores e funcionamento mesmo offline, e a Fog não substitui a Cloud, é intermediária. Protocolo: MQTT, publish/subscribe com broker, é adequado para telemetria de muitos sensores, desacopla sensores de consumidores e funciona mesmo com falhas e redes congestionadas. Como o broker limita a escalabilidade e é ponto único de falha, instala-se um broker local na Fog e, se necessário, um broker central só para agregados. O CoAP (sobre UDP, request/reply com mensagens Con e Ack) seria alternativa leve para dispositivos restritos, sobretudo no comando das válvulas, que pede confirmação. Paradigma: coleta many-to-one (sensores para o gateway), um-para-muitos para o gateway difundir parâmetros e canal bidirecional com confirmação para comandos aos atuadores. Limitações: MQTT sofre com latência alta e jitter e não provê segurança fim-a-fim, então não é indicado se o requisito fosse latência previsível.",
+      "rubric": [
+        "Coloca a decisão de irrigação na Fog/Edge local, justificando a Internet instável",
+        "Reserva a Cloud para histórico e análise pesada, sincronizando quando houver conexão",
+        "Escolhe MQTT ou CoAP e justifica pelo cenário (pub/sub, tolerância a falhas ou UDP leve para restritos)",
+        "Posiciona o broker na Fog para evitar gargalo e dependência da Internet",
+        "Identifica o paradigma de comunicação (many-to-one na coleta e canal bidirecional com confirmação nos comandos)",
+        "Cita ao menos uma limitação ou desvantagem do protocolo escolhido"
+      ],
+      "elaboration": "Que mudança no projeto seria necessária se, além da irrigação, a fazenda passasse a exigir atualização confiável do firmware de cada sensor?",
+      "difficulty": 4
+    },
+    {
+      "id": "par-04",
+      "topic": "par",
+      "source": "slides",
+      "type": "codigo",
+      "ref": { "deck": "mpi", "pages": [9, 21] },
+      "prompt": "Considere o programa MPI abaixo, lançado com mpirun -np 4.\n\nint main(int argc, char **argv) {\n  int rank, size, i, x, soma;\n  MPI_Status status;\n  MPI_Init(&argc, &argv);\n  MPI_Comm_rank(MPI_COMM_WORLD, &rank);\n  MPI_Comm_size(MPI_COMM_WORLD, &size);\n  if (rank == 0) {\n    soma = 0;\n    for (i = 1; i < size; i++) {\n      MPI_Recv(&x, 1, MPI_INT, i, 5, MPI_COMM_WORLD, &status);\n      soma += x;\n    }\n    printf(\"soma = %d\\n\", soma);\n  } else {\n    x = rank * 10;\n    MPI_Send(&x, 1, MPI_INT, 0, 5, MPI_COMM_WORLD);\n  }\n  MPI_Finalize();\n  return 0;\n}\n\nExplique o papel do rank e do size nesse código SPMD, diga o que é impresso e por qual processo, o que acontece se for executado com -np 1 e o que acontece se a tag do MPI_Send for alterada para 6.",
+      "model_answer": "SPMD: um único programa é executado por todos os processos, e o rank (0 a size - 1, obtido por MPI_Comm_rank) diferencia o caminho de cada um, enquanto size (MPI_Comm_size) é o total de processos, igual para todos. A memória não é compartilhada: cada processo tem a sua cópia das variáveis, que só se comunicam por Send e Recv. Com -np 4: os ranks 1, 2 e 3 calculam x = 10, 20 e 30 e cada um envia seu valor ao rank 0 com a tag 5; o rank 0 faz size - 1 = 3 Recvs bloqueantes (da fonte i, tag 5) e acumula soma = 10 + 20 + 30 = 60. Só o processo 0 imprime, uma única linha: soma = 60. Os Recvs são feitos em ordem de fonte (1, 2, 3), e a ordem em que os Sends são feitos pelos demais não altera o resultado. Com -np 1: size = 1, o laço for (i = 1; i < 1; ...) não executa nenhum Recv, e o rank 0 imprime soma = 0, sem travar. Com a tag 6 no Send: o Recv do rank 0 espera a tag 5 e a mensagem tem a tag 6, então nunca casam; o rank 0 fica bloqueado para sempre no primeiro Recv e o programa trava (deadlock), sem imprimir nada. Para casar, Send e Recv precisam concordar em communicator, tag e ranks de origem e destino.",
+      "rubric": [
+        "Explica SPMD: mesmo programa em todos os processos, com o rank escolhendo o papel",
+        "Distingue rank (quem eu sou, de 0 a size - 1) de size (total de processos)",
+        "Informa a saída com 4 processos: uma linha \"soma = 60\", impressa apenas pelo rank 0",
+        "Informa que com -np 1 o laço não executa e imprime soma = 0 sem travar",
+        "Explica que com a tag 6 o Recv nunca casa e o rank 0 fica bloqueado para sempre"
+      ],
+      "elaboration": "O que mudaria no comportamento se o rank 0 usasse MPI_ANY_SOURCE no Recv e os demais ranks fizessem o Send em ordem qualquer, e o resultado da soma continuaria o mesmo?",
+      "difficulty": 3
+    },
+    {
+      "id": "par-05",
+      "topic": "par",
+      "source": "slides",
+      "type": "codigo",
+      "ref": { "deck": "pthreads", "pages": [6, 10] },
+      "prompt": "Analise o código Pthreads abaixo.\n\nint saldo = 0;\n\nvoid *soma(void *arg) {\n  for (int i = 0; i < 3; i++)\n    saldo = saldo + 1;\n  return NULL;\n}\n\nint main() {\n  pthread_t t1, t2;\n  pthread_create(&t1, NULL, soma, NULL);\n  pthread_create(&t2, NULL, soma, NULL);\n  pthread_join(t1, NULL);\n  pthread_join(t2, NULL);\n  printf(\"%d\\n\", saldo);\n  return 0;\n}\n\nQue valores podem ser impressos e por quê? Corrija o código com um semáforo POSIX (sem_init, sem_wait e sem_post) e diga o que acontece se o semáforo for inicializado com 0.",
+      "model_answer": "O resultado esperado é 6 (2 threads x 3 incrementos), mas sem sincronização pode ser menor. A instrução saldo = saldo + 1 não é atômica: são três passos (ler, somar, gravar). Se duas threads leem o mesmo valor antes de qualquer uma gravar, ambas gravam o mesmo resultado e um incremento se perde. É uma condição de corrida na seção crítica (o acesso à variável global compartilhada). Portanto, podem ser impressos 6 (quando não há intercalação ruim) e também valores menores, como 5, 4 ou 3, e a saída pode mudar a cada execução, pois o escalonamento é feito pelo SO. Correção: declarar sem_t mutex e, no main, antes de criar as threads, sem_init(&mutex, 0, 1) (pshared = 0, pois é entre threads do mesmo processo, e valor 1 para exclusão mútua). Na função, envolver o acesso: sem_wait(&mutex); saldo = saldo + 1; sem_post(&mutex);. P (sem_wait) decrementa ou bloqueia se o valor for 0, e V (sem_post) incrementa e pode acordar uma thread bloqueada; como são atômicos, só uma thread entra por vez e o resultado é sempre 6. Depois dos joins, pode-se chamar sem_destroy. Se o semáforo fosse iniciado com 0, a primeira sem_wait bloquearia a thread e ninguém faria sem_post: as duas threads ficariam bloqueadas para sempre (deadlock) e o pthread_join nunca retornaria.",
+      "rubric": [
+        "Identifica a condição de corrida em saldo = saldo + 1 (ler, somar e gravar não é atômico)",
+        "Informa que o esperado é 6, mas podem aparecer valores menores, com saída variável entre execuções",
+        "Corrige com sem_init(&mutex, 0, 1) antes das threads e sem_wait/sem_post em volta do incremento",
+        "Explica por que o valor inicial 1 dá exclusão mútua e P/V atômicos garantem uma thread por vez",
+        "Explica que com valor inicial 0 todas bloqueiam em sem_wait para sempre"
+      ],
+      "elaboration": "Seria melhor colocar o sem_wait e o sem_post fora do laço, protegendo as 3 iterações de uma vez? Que ganho e que custo isso traria para o paralelismo?",
+      "difficulty": 3
+    },
+    {
+      "id": "par-06",
+      "topic": "par",
+      "source": "slides",
+      "type": "codigo",
+      "ref": { "deck": "pthreads", "pages": [6, 10] },
+      "prompt": "No estilo da aula prática de Pthreads, considere um estacionamento com 3 vagas e 5 carros (threads).\n\nsem_t vagas;\n\nvoid *carro(void *arg) {\n  int id = *(int *)arg;\n  sem_wait(&vagas);\n  printf(\"Carro %d entrou\\n\", id);\n  sleep(2);\n  printf(\"Carro %d saiu\\n\", id);\n  sem_post(&vagas);\n  return NULL;\n}\n\nint main() {\n  pthread_t t[5];\n  int ids[5];\n  sem_init(&vagas, 0, 3);\n  for (int i = 0; i < 5; i++) {\n    ids[i] = i;\n    pthread_create(&t[i], NULL, carro, &ids[i]);\n  }\n  for (int i = 0; i < 5; i++)\n    pthread_join(t[i], NULL);\n  sem_destroy(&vagas);\n  return 0;\n}\n\nAcompanhe o valor do semáforo conforme os carros chegam e saem, diga quantos carros podem estar dentro ao mesmo tempo e o que acontece com os outros. Explique também a função do vetor ids e dos pthread_join, e o efeito de iniciar o semáforo com 1.",
+      "model_answer": "O semáforo vagas controla um recurso com n instâncias e por isso é iniciado com 3. Simulação: valor 3; o carro A chama sem_wait e entra (valor 2); o B entra (1); o C entra (0); o D chama sem_wait, encontra valor 0 e fica bloqueado, e o E também. Quando um carro sai e faz sem_post, o valor incrementa e acorda um bloqueado (por exemplo, o D), que entra e deixa o valor em 0 de novo; o E espera a próxima saída. Portanto, no máximo 3 carros estão dentro ao mesmo tempo, e as mensagens de entrada aparecem 3 antes de qualquer saída, tipicamente, com a ordem exata de entrada decidida pelo escalonador. No fim o valor volta a 3. O vetor ids guarda um inteiro por thread: se fosse passado &i, todas as threads receberiam o endereço da mesma variável, que continua mudando no laço, e vários carros imprimiriam o mesmo número. O pthread_join faz o main esperar as threads; sem ele, o main retornaria e o processo terminaria, matando as threads antes de elas imprimirem. Com sem_init(&vagas, 0, 1), vira exclusão mútua: só um carro por vez dentro. Com valor 0, todos bloqueariam para sempre.",
+      "rubric": [
+        "Acompanha o valor do semáforo 3, 2, 1, 0 com a chegada de A, B e C",
+        "Informa que no máximo 3 carros ficam dentro e os demais bloqueiam em sem_wait",
+        "Explica que sem_post ao sair incrementa o valor e acorda um carro bloqueado",
+        "Explica o uso de ids[] (um inteiro por thread) em vez de passar &i",
+        "Explica que pthread_join evita que o main termine e mate as threads",
+        "Diz que o valor inicial 1 vira exclusão mútua e 0 bloqueia todos para sempre"
+      ],
+      "elaboration": "Como o código mudaria para que a ordem de entrada dos carros bloqueados fosse justa (primeiro a chegar, primeiro a entrar), e o semáforo POSIX garante essa ordem?",
+      "difficulty": 3
     }
   ]
 }
