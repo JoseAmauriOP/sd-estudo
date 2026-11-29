@@ -23,6 +23,8 @@ export const TABS = [
   ['config', 'Ajustes'],
 ]
 const VALID = new Set(TABS.map(([id]) => id))
+// No celular, só estas ficam na barra de baixo; as outras entram no "Mais"
+const PRINCIPAIS = new Set(['inicio', 'aprender', 'praticar'])
 const tabFromHash = () => {
   const h = location.hash.slice(1)
   return VALID.has(h) ? h : 'inicio'
@@ -37,6 +39,7 @@ export default function App() {
   const [checked, setChecked] = useState(false)
   const [aviso, setAviso] = useState('')
   const [tab, setTab] = useState(tabFromHash)
+  const [mais, setMais] = useState(false)
   const [abrir, setAbrir] = useState(null) // deck que o Início pediu pra abrir na aba Aprender
 
   useEffect(() => {
@@ -61,7 +64,7 @@ export default function App() {
     return () => window.removeEventListener(SESSION_EVENT, onExpired)
   }, [])
 
-  const go = (t, deck = null) => { location.hash = t; setTab(t); setAbrir(deck); setAviso(''); window.scrollTo(0, 0) }
+  const go = (t, deck = null) => { location.hash = t; setTab(t); setAbrir(deck); setAviso(''); setMais(false); window.scrollTo(0, 0) }
   const logout = async () => { await sair(); setUser(null); setAviso('') }
   const onLogin = u => {
     localStorage.setItem(SESSION, JSON.stringify({ name: u.name, group_code: u.group_code }))
@@ -79,10 +82,11 @@ export default function App() {
       <header>
         <div className="header-in">
           <span className="logo"><Cuia size={30} /><span>SD Estudo<small>Sistemas Distribuídos · P2</small></span></span>
-          <nav>
+          <nav className={mais ? 'aberto' : ''}>
             {TABS.map(([id, label]) => (
-              <button key={id} className={tab === id ? 'on' : ''} onClick={() => go(id)}>{label}</button>
+              <button key={id} className={[tab === id && 'on', !PRINCIPAIS.has(id) && 'secundaria'].filter(Boolean).join(' ')} onClick={() => go(id)}>{label}</button>
             ))}
+            <button className={'mais' + (!PRINCIPAIS.has(tab) ? ' on' : '')} aria-expanded={mais} onClick={() => setMais(m => !m)}>{mais ? 'Fechar' : 'Mais'}</button>
           </nav>
         </div>
         <div className="faixa" />
