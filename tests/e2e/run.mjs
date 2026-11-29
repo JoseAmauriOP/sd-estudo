@@ -2,7 +2,7 @@
 // e simulam pessoas usando o app num navegador de verdade.
 //
 // Uso:  npm run test:e2e
-// Primeira vez na tua máquina:  npm i --no-save playwright && npx playwright install chromium
+// Primeira vez na tua máquina:  npx playwright install chromium
 import { createRequire } from 'node:module'
 import { spawn } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
@@ -10,7 +10,7 @@ import { mkdirSync } from 'node:fs'
 const require = createRequire(import.meta.url)
 let chromium
 try { ({ chromium } = require('playwright')) } catch {
-  console.error('Playwright não encontrado. Rode: npm i --no-save playwright && npx playwright install chromium')
+  console.error('Playwright não encontrado. Rode: npm install && npx playwright install chromium')
   process.exit(1)
 }
 

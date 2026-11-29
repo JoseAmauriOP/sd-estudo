@@ -39,7 +39,7 @@ A URL e a chave publicável do Supabase estão em `src/lib/config.js` e podem se
 | `npm run test:e2e` | Ponta a ponta em navegador real (Playwright): autenticação, ciclo de questão, correção cruzada entre dois usuários, privacidade, explicações, simulado, redefinição de progresso e layout móvel |
 | `npm run test:all` | Lint e todas as suítes acima |
 
-Antes da primeira execução de `test:e2e`: `npm i --no-save playwright && npx playwright install chromium`.
+Antes da primeira execução de `test:e2e`: `npx playwright install chromium` (baixa o navegador usado nos testes).
 
 Organização:
 
@@ -48,7 +48,7 @@ Organização:
 - `tests/components/`: telas exercitadas como pelo usuário (cliques, digitação e conteúdo exibido), sobre o mesmo Postgres.
 - `tests/e2e/`: aplicação compilada em modo `e2e`, que roda o mesmo Postgres dentro do navegador e nunca acessa dados de produção. Capturas de tela são salvas em `tests/e2e/screenshots/`.
 
-O GitHub Actions (`.github/workflows/testes.yml`) executa todas as verificações a cada push e Pull Request.
+O GitHub Actions (`.github/workflows/testes.yml`) executa todas as verificações a cada Pull Request e a cada push na `main`.
 
 ## Banco de dados
 
