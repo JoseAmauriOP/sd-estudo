@@ -38,32 +38,20 @@ export default function Home({ user, go }) {
       {attempts.length === 0 && (
         <p className="warn-box">Primeira vez por aqui? Dá uma olhada em <Link to='guia' go={go}>Como usar</Link>: leva 2 minutos.</p>
       )}
-      <div className="stats">
-        <div className="stat"><b>{d > 0 ? d : d === 0 ? 'Hoje!' : '—'}</b><span>{d > 0 ? 'dias pra P2' : 'P2'}</span></div>
-        <div className="stat"><b>{due}</b><span>revisões pra hoje</span></div>
-        <div className="stat"><b>{seen}/{questions.length}</b><span>questões que tu já treinou</span></div>
-        <div className="stat"><b>{attempts.length}</b><span>respostas que tu escreveu</span></div>
-      </div>
+      {d > 0 && <Hoje deck={hoje} due={due} fresh={fresh} go={go} />}
 
-      {d > 0 && (
-        <div className="card hoje">
-          <h2>Hoje no roteiro</h2>
-          {hoje
-            ? <p><b>{hoje.title}</b> · {doneIn(readProgress(), hoje.id)}/{hoje.blocks} blocos entendidos. <Link to='aprender' go={go}>Continuar na aba Aprender</Link></p>
-            : <p>Revisão geral: refaz as <Link to='praticar' go={go}>revisões</Link> e as checagens que tu errou na aba <Link to='aprender' go={go}>Aprender</Link>.</p>}
-        </div>
-      )}
+      {attempts.length === 0
+        ? <p className="muted small vazio-nums">Teus números (revisões, questões treinadas e domínio por tópico) aparecem aqui depois da tua primeira questão.</p>
+        : (
+          <div className="stats">
+            <div className="stat"><b>{d > 0 ? d : d === 0 ? 'Hoje!' : '—'}</b><span>{d > 0 ? 'dias pra P2' : 'P2'}</span></div>
+            <div className="stat"><b>{due}</b><span>revisões pra hoje</span></div>
+            <div className="stat"><b>{seen}/{questions.length}</b><span>questões que tu já treinou</span></div>
+            <div className="stat"><b>{attempts.length}</b><span>respostas que tu escreveu</span></div>
+          </div>
+        )}
 
-      <div className="card destaque">
-        <h2>O que fazer agora</h2>
-        <ol className="plan">
-          <li><b>Entender:</b> segue o próximo bloco do roteiro na aba <Link to='aprender' go={go}>Aprender</Link>, slide por slide.</li>
-          <li><b>Treinar:</b> {due > 0 ? <>começa pelas <Link to='praticar' go={go}>{due} revisões de hoje</Link></> : <>pega umas <Link to='praticar' go={go}>questões novas</Link> (ainda tem {fresh})</>}, respondendo de cabeça, sem olhar nada.</li>
-          <li><b>Junto com a galera:</b> corrige a resposta dos colegas e explica um tópico pra eles na aba <Link to='grupo' go={go}>Grupo</Link>.</li>
-        </ol>
-      </div>
-
-      <div className="card">
+      {attempts.length > 0 && <div className="card">
         <h2>Como tu tá em cada tópico</h2>
         <p className="muted small">Média da tua última avaliação em cada questão. As que tu ainda não fez contam como zero.</p>
         {topics.map(t => {
@@ -78,7 +66,29 @@ export default function Home({ user, go }) {
             </div>
           )
         })}
+      </div>}
+    </div>
+  )
+}
+
+// Uma ação principal pro dia, segundo o roteiro; o resto vira link secundário
+function Hoje({ deck, due, fresh, go }) {
+  const n = deck ? doneIn(readProgress(), deck.id) : 0
+  return (
+    <div className="card hoje">
+      <h2>{deck ? `Hoje: ${deck.title}` : 'Hoje: revisão geral'}</h2>
+      <p className="muted">{deck
+        ? `${n} de ${deck.blocks} blocos entendidos. Primeiro entende, depois treina escrevendo.`
+        : 'O roteiro acabou: refaz o que tu errou e escreve de cabeça, como na prova.'}</p>
+      <div className="row">
+        {deck
+          ? <button className="primary" onClick={() => go('aprender', deck.id)}>{n === 0 ? 'Começar pelo bloco 1' : n < deck.blocks ? 'Continuar de onde parei' : 'Revisar este deck'}</button>
+          : <button className="primary" onClick={() => go('praticar')}>Ir pras revisões</button>}
       </div>
+      <p className="small hoje-depois">
+        Depois: {due > 0 ? <Link to='praticar' go={go}>{due} {due === 1 ? 'revisão' : 'revisões'} de hoje</Link> : <Link to='praticar' go={go}>questões novas (ainda tem {fresh})</Link>}
+        <span aria-hidden="true"> · </span><Link to='grupo' go={go}>corrigir colegas</Link>
+      </p>
     </div>
   )
 }

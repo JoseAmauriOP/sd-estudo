@@ -20,6 +20,8 @@ describe('<App /> — sessão e navegação', () => {
     await login(user, 'Ana', '2468')
     expect(await screen.findByText('E aí, Ana!')).toBeInTheDocument()
     expect(screen.getByText(/PIN criado!/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Fechar aviso' }))
+    expect(screen.queryByText(/PIN criado!/)).toBeNull()
     expect(JSON.parse(localStorage.getItem(SESSION))).toEqual({ name: 'Ana', group_code: 'sd-ufc-2026' })
   })
 

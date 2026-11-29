@@ -8,9 +8,9 @@ const RATED = { ok: 'acertou', parcial: 'acertou em parte', errei: 'errou' }
 
 // Aba "Aprender": cada slide do professor, na ordem, com explicação, exemplo, pegadinha e checagem.
 // Vem antes do Praticar: primeiro entender, depois treinar de memória.
-export default function Learn() {
+export default function Learn({ abrir = null }) {
   const [prog, setProg] = useState(readProgress)
-  const [view, setView] = useState({ deck: null })
+  const [view, setView] = useState({ deck: abrir })
   const [contents, setContents] = useState({})
   const [error, setError] = useState('')
 
@@ -124,8 +124,8 @@ function Roteiro({ prog, open, review }) {
   return (
     <div className="aprender">
       <div className="card destaque">
-        <h2>Aprender slide por slide</h2>
-        <p className="muted small">Cada slide do professor, na ordem, com explicação do lado. Lê o bloco, responde a checagem sem olhar e só marca como entendido quando acertar. Depois vai treinar a escrita na aba Praticar.</p>
+        <h2>Aprender bloco por bloco</h2>
+        <p className="muted small">O conteúdo dos slides do professor, na ordem, explicado em blocos curtos (cada um diz as páginas do PDF). Lê o bloco, responde a checagem sem olhar e só marca como entendido quando acertar. Depois vai treinar a escrita na aba Praticar.</p>
         <p><b>{feitos}</b>/{total} blocos entendidos{pendentes > 0 && <> · <button className="link" onClick={review}>{pendentes} {pendentes === 1 ? 'pergunta' : 'perguntas'} pra revisar</button></>}</p>
       </div>
       <h3 className="secao">Roteiro até a prova</h3>

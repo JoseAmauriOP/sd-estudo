@@ -37,6 +37,7 @@ export default function App() {
   const [checked, setChecked] = useState(false)
   const [aviso, setAviso] = useState('')
   const [tab, setTab] = useState(tabFromHash)
+  const [abrir, setAbrir] = useState(null) // deck que o Início pediu pra abrir na aba Aprender
 
   useEffect(() => {
     const onHash = () => setTab(tabFromHash())
@@ -60,13 +61,13 @@ export default function App() {
     return () => window.removeEventListener(SESSION_EVENT, onExpired)
   }, [])
 
-  const go = t => { location.hash = t; setTab(t); window.scrollTo(0, 0) }
+  const go = (t, deck = null) => { location.hash = t; setTab(t); setAbrir(deck); setAviso(''); window.scrollTo(0, 0) }
   const logout = async () => { await sair(); setUser(null); setAviso('') }
   const onLogin = u => {
     localStorage.setItem(SESSION, JSON.stringify({ name: u.name, group_code: u.group_code }))
     setUser(u)
+    go('inicio') // limpa avisos antigos; o do PIN vem depois pra não ser apagado
     setAviso(u.pinCriado ? 'PIN criado! Guarda ele bem: tu vai precisar dele pra entrar de outro aparelho.' : '')
-    go('inicio')
   }
 
   if (!checked) return <div className="login"><p className="muted">Carregando…</p></div>
@@ -87,9 +88,14 @@ export default function App() {
         <div className="faixa" />
       </header>
       <main>
-        {aviso && <p className="warn-box" role="status">{aviso}</p>}
+        {aviso && (
+          <p className="warn-box aviso" role="status">
+            <span>{aviso}</span>
+            <button className="link" onClick={() => setAviso('')} aria-label="Fechar aviso">Fechar</button>
+          </p>
+        )}
         {tab === 'inicio' && <Home user={user} go={go} />}
-        {tab === 'aprender' && <Learn />}
+        {tab === 'aprender' && <Learn abrir={abrir} />}
         {tab === 'estudar' && <Study />}
         {tab === 'praticar' && <Practice />}
         {tab === 'grupo' && <Group user={user} />}

@@ -97,6 +97,17 @@ describe('<Home />', () => {
     expect(go).toHaveBeenCalledWith('guia')
   })
 
+  it('primeira vez: sem parede de zeros, com uma ação principal', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 10, 29, 12))
+    await people('Ana')
+    setup(<Home user={{ name: 'Ana' }} go={() => {}} />)
+    expect(await screen.findByRole('button', { name: 'Começar pelo bloco 1' })).toBeInTheDocument()
+    expect(screen.getByText(/Teus números .* aparecem aqui depois da tua primeira questão/)).toBeInTheDocument()
+    expect(screen.queryByText('questões que tu já treinou')).toBeNull()
+    expect(screen.queryByText('Como tu tá em cada tópico')).toBeNull()
+  })
+
   it('destaca o deck do dia no roteiro e leva pra aba Aprender', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(2026, 11, 2, 12))
@@ -104,10 +115,10 @@ describe('<Home />', () => {
     await people('Ana')
     const go = vi.fn()
     const { user } = setup(<Home user={{ name: 'Ana' }} go={go} />)
-    const card = (await screen.findByRole('heading', { name: 'Hoje no roteiro' })).closest('.card')
-    expect(card).toHaveTextContent(/Algoritmos Distribuídos I · 2\/\d+ blocos entendidos/)
-    await user.click(within(card).getByRole('link', { name: 'Continuar na aba Aprender' }))
-    expect(go).toHaveBeenCalledWith('aprender')
+    const card = (await screen.findByRole('heading', { name: 'Hoje: Algoritmos Distribuídos I' })).closest('.card')
+    expect(card).toHaveTextContent(/2 de \d+ blocos entendidos/)
+    await user.click(within(card).getByRole('button', { name: 'Continuar de onde parei' }))
+    expect(go).toHaveBeenCalledWith('aprender', 'alg1')
   })
 
   it('estatísticas e domínio por tópico refletem as respostas', async () => {
