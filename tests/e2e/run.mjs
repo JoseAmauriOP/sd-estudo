@@ -170,8 +170,8 @@ test('zerar progresso pede confirmação e apaga só o que é da pessoa', async 
   await page.getByRole('button', { name: 'Sim, apagar tudo' }).click()
   await page.getByText(/progresso foi zerado/).waitFor()
   await nav(page, 'Início')
-  await page.getByText('questões que tu já treinou').waitFor()
-  assert((await page.locator('.stat').nth(2).locator('b').textContent()).startsWith('0/'), 'contador volta a zero')
+  await page.getByText(/aparecem aqui depois da tua primeira questão/).waitFor()
+  assert(!(await page.locator('.stat').count()), 'contadores somem quando o progresso é zerado')
 })
 
 test('PIN: errado não entra, certo entra, e o progresso volta noutra sessão', async browser => {
