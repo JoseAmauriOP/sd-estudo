@@ -108,7 +108,7 @@ A branch `main` é protegida: alterações entram somente por Pull Request, pois
 | Comando | Escopo |
 |---|---|
 | `npm test` | Testes de unidade, integração e componentes (Vitest + Testing Library). |
-| `npm run test:e2e` | Testes ponta a ponta em navegador real (Playwright). Requer, uma única vez: `npm i --no-save playwright && npx playwright install chromium`. |
+| `npm run test:e2e` | Testes ponta a ponta em navegador real (Playwright). Requer, uma única vez: `npx playwright install chromium`. |
 | `npm run test:all` | Lint e todas as suítes acima. |
 
 Os testes nunca acessam o banco de produção. Eles executam o próprio `supabase/schema.sql` num **Postgres real em WebAssembly** ([PGlite](https://pglite.dev)), chamando as funções com o papel `anon`, exatamente como a chave pública do Supabase. Assim, regras de segurança, restrições e privacidade são verificadas no mesmo SQL que vai para produção. O build `e2e` usa o mesmo mecanismo dentro do navegador.
