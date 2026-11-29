@@ -97,6 +97,19 @@ describe('<Home />', () => {
     expect(go).toHaveBeenCalledWith('guia')
   })
 
+  it('destaca o deck do dia no roteiro e leva pra aba Aprender', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 2, 12))
+    localStorage.setItem('sdestudo_aprender', JSON.stringify({ done: { 'alg1-01': true, 'alg1-02': true }, q: {} }))
+    await people('Ana')
+    const go = vi.fn()
+    const { user } = setup(<Home user={{ name: 'Ana' }} go={go} />)
+    const card = (await screen.findByRole('heading', { name: 'Hoje no roteiro' })).closest('.card')
+    expect(card).toHaveTextContent(/Algoritmos Distribuídos I · 2\/\d+ blocos entendidos/)
+    await user.click(within(card).getByRole('link', { name: 'Continuar na aba Aprender' }))
+    expect(go).toHaveBeenCalledWith('aprender')
+  })
+
   it('estatísticas e domínio por tópico refletem as respostas', async () => {
     await people('Ana')
     await api.saveAttempt({ question_id: 'dead-01', answer: 'a', self_rating: 'acertei', mode: 'solo' })

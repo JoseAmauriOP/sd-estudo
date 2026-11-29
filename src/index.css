@@ -201,3 +201,4 @@ footer p { margin: .2rem 0; }
 .opcoes button.errada { background: var(--vermelho-claro); border-color: #e7a59f; opacity: 1; }
 .slides img { width: 100%; border-radius: 8px; border: 1px solid var(--line); }
 .slides .row { justify-content: center; }
+.card.hoje { border-left: 5px solid var(--amarelo); }
