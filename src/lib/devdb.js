@@ -11,7 +11,7 @@ do $$ begin create role authenticated nologin; exception when duplicate_object t
 grant usage on schema public to anon, authenticated;
 `
 
-export const TABELAS = ['profiles', 'sessions', 'attempts', 'reviews', 'peer_reviews', 'explanations', 'explanation_questions', 'mock_exams']
+export const TABELAS = ['profiles', 'sessions', 'attempts', 'reviews', 'peer_reviews', 'explanations', 'explanation_questions', 'mock_exams', 'learn_progress']
 
 export async function createDevDb({ dataDir } = {}) {
   const pg = dataDir ? new PGlite(dataDir, { extensions: { pgcrypto } }) : new PGlite({ extensions: { pgcrypto } })

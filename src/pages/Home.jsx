@@ -3,18 +3,20 @@ import { useEffect, useState } from 'react'
 import { myAttempts, myReviews } from '../lib/api'
 import { questions, topics } from '../lib/bank'
 import { daysUntilExam, today } from '../lib/srs'
-import { deckDoDia, doneIn, readProgress } from '../lib/aprender'
+import { carregarProgresso, deckDoDia, doneIn } from '../lib/aprender'
 
 const SCORE = { acertei: 1, parcial: 0.5, errei: 0 }
 
 export default function Home({ user, go }) {
   const [attempts, setAttempts] = useState(null)
   const [reviews, setReviews] = useState([])
+  const [prog, setProg] = useState({ done: {}, q: {} })
   const [error, setError] = useState('')
 
   useEffect(() => {
-    Promise.all([myAttempts(), myReviews()])
-      .then(([a, r]) => { setAttempts(a); setReviews(r) })
+    // Sem o progresso do Aprender (ex.: banco ainda sem a migração), o resto do Início segue funcionando
+    Promise.all([myAttempts(), myReviews(), carregarProgresso().catch(() => ({ done: {}, q: {} }))])
+      .then(([a, r, p]) => { setAttempts(a); setReviews(r); setProg(p) })
       .catch(e => setError(e.message))
   }, [user])
 
@@ -38,7 +40,7 @@ export default function Home({ user, go }) {
       {attempts.length === 0 && (
         <p className="warn-box">Primeira vez por aqui? Dá uma olhada em <Link to='guia' go={go}>Como usar</Link>: leva 2 minutos.</p>
       )}
-      {d > 0 && <Hoje deck={hoje} due={due} fresh={fresh} go={go} />}
+      {d > 0 && <Hoje deck={hoje} prog={prog} due={due} fresh={fresh} go={go} />}
 
       {attempts.length === 0
         ? <p className="muted small vazio-nums">Teus números (revisões, questões treinadas e domínio por tópico) aparecem aqui depois da tua primeira questão.</p>
@@ -72,8 +74,8 @@ export default function Home({ user, go }) {
 }
 
 // Uma ação principal pro dia, segundo o roteiro; o resto vira link secundário
-function Hoje({ deck, due, fresh, go }) {
-  const n = deck ? doneIn(readProgress(), deck.id) : 0
+function Hoje({ deck, prog, due, fresh, go }) {
+  const n = deck ? doneIn(prog, deck.id) : 0
   return (
     <div className="card hoje">
       <h2>{deck ? `Hoje: ${deck.title}` : 'Hoje: revisão geral'}</h2>

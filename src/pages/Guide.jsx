@@ -68,7 +68,7 @@ export default function Guide({ go }) {
         <details><summary>O que quer dizer a etiqueta “livro” numa questão?</summary><p>O assunto está no cronograma da disciplina, mas não nos slides que temos. A resposta-modelo foi feita a partir do Coulouris e do Tanenbaum, os livros da bibliografia.</p></details>
         <details><summary>Me avaliei errado numa questão. E agora?</summary><p>Sem problema: ela volta no dia agendado e tu se avalia de novo. Vale a avaliação mais recente.</p></details>
         <details><summary>A IA deu erro de limite.</summary><p>No plano gratuito há limite de uso por minuto e por dia. Espera um pouco e tenta de novo. Tudo funciona sem IA também.</p></details>
-        <details><summary>Quero começar do zero.</summary><p>Em <Link to='config' go={go}>Ajustes → Começar do zero</Link> tu apaga tuas respostas e revisões. Não dá pra desfazer.</p></details>
+        <details><summary>Quero começar do zero.</summary><p>Em <Link to='config' go={go}>Ajustes → Começar do zero</Link> tu apaga tuas respostas, revisões e o progresso da aba Aprender. Não dá pra desfazer.</p></details>
       </div>
 
       <div className="card destaque">

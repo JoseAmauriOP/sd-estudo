@@ -27,6 +27,7 @@ const MENSAGENS = {
   TEXTO_INVALIDO: 'O texto está vazio, curto ou longo demais.',
   TOPICO_INVALIDO: 'Tópico inválido.',
   DURACAO_INVALIDA: 'A duração tem que ser entre 10 e 180 minutos.',
+  ITEM_INVALIDO: 'Bloco ou pergunta inválida.',
 }
 
 export class AppError extends Error {
@@ -104,6 +105,10 @@ export function rateSimuladoAttempt(attempt, rating, rubricHits) {
 export const myAttempts = () => call('minhas_respostas')
 export const myReviews = () => call('minhas_revisoes')
 export const resetProgress = () => call('zerar_progresso')
+
+// ---------- aba Aprender ----------
+export const meuAprender = () => call('meu_aprender')
+export const marcarAprender = (item, valor) => call('marcar_aprender', { p_item: item, p_valor: valor ?? null })
 
 // ---------- grupo ----------
 export const groupMembers = () => call('membros_grupo')
