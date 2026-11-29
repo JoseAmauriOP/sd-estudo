@@ -8,6 +8,7 @@ import Group from './pages/Group'
 import Settings from './pages/Settings'
 import Guide from './pages/Guide'
 import { Cuia } from './components/Art'
+import Musica from './components/Musica'
 import { sair, SESSION_EVENT, sessaoAtual } from './lib/api'
 import { CONTRIBUTING_URL, ISSUES_URL } from './lib/config'
 
@@ -103,6 +104,7 @@ export default function App() {
           <a href={CONTRIBUTING_URL} target="_blank" rel="noreferrer">Quer ajudar no projeto?</a>
         </p>
       </footer>
+      <Musica />
     </div>
   )
 }
