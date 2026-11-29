@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import data from '../../src/data/questions.json'
-import { qById, shuffle, topicTitle } from '../../src/lib/bank'
+import decks from '../../src/data/aprender/decks.json'
+import { qById, refText, shuffle, topicTitle } from '../../src/lib/bank'
 
 // Garante a qualidade do banco de questões: qualquer questão nova é validada aqui
 describe('banco de questões', () => {
@@ -30,6 +31,14 @@ describe('banco de questões', () => {
     expect(q.rubric.length).toBeLessThanOrEqual(8)
     for (const item of q.rubric) expect(item.trim().length).toBeGreaterThan(5)
     expect(new Set(q.rubric).size).toBe(q.rubric.length)
+    if (q.type !== undefined) expect(['explicar', 'simular', 'codigo', 'cenario', 'vf']).toContain(q.type)
+    if (q.ref !== undefined) {
+      expect(q.source, 'ref só em questão dos slides').toBe('slides')
+      const deck = decks.find(d => d.id === q.ref.deck)
+      expect(deck, 'deck da ref existe').toBeDefined()
+      const [a, b] = q.ref.pages
+      expect(a >= 1 && a <= b && b <= deck.pages, `páginas ${a}–${b} dentro do deck`).toBe(true)
+    }
   })
 
   it('todo tópico tem pelo menos 3 questões', () => {
@@ -40,6 +49,8 @@ describe('banco de questões', () => {
     expect(qById['fund-01'].topic).toBe('fund')
     expect(topicTitle('dead')).toBe('Deadlock')
     expect(topicTitle('inexistente')).toBe('inexistente')
+    expect(refText({ ref: { deck: 'alg1', pages: [8, 12] } })).toBe('Slides: Algoritmos Distribuídos I, p. 8–12')
+    expect(refText({})).toBeUndefined()
   })
 
   it('shuffle devolve uma permutação sem alterar o original', () => {

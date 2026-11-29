@@ -1,0 +1,908 @@
+{
+ "sections": [
+  {
+   "id": "iot-01",
+   "title": "Ideias iniciais: computação móvel e pervasiva",
+   "pages": [
+    1,
+    7
+   ],
+   "explain": "O deck (Prof. Julio Anjos, UFC) começa com a frase de Mark Weiser (1991): as tecnologias mais profundas são as que **desaparecem**, de tão integradas à vida cotidiana. Essa é a semente da IoT: antes dela, os conceitos foram pensados para **computação pervasiva e ubíqua**.\n\nDuas ideias para não confundir:\n- **Computação móvel**: o usuário usa serviços computacionais **independentemente de onde está**. Fórmula do slide: processamento + mobilidade + comunicação sem fio.\n- **Computação pervasiva**: a computação **está presente, mas invisível** ao usuário. O sistema **coleta informações do ambiente** e **se adapta dinamicamente** às necessidades da pessoa.\n\nA diferença é de quem se move e de quem se adapta: na móvel, o usuário leva o computador consigo; na pervasiva, o ambiente já é inteligente e o usuário nem percebe.",
+   "example": "Cenário: tu entras numa loja de roupas.\n- Tu abres o app do banco no celular dentro do ônibus: isso é **computação móvel** (o serviço te segue).\n- A etiqueta **RFID** antifurto na camisa, o sensor na porta que conta clientes e o smartwatch que mede teu batimento sem tu fazer nada: isso é **computação pervasiva** (os exemplos do próprio slide: sensores nas lojas, smart watch, antifurto com RFID, camiseta inteligente).\n\nRepara que o antifurto só funciona porque o sistema **percebe o ambiente** (alguém saiu com a etiqueta ativa) e **reage** sem ninguém digitar nada.",
+   "trap": "Não definir pervasiva como 'computação em qualquer lugar' (isso é móvel). O ponto-chave da pervasiva é **invisibilidade + adaptação ao contexto coletado do ambiente**. Outra confusão: achar que IoT nasceu do nada. O slide deixa claro que ela herda de pervasiva/ubíqua (e depois de RFID e RSSF).",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Um sistema de ar-condicionado de escritório ajusta a temperatura sozinho conforme as pessoas presentes, sem ninguém tocar em nada. Qual conceito descreve melhor?",
+     "options": [
+      "Computação móvel, pois o ar-condicionado é um dispositivo",
+      "Computação pervasiva, pois coleta dados do ambiente e se adapta de forma invisível",
+      "Computação em nuvem, pois há servidores",
+      "Computação paralela"
+     ],
+     "answer": 1,
+     "why": "O traço da pervasiva é a computação invisível que lê o ambiente e se adapta. Móvel exigiria que o usuário se deslocasse usando serviços."
+    },
+    {
+     "type": "open",
+     "q": "Explica com tuas palavras a diferença entre computação móvel e pervasiva, com um exemplo de cada.",
+     "answer": "Móvel: o usuário acessa serviços de qualquer lugar (processamento + mobilidade + comunicação sem fio), p.ex. app do banco no celular. Pervasiva: a computação está embutida e invisível no ambiente, coleta dados e se adapta ao usuário, p.ex. etiqueta RFID antifurto ou smartwatch monitorando sem interação."
+    }
+   ]
+  },
+  {
+   "id": "iot-02",
+   "title": "O que é IoT: RFID, objetos conectados e extensão da Internet",
+   "pages": [
+    8,
+    12
+   ],
+   "explain": "O termo **Internet das Coisas (IoT)** foi cunhado em **1999 por Kevin Ashton**, cofundador do Auto-ID Center do MIT, que também criou o padrão global de **RFID** (identificação por radiofrequência, acionada por campo magnético, pode ser embutida no objeto, como numa roupa). Por isso a IoT nasceu ligada ao RFID.\n\nIdeia central: **virtualmente qualquer objeto** pode ser conectado, com sensores ou atuadores. Eles se comunicam com outros objetos (físicos ou virtuais), com a Internet ou com a **Fog**, são **gerenciados via Internet**, coletam informações e repassam aos outros módulos do sistema.\n\nSegundo o slide, IoT é uma **extensão da Internet atual**: a intenção é que objetos do dia a dia (com requisitos de processamento e comunicação) estejam na rede. Objetivos: **coletar dados do ambiente e atuar sobre ele**, controlar objetos remotamente e acessar serviços providos por eles.\n\nA escala muda: núcleo da Internet = milhões de nós; fronteira (smartphones, PANs...) = bilhões; **IoT = trilhões de nós** (logística, medição inteligente, transporte, automação industrial).",
+   "example": "Fazenda com sensores de umidade do solo:\n- Cada sensor é um 'objeto' com **identidade** e rádio; ele coleta (sensor) e um **atuador** liga a irrigação quando o solo está seco.\n- O produtor **controla remotamente** a bomba pelo celular (objetivo: controlar objetos remotamente).\n- Com milhares de sensores por fazenda e milhares de fazendas, estamos na escala de 'trilhões de nós': o projeto precisa pensar em **escala** desde o início.",
+   "trap": "IoT **não** é só 'coisas na Internet'. A definição de prova inclui **sensoriar E atuar** (coletar dados do ambiente e agir sobre ele). Outra: RFID não é sinônimo de IoT, é a tecnologia que **originou** o termo (1999). E lembre: Ashton é de 1999, não de 2012 (2012 é quando virou tecnologia emergente).",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Qual conjunto descreve corretamente os objetivos da IoT apresentados no slide?",
+     "options": [
+      "Só armazenar dados na nuvem",
+      "Coletar dados do ambiente, atuar sobre ele, controlar objetos remotamente e acessar serviços providos pelos objetos",
+      "Substituir a Internet por uma rede de sensores isolada",
+      "Aumentar o poder de processamento dos servidores"
+     ],
+     "answer": 1,
+     "why": "IoT estende a Internet: sensoriar + atuar + controle remoto + acesso a serviços. Não substitui a Internet, e armazenar na nuvem é só uma parte."
+    },
+    {
+     "type": "open",
+     "q": "Por que o slide fala em 'trilhões de nós' e o que isso implica para o projeto de um sistema IoT?",
+     "answer": "Porque o núcleo da Internet tem milhões de nós, a fronteira bilhões e a IoT trilhões (sensores, etiquetas, objetos). Implica que o sistema precisa ser pensado para escalabilidade, identificação única de cada objeto e dispositivos baratos e de baixo consumo."
+    }
+   ]
+  },
+  {
+   "id": "iot-03",
+   "title": "IoT e Redes de Computadores: objetos inteligentes",
+   "pages": [
+    13,
+    18
+   ],
+   "explain": "A IoT **mudou o conceito de Rede de Computadores**. As definições clássicas (Tanenbaum: computadores autônomos interconectados por uma única tecnologia; Peterson & Davie: redes são **de propósito geral**, não otimizadas para um fim como a telefonia) ficam estreitas: Kurose e Ross dizem que 'redes de computadores' soa envelhecido por causa da enorme quantidade de **equipamentos e tecnologias não tradicionais** na Internet.\n\nO motivo: **objetos do dia a dia agora têm recursos computacionais** (processador, memória, sensores). Resultado: **heterogeneidade** de dispositivos na Internet (TVs, laptops, automóveis, smartphones, consoles, webcams...).\n\nPerspectivas e desafios do slide:\n- Perspectiva: 40 bilhões de dispositivos até 2020 (Forbes 2014); aplicações em Smart Cities, Healthcare, Smart Home.\n- Desafios: **regulamentações, segurança, padronizações**.\n\nAs analogias de Mattern e Floerkemeier: 'Internet' em 'Internet of Things' é análoga à **Web** (os objetos poderão se comunicar, prover serviços, prover dados e reagir a eventos); e a IoT pode ser vista como a **pilha de protocolos** usada em objetos inteligentes.",
+   "example": "Casa inteligente: geladeira, lâmpada, TV, fechadura e câmera na mesma rede Wi-Fi.\n- Não é mais 'computadores de propósito geral' interligados: são dispositivos **especializados e heterogêneos** (a lâmpada só liga/desliga).\n- A fechadura tem de **reagir a um evento** (alguém chegou) e **prover um serviço** (abrir). Isso é a analogia com a Web: objeto como fonte de dados e serviços.\n- Desafio concreto: quem garante que a câmera de um fabricante não seja invasível? **Segurança e padronização**.",
+   "trap": "Não escrever que 'IoT acabou com redes de computadores'. A ideia é que o **conceito se ampliou** (heterogeneidade, dispositivos não tradicionais, propósito específico). Também cuidado com a analogia: a analogia é com a **Web** e com a **pilha de protocolos**, não com o hardware.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Por que Kurose & Ross dizem que o termo 'Redes de Computadores' começa a soar envelhecido?",
+     "options": [
+      "Porque as redes deixaram de usar TCP/IP",
+      "Porque a Internet agora tem muitos equipamentos e tecnologias não tradicionais, além de computadores",
+      "Porque só existem redes sem fio",
+      "Porque a nuvem eliminou as redes"
+     ],
+     "answer": 1,
+     "why": "O ponto é a heterogeneidade: TVs, carros, câmeras, etc. conectados, o que foge ao conceito de computadores de propósito geral interligados."
+    },
+    {
+     "type": "open",
+     "q": "Cita dois desafios da IoT dados no slide e explica por que cada um importa numa casa inteligente.",
+     "answer": "Segurança: dispositivos como câmeras e fechaduras vulneráveis expõem a casa. Padronização: sem padrões, objetos de fabricantes diferentes não se comunicam. Regulamentação também é citada (privacidade de dados coletados)."
+    }
+   ]
+  },
+  {
+   "id": "iot-04",
+   "title": "Perspectiva histórica e características da IoT",
+   "pages": [
+    19,
+    25
+   ],
+   "explain": "A linha do tempo do slide:\n- **1999**: primeira menção (Ashton), na época associada a **RFID**. O slide cita uma visão de casa inteligente: o morador ligar o micro-ondas ou programar o vídeo remotamente.\n- **2005**: **RSSF** (Redes de Sensores Sem Fio).\n- **2008-2010**: popularidade.\n- **2012**: tecnologia emergente. Gartner (2015) estimou **5 a 10 anos** até adoção pelo mercado.\n\nAvanços da fase RSSF/automação: automação residencial e industrial e técnicas para explorar **limitações de dispositivos** (memória, energia), além de **escalabilidade** e **robustez**.\n\nMotivações para a IoT continuar evoluindo: desafios tecnológicos, ambiente favorável a pesquisa e indústria, novas aplicações. E a IoT é vista como **meio para a computação ubíqua**.\n\nO slide ainda introduz as **características principais** (a figura do octógono): sensing, intelligence, large scale, self-configuring, connectivity, heterogeneity, dynamic environment, unique identification. Muitas já são conhecidas em Sistemas Distribuídos e são vistas ao longo do deck.",
+   "example": "Pensa na evolução de um sistema de monitoramento de uma lavoura:\n- 1999: etiquetas RFID identificam lotes de sacas.\n- 2005: rede de sensores sem fio (RSSF) mede umidade, mas com protocolos próprios e baterias fracas, ligada à Internet só por gateways.\n- 2012 em diante: os sensores falam IP, têm identidade única e se integram à nuvem.\n\nCada fase empurrou problemas de pesquisa: economizar energia (limitação), crescer para milhares de sensores (escalabilidade), continuar funcionando com falhas (robustez).",
+   "trap": "Decorar datas sem o sentido é arriscado: o que cai é a **ordem e o que caracteriza cada fase** (RFID -> RSSF -> popularidade -> tecnologia emergente). Também não confundir RSSF com IoT: RSSF foi etapa anterior, com liberdade para inovar mas pouca interoperabilidade com TCP/IP.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Qual sequência está correta segundo a perspectiva histórica do slide?",
+     "options": [
+      "RSSF, RFID, popularidade, emergente",
+      "RFID (1999), RSSF (2005), popularidade (2008-2010), tecnologia emergente (2012)",
+      "Tecnologia emergente, RFID, RSSF, popularidade",
+      "RFID, popularidade, RSSF, emergente"
+     ],
+     "answer": 1,
+     "why": "1999 menção associada a RFID; 2005 RSSF; 2008-2010 popularidade; 2012 emergente."
+    },
+    {
+     "type": "open",
+     "q": "Que problemas técnicos a fase RSSF/automação empurrou para a pesquisa e por quê?",
+     "answer": "Limitações de dispositivos (memória e energia), escalabilidade e robustez, porque sensores baratos têm recursos mínimos, vêm em grande número e falham."
+    }
+   ]
+  },
+  {
+   "id": "iot-05",
+   "title": "Cloud Computing e o lugar dela na IoT",
+   "pages": [
+    26,
+    28
+   ],
+   "explain": "O slide 30 mostra a **estrutura de conexão entre IoT e aplicações** (Mahmud, Kotagiri e Buyya, 2018) em três estratos, do núcleo (Core) à borda (Edge):\n- **Cloud Stratum** (topo): grandes data centers.\n- **Fog Stratum** (meio): domínios de nós fog, ligados à nuvem por **WAN**.\n- **IoT / End-users Stratum** (base): dispositivos IoT e dos usuários, ligados à fog por **LAN**. Também há ligação direta (tracejada) dos dispositivos à nuvem por WAN.\n\n**Cloud Computing** tem as características: serviços **on-demand**, **agrupamento (pooling) de recursos**, **elasticidade** e **serviços de medição** (paga-se pelo uso). Três modelos de serviço (slide 32):\n- **IaaS**: aluga processamento, armazenamento e rede (ex.: Amazon Web Services, Rackspace). Tu gerencia a máquina virtual.\n- **PaaS**: tu **implanta tua aplicação** numa plataforma pronta (ex.: Google App Engine).\n- **SaaS**: usa o **software pronto** do provedor (ex.: Salesforce CRM).\n\nCada camada se apoia na de baixo (SaaS sobre PaaS sobre IaaS).",
+   "example": "Startup de rastreamento de frota:\n- Aluga VMs na AWS e instala o próprio banco: **IaaS** (máximo controle, máximo trabalho).\n- Publica o código do backend no Google App Engine sem cuidar de SO: **PaaS**.\n- Usa um CRM pronto para o time comercial, o Salesforce: **SaaS**.\n\nOs caminhões (estrato IoT) mandam posição por WAN direto para a nuvem; é o caminho tracejado da figura. Simples, mas depende de latência da WAN.",
+   "trap": "Na prova, não confundir quem gerencia o quê: IaaS = tu gerencia SO e acima; PaaS = tu só entrega a aplicação; SaaS = nada, só usa. E 'elasticidade' é crescer/diminuir recursos automaticamente conforme a demanda, não 'ter muitos servidores'.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Uma equipe quer só subir o código de uma API, sem se preocupar com sistema operacional ou servidores. Qual modelo?",
+     "options": [
+      "IaaS",
+      "SaaS",
+      "PaaS",
+      "Fog"
+     ],
+     "answer": 2,
+     "why": "PaaS entrega a plataforma de execução: o time implanta a aplicação. IaaS exigiria gerenciar SO; SaaS seria usar um software pronto."
+    },
+    {
+     "type": "open",
+     "q": "Na figura dos três estratos (Cloud, Fog, IoT), que tipo de enlace liga cada par de estratos e o que isso sugere sobre latência?",
+     "answer": "IoT -> Fog por LAN (próximo, baixa latência); Fog -> Cloud por WAN; dispositivos também podem ir direto à Cloud por WAN. Quanto mais ao núcleo, maior distância e latência."
+    }
+   ]
+  },
+  {
+   "id": "iot-06",
+   "title": "Fog e Edge Computing",
+   "pages": [
+    29,
+    33
+   ],
+   "explain": "**Fog** é uma **camada intermediária entre dispositivos IoT e Cloud**. Como fica mais perto dos dispositivos (servidores locais), traz:\n- **menor latência** que a Cloud (conexão wireless local);\n- **menor consumo de energia** nos dispositivos;\n- **gerenciamento de dispositivo personalizado**.\n\nA fog permite **computação, armazenamento, tomada de decisão e gerenciamento de dados em nós da rede próximos aos dispositivos**.\n\n**Edge Computing**: a literatura diverge, mas as características citadas são: **computação local no próprio dispositivo**; a camada de rede contém dispositivos IoT e usuários; há sistemas de medição e serviços acessíveis por rede. Ela prioriza a **interação entre dispositivos IoT**, sem necessariamente oferecer equipamentos de alto poder computacional.\n\nResumo prático (distinção padrão, coerente com os slides): **Edge** = processar no próprio dispositivo (ou colado nele); **Fog** = nós intermediários na rede local (gateways, servidores locais); **Cloud** = data center remoto, muito poder, maior latência.",
+   "example": "Carro autônomo:\n- Frear ao ver um pedestre: decisão em milissegundos, **tem de ser no edge** (no próprio carro). Esperar a Cloud ida e volta seria perigoso e a rede pode cair.\n- Dados de trânsito do bairro agregados para sugerir rota: **fog** (servidor na torre da operadora ou semáforo inteligente), pois precisa de dados de vários carros mas ainda com baixa latência.\n- Treinar o modelo de visão com milhões de km rodados: **cloud**, onde há poder e armazenamento, sem pressa.\n\nRegra de decisão: quanto mais **crítico em tempo** e menos dependente de visão global, mais perto do dispositivo.",
+   "trap": "Dizer 'fog e edge são a mesma coisa' perde ponto: o slide diz que a literatura diverge, então convém **definir o que tu entende por cada um** antes de responder. E fog **não substitui** a cloud: ela é **intermediária**, a cloud continua para análise pesada e armazenamento de longo prazo.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Uma fábrica tem 200 sensores de vibração. Parar a máquina ao detectar anomalia deve levar menos de 10 ms; relatórios mensais comparam todas as fábricas da empresa. Qual divisão é a mais adequada?",
+     "options": [
+      "Tudo na Cloud, que tem mais poder",
+      "Decisão de parada no edge/fog local; relatório consolidado na Cloud",
+      "Tudo no edge, inclusive o relatório global",
+      "Decisão na Cloud e relatório no edge"
+     ],
+     "answer": 1,
+     "why": "A parada exige latência mínima e funciona offline: processamento local. O relatório mensal usa dados de várias fábricas e não tem urgência: Cloud."
+    },
+    {
+     "type": "mc",
+     "q": "Qual NÃO é uma vantagem da fog citada no slide?",
+     "options": [
+      "Menor latência que a Cloud",
+      "Menor consumo de energia",
+      "Ilimitada capacidade de armazenamento e computação",
+      "Gerenciamento de dispositivo personalizado"
+     ],
+     "answer": 2,
+     "why": "A fog é próxima mas tem recursos limitados; poder ilimitado é característica associada à cloud (elasticidade)."
+    },
+    {
+     "type": "open",
+     "q": "Explica por que filtrar ruído dos sensores na fog, e não na cloud, pode reduzir custo e atraso.",
+     "answer": "Porque a fog está perto dos sensores: descartar leituras ruidosas ou incompletas antes de subir reduz o volume enviado pela WAN (menos tráfego e custo) e evita a latência de ida e volta até a Cloud."
+    }
+   ]
+  },
+  {
+   "id": "iot-07",
+   "title": "Aplicações e blocos básicos: identificação e sensores/atuadores",
+   "pages": [
+    34,
+    38
+   ],
+   "explain": "O slide 38 lista **domínios de aplicação** (Smart Cities, Healthcare, Smart Home, agricultura, indústria etc.). O que interessa é entender os **blocos básicos** que toda solução IoT tem.\n\n**Identificação**: identificar **unicamente** cada objeto para que ele se conecte à Internet. Tecnologias: **RFID**, **NFC** (Near Field Communication) e **endereçamento IP**. Sem identidade única, não dá para saber de quem veio o dado nem comandar o objeto certo.\n\n**Sensores/Atuadores**:\n- **Sensores** coletam informações do contexto do objeto e armazenam/encaminham para data warehouse, clouds etc.\n- **Atuadores** manipulam o ambiente ou reagem de acordo com os dados lidos.\n- Os dados vão de variáveis do ambiente a dados variados conforme a aplicação, inclusive **dados inferidos localmente** (calculados no próprio objeto).",
+   "example": "Smart Home: sensor de presença na sala (sensor) -> regra: se não há ninguém por 10 min -> desliga a luz (atuador).\n- Identificação: a lâmpada tem um ID/IP; o comando 'desligar' vai para **a** lâmpada da sala, não para a da cozinha.\n- Dado inferido localmente: o sensor já manda 'sala vazia' em vez de mandar 600 leituras brutas por minuto. Economiza energia e banda.",
+   "trap": "Confundir **sensor** e **atuador**: sensor lê, atuador age. E lembrar que o slide trata **IP** como tecnologia de identificação (endereçamento), junto de RFID e NFC; não é só 'comunicação'.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Em uma estufa, um sensor de temperatura aciona a ventilação quando passa de 30 graus. A ventilação é:",
+     "options": [
+      "Um sensor",
+      "Um atuador",
+      "Um bloco de identificação",
+      "Um bloco de semântica"
+     ],
+     "answer": 1,
+     "why": "Atuador = reage aos dados lidos manipulando o ambiente."
+    },
+    {
+     "type": "open",
+     "q": "Por que identificação única é um bloco básico da IoT? Dá um exemplo de problema sem ela.",
+     "answer": "Porque cada objeto precisa ser endereçado e reconhecido: sem ID, não se sabe de qual sensor veio uma leitura nem para qual atuador enviar um comando (ex.: desligar a bomba errada numa fazenda com 1000 bombas)."
+    }
+   ]
+  },
+  {
+   "id": "iot-08",
+   "title": "Blocos básicos: computação, comunicação, processamento, semântica, serviços",
+   "pages": [
+    39,
+    44
+   ],
+   "explain": "Continuação dos blocos básicos:\n\n- **Computação**: unidade de processamento (**microcontroladores, processadores, FPGAs**) que executa **algoritmos locais** nos objetos.\n- **Comunicação**: o dispositivo envia dados à Cloud ou a servidor local. Tecnologias: **WiFi, Bluetooth/BLE, IEEE 802.15.4, RFID**. Tem papel importante no **consumo de energia** (rádio costuma ser o maior gasto).\n- **Processamento**: dados recebidos devem ser **filtrados e ter o ruído removido** para então serem processados.\n- **Semântica**: capacidade de **extrair conhecimento** dos objetos e usar eficientemente os recursos. Técnicas: **RDF**, **OWL**, **EXI** (XML eficiente).\n- **Serviços** (três tipos): **identificação** (mapeia entidades físicas para virtuais), **agregação de dados** (coleta e sumariza dados dos objetos) e **colaboração e inteligência** (age sobre os dados agregados para decidir e reagir ao cenário).\n\nO slide 44 lembra que as **características da IoT** são em boa parte as mesmas já estudadas em SD (escala, heterogeneidade, autoconfiguração, ambiente dinâmico...).",
+   "example": "Monitor de qualidade do ar numa cidade:\n- Computação: microcontrolador no sensor calcula a média por minuto.\n- Comunicação: manda por LoRa/Wi-Fi para um gateway (escolha pesa na bateria).\n- Processamento: o servidor descarta leituras impossíveis (ruído).\n- Serviço de **agregação**: calcula a qualidade média por bairro.\n- Serviço de **colaboração e inteligência**: se o índice passa do limite, avisa a prefeitura e muda a rota dos ônibus.",
+   "trap": "As três categorias de serviços costumam cair juntas; a progressão é **identificar -> agregar -> decidir**. Também: 'semântica' aqui não é gramática, é **dar significado aos dados** para que sistemas diferentes os interpretem (RDF/OWL).",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Qual serviço mapeia entidades físicas para entidades virtuais?",
+     "options": [
+      "Agregação de dados",
+      "Colaboração e inteligência",
+      "Identificação",
+      "Semântica"
+     ],
+     "answer": 2,
+     "why": "O serviço de identificação faz esse mapeamento (objeto real <-> representação virtual)."
+    },
+    {
+     "type": "mc",
+     "q": "Num dispositivo a bateria, por que a escolha da tecnologia de comunicação é uma decisão de projeto crítica?",
+     "options": [
+      "Porque define a cor do dispositivo",
+      "Porque a comunicação tem papel importante no consumo de energia",
+      "Porque só Wi-Fi funciona em IoT",
+      "Porque a comunicação não afeta a bateria"
+     ],
+     "answer": 1,
+     "why": "O slide destaca o impacto da comunicação na energia, daí a preferência por rádios de baixa potência."
+    },
+    {
+     "type": "open",
+     "q": "Diferencia os serviços de agregação de dados e de colaboração e inteligência com um exemplo.",
+     "answer": "Agregação coleta e sumariza dados dos objetos (ex.: média de temperatura por galpão). Colaboração e inteligência usa esses agregados para decidir e reagir (ex.: acionar a ventilação de um galpão quando a média passa do limite)."
+    }
+   ]
+  },
+  {
+   "id": "iot-09",
+   "title": "Tipos de dispositivos IoT",
+   "pages": [
+    45,
+    48
+   ],
+   "explain": "O slide classifica dispositivos pela **capacidade de processamento**:\n- **Passivos**: produzem **saída de dados fixa quando consultados** (ex.: tag RFID, sensor de presença/luz simples). Não decidem nada.\n- **Sensoriamento**: **coletam dados do ambiente e comunicam** (redes de sensores e atuadores sem fio).\n- **Processamento restrito**: processam **pequena quantidade de dados** (ex.: **Arduino**, **Raspberry Pi**).\n- **Processamento não restrito**: o tempo de processamento se limita ao **consumo de bateria** e **toma decisões de comunicação** (ex.: placas **Jetson/Xavier da Nvidia**, ARM + GPU).\n\nQuanto mais capaz o dispositivo, mais ele pode fazer **localmente (edge)**, mas mais energia e custo consome.",
+   "example": "Armazém com três tipos:\n- **Tag RFID** nas caixas (passiva): só responde quando o leitor passa.\n- **Arduino com sensor de temperatura** (restrito): lê, faz média simples e envia.\n- **Jetson numa câmera** (não restrito): roda um modelo de visão e **decide** o que enviar (só o alerta 'caixa caiu', não o vídeo inteiro).\n\nPara economizar rede, quanto mais poder tem o dispositivo, mais processamento se desloca para o edge.",
+   "trap": "'Passivo' não significa 'sem bateria e sem utilidade': significa que **só responde quando consultado**, com saída fixa. E 'não restrito' não é ilimitado: é limitado pela **bateria**.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Uma câmera numa esquina precisa detectar acidentes e enviar só o alerta. Que classe de dispositivo faz sentido?",
+     "options": [
+      "Passivo (tag RFID)",
+      "Sensoriamento simples",
+      "Processamento não restrito (ex.: Jetson), para rodar o modelo localmente",
+      "Nenhum, tem de ir tudo para a Cloud"
+     ],
+     "answer": 2,
+     "why": "Inferência de visão local exige poder (ARM + GPU), e enviar só o alerta economiza banda."
+    },
+    {
+     "type": "open",
+     "q": "Diferencia dispositivo passivo e de sensoriamento.",
+     "answer": "Passivo apenas responde com dado fixo quando consultado (tag RFID). Sensoriamento coleta ativamente dados do ambiente e os comunica."
+    }
+   ]
+  },
+  {
+   "id": "iot-10",
+   "title": "Arquitetura do dispositivo: processador e memória",
+   "pages": [
+    49,
+    52
+   ],
+   "explain": "Um dispositivo IoT típico tem: unidade de processador/memória, de comunicação, fonte de energia e sensores/atuadores.\n\n**Processador/memória**: geralmente **baixo poder computacional**, feito com **microcontroladores**, com **conversor analógico-digital** (para ler sensores analógicos) e memória volátil e/ou não volátil. Tudo **otimizado para economizar energia**: conjunto de instruções **RISC**, arquitetura **ARM**.\n\nTrade-offs de memória do slide:\n- **FeRAM** (ferroelétrica) vs **Flash**: FeRAM tem **menor consumo e escrita rápida**; Flash tem **maior capacidade e é mais barata**.\n- **SRAM** vs **DRAM**: SRAM é **mais rápida e cara** (e o slide cita atualização periódica na DRAM); DRAM tem **maior capacidade, mais lenta**.\n\nA figura de chips da TI mostra a escala: um MSP430FR5969 tem 16 MHz e 2 KB SRAM, 64 KB FeRAM; um TM4C129x tem 120 MHz, 256 KB SRAM, 1 MB Flash; um Sitara AM335x é ARM Cortex-A8 de 1 GHz. **Diferentes capacidades para diferentes finalidades.**",
+   "example": "Sensor de solo que grava uma leitura por hora e fica anos em bateria: escolhe um microcontrolador ultra-low-power com **FeRAM** (escreve rápido e gasta pouco), porque a capacidade necessária é pequena.\n\nJá um gateway que guarda histórico de milhares de sensores: precisa de **mais capacidade e custo menor por byte** (Flash), e pode usar um processador mais forte tipo Sitara, pois está na tomada.",
+   "trap": "Não decorar valores de chips; o que cai é o **trade-off**: economia de energia vs capacidade vs custo. E não dizer que SRAM é maior que DRAM: SRAM é rápida/cara/menor; DRAM é lenta/barata/maior.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Um sensor remoto grava poucos dados com muita frequência e precisa de mínimo consumo. Qual memória não volátil o slide aponta como melhor?",
+     "options": [
+      "Flash, por ser mais barata",
+      "FeRAM, por menor consumo e escrita rápida",
+      "DRAM, por maior capacidade",
+      "Nenhuma, deve usar só SRAM"
+     ],
+     "answer": 1,
+     "why": "FeRAM = menor consumo e escrita rápida; Flash = maior capacidade e mais barata, mas não é o melhor para esse perfil."
+    },
+    {
+     "type": "open",
+     "q": "Por que dispositivos IoT usam arquiteturas RISC/ARM e microcontroladores?",
+     "answer": "Para minimizar consumo de energia e custo; o poder computacional necessário é baixo e muitas vezes o dispositivo depende de bateria."
+    }
+   ]
+  },
+  {
+   "id": "iot-11",
+   "title": "Comunicação do dispositivo: alcance e topologia",
+   "pages": [
+    53,
+    58
+   ],
+   "explain": "A unidade de comunicação tem **ao menos um canal** (com ou sem fio), usando **rádios de baixo custo e potência**, o que gera redes **L2N (Low power and Lossy Networks)**: **curto alcance e alta taxa de perda de mensagens**.\n\nCategorias por **alcance**:\n- **PAN** (Personal Area): ~**10 m**, ex.: smartphone com acessórios Bluetooth, rádios de baixa potência, pequenas baterias.\n- **LAN**: ~**100 m**, ex.: Wi-Fi doméstico, conecta computadores, TVs, smartphones.\n- **NAN** (Neighborhood): conexões sem fio que alcançam **mais de 25 km**, exige maior potência. Ex.: **smart grids**.\n- **WAN**: área mais abrangente; **a Internet é uma WAN**.\n\nCategorias por **topologia**: **estrela** (nós falam com um ponto central) e **malha** (mesh: nós retransmitem uns para os outros).",
+   "example": "Medidores de energia de um bairro (smart grid): alcance de quilômetros, logo **NAN**. Se usar topologia **malha**, um medidor distante entrega a leitura passando por vizinhos; se usar **estrela**, todos precisam alcançar diretamente o concentrador.\n\nJá um relógio ligado ao celular por Bluetooth: **PAN em estrela** (celular no centro).",
+   "trap": "Estrela é simples e barata mas o ponto central é gargalo/ponto único de falha e todos precisam estar no alcance dele; malha estende o alcance e tolera falhas, mas exige roteamento e gasta energia dos nós intermediários. Dizer só 'malha é melhor' perde ponto.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Sensores espalhados numa fazenda de 5 km, sem cobertura celular em parte da área, precisam levar dados até uma sede. Qual topologia ajuda a cobrir o que está fora do alcance direto?",
+     "options": [
+      "Estrela, pois cada sensor fala direto com a sede",
+      "Malha, pois sensores retransmitem para os vizinhos até a sede",
+      "PAN com Bluetooth",
+      "Nenhuma é possível"
+     ],
+     "answer": 1,
+     "why": "Em malha, nós intermediários repassam as mensagens, estendendo o alcance. A estrela exige alcance direto ao centro."
+    },
+    {
+     "type": "open",
+     "q": "O que é uma L2N e por que isso importa para o projeto do protocolo?",
+     "answer": "Low power and Lossy Network: rede de rádios de baixa potência, curto alcance e muitas perdas. O protocolo deve tolerar perda (retransmissão, mensagens pequenas, confirmação opcional) e economizar energia."
+    }
+   ]
+  },
+  {
+   "id": "iot-12",
+   "title": "Tecnologias de comunicação: Wi-Fi, BLE, ZigBee, LoRa, Sigfox...",
+   "pages": [
+    59,
+    63
+   ],
+   "explain": "O slide lista as tecnologias: **Ethernet (802.3), Wi-Fi (802.11), ZigBee, BLE, 3G/4G, LoRaWAN, Sigfox**. A tabela (TI) compara:\n\n- **Ethernet**: 100/2000 m, 10 Gbps, topologia variada.\n- **Wi-Fi**: 50 m, 2.4/5 GHz, até 1300 Mbps, estrela.\n- **BLE**: 80 m, 2.4 GHz, 1 Mbps, estrela/mesh.\n- **ZigBee**: 100 m, 915 MHz/2.4 GHz, 250 kbps, estrela/mesh.\n- **3G/4G**: 35/200 km, 1/10 Mbps, estrela.\n- **Sigfox**: 10/50 km, 868/902 MHz, só **10-1000 bps**.\n- **LoRaWAN**: 2/5 km, sub-GHz, 0.3-50 kbps, estrela.\n\nO padrão de leitura: **quanto maior o alcance, menor a taxa** (e menos energia por bit em rádios de baixa taxa). Wi-Fi dá muita taxa, mas alcance curto e gasto alto; Sigfox/LoRa dão longo alcance com taxa baixíssima, ótimos para poucos bytes raramente.",
+   "example": "Escolher rádio:\n- **Sensor de nível de reservatório** que manda 12 bytes uma vez por hora numa área rural, bateria de anos: **LoRaWAN ou Sigfox** (longo alcance, baixa taxa, baixo consumo).\n- **Câmera de segurança** com vídeo na empresa: **Wi-Fi** ou Ethernet (precisa de Mbps).\n- **Pulseira fitness** perto do celular: **BLE** (curto alcance, baixo consumo).\n- **Medidores em rede doméstica de automação** com repasse entre dispositivos: **ZigBee** (mesh).",
+   "trap": "Armadilha: querer o melhor em tudo. Não existe rádio com longo alcance, alta taxa e baixo consumo juntos; a resposta de prova é justificar pelo **requisito do cenário** (alcance, taxa, energia). Também: Sigfox/LoRa não servem para transmitir vídeo.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Um sensor mede umidade do solo e envia 20 bytes a cada 30 min, a 3 km da sede, alimentado por bateria que deve durar anos. Qual escolha é mais adequada?",
+     "options": [
+      "Wi-Fi",
+      "Ethernet",
+      "LoRaWAN",
+      "4G com vídeo"
+     ],
+     "answer": 2,
+     "why": "LoRaWAN alcança km com baixo consumo e taxa baixa, suficiente para 20 bytes. Wi-Fi tem alcance curto e consome mais; Ethernet precisa de cabo."
+    },
+    {
+     "type": "mc",
+     "q": "Qual relação a tabela evidencia?",
+     "options": [
+      "Quanto maior o alcance, maior a taxa",
+      "Tecnologias de longo alcance como Sigfox têm taxas muito baixas",
+      "BLE alcança mais que 3G/4G",
+      "Wi-Fi tem menor taxa que ZigBee"
+     ],
+     "answer": 1,
+     "why": "Sigfox: 10-50 km e 10-1000 bps. Wi-Fi 1300 Mbps vs ZigBee 250 kbps contradiz a última; 3G/4G alcança km, BLE ~80 m."
+    },
+    {
+     "type": "open",
+     "q": "Para um projeto de casa inteligente com 40 dispositivos pequenos que se repassam mensagens, qual tecnologia/topologia tu usaria e por quê?",
+     "answer": "ZigBee (ou BLE mesh) em topologia mesh: baixo consumo, alcance de ~100 m por salto e retransmissão entre dispositivos cobre a casa toda sem depender de um único ponto; Wi-Fi gastaria muita energia para dispositivos pequenos."
+    }
+   ]
+  },
+  {
+   "id": "iot-13",
+   "title": "Energia, energy harvesting, SoC e custo",
+   "pages": [
+    64,
+    72
+   ],
+   "explain": "**Fonte de energia**: alimenta os componentes; pode ser conversor AC-DC, **bateria** (recarregável ou não) ou **solar**. Os **sensores/atuadores** capturam grandezas físicas (temperatura, umidade, presença) geralmente de forma **analógica**; também existem **sensores virtuais**.\n\n**Desafio 1: Energia.** Objetos inteligentes requerem baterias, muitas vezes **não recarregáveis**, e podem estar **inacessíveis** (embutidos em outro dispositivo). Daí o hardware e o software serem projetados para **estender ao máximo a vida útil**.\n\n**Energy Harvesting**: transformar **energia externa** (solar, eólica, cinética) e armazenar em bateria para suprir mensagens, processamento etc. Desafio: **como programar as atividades considerando o orçamento de energia (Energy Budget)**.\n\n**Desafio 2: Hardware.** Dispositivos ficam menores (menos espaço), mas surgem os **SoC (System on a Chip)**: um circuito integrado com processador, memória, sensores etc.\n\n**Custo**: plataformas baratas (Raspberry Pi por US$ 35) e sensores por centavos de dólar.",
+   "example": "Sensor de solo com mini-painel solar:\n- Orçamento: em dia nublado entram 5 unidades de energia, o rádio gasta 3 por envio, o processador 1.\n- Software com **energy budget**: se a bateria está baixa, o sensor **reduz a frequência de envio** de 1/min para 1/hora e dorme mais.\n\nSem esse planejamento, a bateria esgota e o sensor, que está enterrado, vira lixo.",
+   "trap": "Energy harvesting **não elimina** a necessidade de gerenciar energia; ele aumenta a oferta, mas ela é variável (sol, vento). Por isso o ponto de prova é o **orçamento de energia** aplicado nas tarefas.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "O que caracteriza o energy harvesting?",
+     "options": [
+      "Usar baterias maiores e não recarregáveis",
+      "Converter energia externa (solar, eólica, cinética) e armazenar para suprir o dispositivo",
+      "Desligar o rádio permanentemente",
+      "Substituir o sensor por um sensor virtual"
+     ],
+     "answer": 1,
+     "why": "É a coleta de energia do ambiente armazenada em bateria. O desafio é planejar tarefas dentro do energy budget."
+    },
+    {
+     "type": "open",
+     "q": "Um sensor alimentado por painel solar tem dias nublados. Como o software deveria se comportar?",
+     "answer": "Monitorar o nível de energia e adaptar atividades ao energy budget: reduzir frequência de leitura e transmissão (e dormir mais) quando a bateria baixa, e retomar o ritmo normal quando houver energia."
+    }
+   ]
+  },
+  {
+   "id": "iot-14",
+   "title": "Software de conectividade: TCP/IP, 6LoWPAN e RPL",
+   "pages": [
+    73,
+    80
+   ],
+   "explain": "**Problema**: RFID e RSSF evoluíram para IoT, e agora objetos têm identificação única e estão na Internet. Usar os protocolos tradicionais exigiu **adaptações** (arquitetura TCP/IP padrão, protocolos de RSSF). Precisa de protocolos que viabilizem **escalabilidade** e **eficiência** (ex.: **in-network processing**).\n\nO slide diz que a arquitetura **fim-a-fim da Internet não foi projetada para IoT**: dezenas de milhares de dispositivos numa única sub-rede, limitações de energia e espaço. Ou se ajusta a arquitetura ou se criam novas abordagens.\n\nAs **RSSF** tinham liberdade de inovar (sem compatibilidade), mas muitas ideias não vingaram por **incompatibilidade**: não eram interoperáveis com TCP/IP, exigindo **gateways de aplicação**.\n\nA **IETF** criou grupos para **LLN (Low-Power and Lossy Networks)**:\n- **6LoWPAN WG**: IPv6 sobre IEEE 802.15.4 (regras de camadas de enlace e física em PANs).\n- **RoLL WG**: padronizar roteamento sobre IPv6 em LLNs; definiu o **RPL**, o **estado da arte em roteamento para IoT**.",
+   "example": "Rede de sensores de iluminação pública numa cidade: milhares de postes com rádio 802.15.4.\n- Sem 6LoWPAN, cada fabricante usa protocolo próprio e é preciso um **gateway de aplicação** traduzindo tudo, que vira gargalo e ponto de falha.\n- Com **6LoWPAN**, cada poste tem endereço **IPv6** e fala IP; com **RPL**, os postes montam uma árvore de rotas até a raiz (o gateway) mesmo com enlaces ruins.\n- **In-network processing**: um poste intermediário agrega as leituras dos vizinhos antes de repassar, reduzindo mensagens.",
+   "trap": "Não trocar os grupos: **6LoWPAN = IPv6 sobre 802.15.4** (adaptação, enlace/física); **RoLL = roteamento** (produziu o RPL). Também cuidado: 'gateway de aplicação' era a **desvantagem** das RSSF (falta de interoperabilidade), não uma vantagem da IoT moderna.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Qual grupo da IETF padronizou o protocolo de roteamento RPL?",
+     "options": [
+      "6LoWPAN WG",
+      "RoLL WG",
+      "HTTP WG",
+      "CoAP WG"
+     ],
+     "answer": 1,
+     "why": "RoLL (Routing over Low-Power and Lossy links) definiu o RPL. O 6LoWPAN trata de IPv6 sobre IEEE 802.15.4."
+    },
+    {
+     "type": "mc",
+     "q": "Por que adotar IPv6 nos dispositivos (6LoWPAN) é melhor que protocolos proprietários de RSSF com gateways de aplicação?",
+     "options": [
+      "IPv6 gasta menos energia que qualquer protocolo",
+      "Dá interoperabilidade nativa com a Internet, sem gateways que traduzem a aplicação",
+      "Elimina a necessidade de roteamento",
+      "Aumenta o alcance do rádio"
+     ],
+     "answer": 1,
+     "why": "A falta de interoperabilidade com TCP/IP era o problema das RSSF. IPv6 sobre 802.15.4 integra objetos à Internet diretamente."
+    },
+    {
+     "type": "open",
+     "q": "Por que a arquitetura fim-a-fim da Internet não atendia bem à IoT, segundo o slide?",
+     "answer": "Porque a IoT tem dezenas de milhares de dispositivos numa sub-rede, com limitações de energia e espaço, o que exige ajustes na arquitetura ou novas abordagens (6LoWPAN, RPL, in-network processing)."
+    }
+   ]
+  },
+  {
+   "id": "iot-15",
+   "title": "Paradigmas de comunicação entre objetos",
+   "pages": [
+    81,
+    86
+   ],
+   "explain": "Os slides (Santos et al., 2020) apresentam **quatro paradigmas** de comunicação. Pensa numa árvore com a **raiz** (gateway/sink) e as **folhas** (sensores):\n\n- **Muitos-para-um (many-to-one)**: estações coletam dados e enviam à **raiz**, formando uma árvore de roteamento das folhas à raiz. Canais **unidirecionais**, então aplicações que **exigem confirmação de entrega** são prejudicadas.\n- **Um-para-muitos (one-to-many)**: **difusão** da raiz às folhas (broadcast ou multicast). Também **sem confirmação**, por ser unidirecional.\n- **Um-para-muitos e muitos-para-um**: os dois juntos; canais **bidirecionais**, permitindo **confirmação de envio**.\n- **Um-para-um (any-to-any)**: comunicação **P2P**, a mais comum na Internet; mecanismo **mais complexo** e que exige **mais recursos** (armazenamento para tabelas de rotas); bidirecional, com confirmação.\n\nO critério: **direção do fluxo e se há canal de volta**.",
+   "example": "Fazenda com 500 sensores de umidade e um gateway.\n- Sensores mandam leituras ao gateway: **many-to-one** (coleta). Se uma leitura se perder, ninguém avisa: ok para monitoramento.\n- O gateway manda 'nova frequência de envio' a todos: **one-to-many** (broadcast/multicast).\n- Para **atualizar firmware** de cada sensor com certeza de recebimento, precisa de **canal bidirecional** com ACK.\n- Se um sensor quer falar com outro específico (sensor de chuva avisa o atuador da estufa), é **any-to-any**, e os nós precisam de tabelas de rota: custa memória de dispositivos pequenos.",
+   "trap": "O erro comum é achar que any-to-any é 'o melhor': o slide diz que ele é **mais caro em recursos**. E lembrar que a **falta de confirmação** vem de **canal unidirecional**, não do tipo de mensagem.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Um sistema precisa enviar um comando crítico a um grupo de atuadores e ter certeza de que cada um recebeu. Qual paradigma é adequado?",
+     "options": [
+      "Muitos-para-um unidirecional",
+      "Um-para-muitos unidirecional",
+      "Um-para-muitos e muitos-para-um com canal bidirecional",
+      "Nenhum permite confirmação"
+     ],
+     "answer": 2,
+     "why": "Confirmação exige canal bidirecional, característica do paradigma combinado (e do any-to-any)."
+    },
+    {
+     "type": "mc",
+     "q": "Por que o any-to-any é custoso para dispositivos pequenos?",
+     "options": [
+      "Porque usa criptografia",
+      "Porque exige armazenar tabelas de rotas, consumindo memória",
+      "Porque só funciona com fio",
+      "Porque não permite confirmação"
+     ],
+     "answer": 1,
+     "why": "O slide indica o mecanismo mais complexo, que requer armazenamento para manter tabelas de rotas."
+    },
+    {
+     "type": "open",
+     "q": "Dá um exemplo de aplicação IoT para many-to-one e explica a limitação que o slide aponta.",
+     "answer": "Sensores de temperatura de um galpão enviando leituras ao gateway (árvore das folhas à raiz). Limitação: canais unidirecionais impedem confirmação de entrega, ruim para aplicações que precisam de garantia."
+    }
+   ]
+  },
+  {
+   "id": "iot-16",
+   "title": "Protocolos de aplicação: HTTP, Request/Reply e Web Service",
+   "pages": [
+    87,
+    92
+   ],
+   "explain": "O **HTTP** é o protocolo da Web: paradigma **cliente/servidor**, request/reply. Problema para IoT: dispositivos têm **restrições computacionais**; HTTP é verboso (cabeçalhos textuais), exige conexão TCP e gasta energia. Solução: mecanismos adequados, como **CoAP** e **MQTT**.\n\nOs slides mostram:\n- **Request/Reply**: o cliente pede, o servidor responde (ex.: web servers com **REST**).\n- **Arquitetura Web Service**.\n- **Tipos de retorno** da requisição: o mesmo dado (um endereço com rua e cidade) pode vir em **XML** (muitas tags, verboso), **JSON** (mais compacto) ou **YAML** (ainda mais enxuto). O formato afeta **banda e energia**.\n\nA figura da página 96 destaca a característica **Connectivity** do octógono de IoT.",
+   "example": "Termômetro Wi-Fi mandando 25 graus a um servidor:\n- Em **HTTP/REST + XML**, o 'envelope' (cabeçalho + tags) pode ser dezenas de vezes maior que o dado de 2 bytes.\n- Em **JSON** diminui; em **CoAP/MQTT** com payload binário, mais ainda.\n\nNuma casa com tomada, ok usar HTTP. Num sensor a bateria enviando de hora em hora, o overhead de abrir conexão TCP e texto verboso **esgota bateria sem agregar valor**.",
+   "trap": "'HTTP não serve para IoT' é exagero: serve quando o dispositivo tem recursos. O ponto é **adequação ao dispositivo restrito**. E não confundir formato de dados (XML/JSON/YAML) com protocolo (HTTP/CoAP/MQTT).",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Um sensor com bateria de moeda envia 4 bytes a cada 10 min. Por que HTTP/REST + XML é má escolha?",
+     "options": [
+      "Porque HTTP não funciona sobre Wi-Fi",
+      "Porque o overhead de cabeçalhos, tags e conexão supera muito o dado útil e gasta energia",
+      "Porque XML não é textual",
+      "Porque HTTP exige IPv4"
+     ],
+     "answer": 1,
+     "why": "O problema é o custo (bytes e energia) do protocolo e do formato para dispositivos restritos, não impossibilidade técnica."
+    },
+    {
+     "type": "open",
+     "q": "Qual a diferença entre protocolo e formato de representação? Cite exemplos do slide.",
+     "answer": "Protocolo define como as mensagens são trocadas (HTTP, CoAP, MQTT, AMQP). Formato define como o dado é escrito dentro da mensagem (XML, JSON, YAML). Pode-se enviar JSON sobre HTTP ou sobre MQTT."
+    }
+   ]
+  },
+  {
+   "id": "iot-17",
+   "title": "AMQP e CoAP",
+   "pages": [
+    93,
+    95
+   ],
+   "explain": "**AMQP (Advanced Message Queuing Protocol)**: baseado em **filas**. O produtor usa uma API para **publicar**; o **broker** coloca as mensagens em **filas** e as **armazena temporariamente**; a aplicação **consome** as mensagens. Ou seja, produtor e consumidor ficam **desacoplados no tempo** (o consumidor pode pegar depois).\n\n**CoAP (Constrained Application Protocol)**: pensado para dispositivos restritos. Troca de mensagens **assíncrona**, **orientado a datagrama como o UDP** (sem conexão, leve), com controle **request/reply**. Tipos de mensagem do slide: **Con** (confirmável), **Ack** (confirmação), **NAck** (negação) e **Reset**.\n\nA graça do CoAP: o modelo lembra o HTTP/REST (requisição e resposta) mas **sobre UDP**, com confiabilidade opcional: só pede ACK quando a mensagem é **Con**.",
+   "example": "Termostato com bateria que expõe 'temperatura' via **CoAP**:\n- O app faz um GET ao recurso do termostato. Se usar mensagem **Con**, o termostato responde com **Ack** (e o dado). Se o datagrama UDP se perder, o cliente retransmite.\n- Para uma leitura que pode se perder (telemetria de alta frequência), usa-se mensagem não confirmável e economiza.\n\nJá numa linha de montagem com **AMQP**: os sensores publicam eventos num broker, que guarda em fila; o sistema de análise, mesmo se cair por 5 min, **consome depois** sem perder eventos.",
+   "trap": "CoAP **não** é sobre TCP: é orientado a datagrama (UDP). Confiabilidade é feita **na aplicação** com Con/Ack. E AMQP não é publish/subscribe de tópicos como o MQTT: a ênfase é **filas com armazenamento temporário** no broker.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Num sistema em que o consumidor pode ficar fora do ar por alguns minutos sem perder mensagens, qual característica do AMQP ajuda?",
+     "options": [
+      "Usa UDP",
+      "O broker armazena as mensagens em filas até serem consumidas",
+      "O produtor fala direto com o consumidor",
+      "Não usa broker"
+     ],
+     "answer": 1,
+     "why": "As filas com armazenamento temporário no broker desacoplam produtor e consumidor."
+    },
+    {
+     "type": "mc",
+     "q": "No CoAP, uma mensagem Con é respondida com:",
+     "options": [
+      "Reset",
+      "Ack",
+      "Connect",
+      "Subscribe"
+     ],
+     "answer": 1,
+     "why": "Con é confirmável e deve ser respondida com Ack; Reset indica que a mensagem não foi compreendida/uma resposta inesperada; NAck é negação."
+    },
+    {
+     "type": "open",
+     "q": "Por que o CoAP é mais adequado que HTTP para um sensor restrito?",
+     "answer": "Porque é orientado a datagrama (UDP), leve, assíncrono e com confiabilidade opcional (Con/Ack), poupando energia e banda, mantendo um modelo request/reply parecido com REST."
+    }
+   ]
+  },
+  {
+   "id": "iot-18",
+   "title": "Publish/Subscribe e MQTT",
+   "pages": [
+    96,
+    100
+   ],
+   "explain": "No **Publish/Subscribe** o **publisher** publica mensagens em um **tópico**; o **broker** entrega a todos os **subscribers** inscritos naquele tópico. Publisher e subscriber **não se conhecem** (desacoplamento). A figura mostra o **Pub/Sub** comparado a **ponto a ponto**: no ponto a ponto uma mensagem vai a um consumidor; no pub/sub um tópico pode ter várias inscrições (Subscription YC e ZC, por exemplo).\n\n**MQTT (Message Queuing Telemetry Transport)**: usado em **M2M (Machine-to-Machine)**, publish/subscribe com **brokers**.\n\n**Vantagens** (slide): codificação **simples**, **flexível**, funciona mesmo com **falhas** (armazenamento, redes congestionadas) e é **mais antigo, portanto mais conhecido**.\n**Desvantagens**: sofre com **latências altas e jitter**; o uso de **broker limita a escalabilidade**; **não provê segurança fim-a-fim** com web servers.\n\nExemplos de brokers aparecem no slide 104 (ex.: Mosquitto, entre outros).",
+   "example": "Casa inteligente:\n- O sensor de porta publica em `casa/sala/porta` o valor `aberta`.\n- A luz, o app do celular e o alarme **se inscrevem** nesse tópico e reagem. O sensor não precisa saber que existem 3 consumidores; se amanhã entra um 4º, não se mexe no sensor.\n\nDo lado do problema: com 1 milhão de sensores, **todos passam pelo broker**: ele vira gargalo (limite de escalabilidade). A solução é um **broker local na fog** por região e um broker central só para agregados.",
+   "trap": "O broker é o **ponto central**: vantagem (desacopla) e desvantagem (gargalo e ponto único de falha). E MQTT não é indicado onde se precisa de **latência previsível/jitter baixo**, ao contrário do que muita gente pensa.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Num cenário com 3 consumidores que querem a mesma leitura de um sensor, qual abordagem evita que o sensor conheça cada consumidor?",
+     "options": [
+      "Request/reply direto",
+      "Publish/subscribe via broker",
+      "Ponto a ponto",
+      "Broadcast sem broker"
+     ],
+     "answer": 1,
+     "why": "No pub/sub o sensor publica no tópico e o broker entrega aos inscritos, sem acoplamento direto."
+    },
+    {
+     "type": "mc",
+     "q": "Qual é uma desvantagem do MQTT citada no slide?",
+     "options": [
+      "Codificação complexa",
+      "Uso de broker limita a escalabilidade",
+      "Não funciona com falhas",
+      "É muito novo e pouco conhecido"
+     ],
+     "answer": 1,
+     "why": "Escalabilidade limitada pelo broker, latência/jitter altos e falta de segurança fim-a-fim são as desvantagens; as demais afirmações são o contrário das vantagens."
+    },
+    {
+     "type": "open",
+     "q": "Para uma frota de 50 mil sensores de rua, como tu arrumaria os brokers MQTT para reduzir o gargalo e a latência?",
+     "answer": "Distribuir brokers na fog (um por região/bairro) que recebem as leituras locais com baixa latência, e enviar à Cloud apenas agregados ou eventos relevantes. Evita um único broker central sobrecarregado e reduz o tráfego na WAN."
+    }
+   ]
+  },
+  {
+   "id": "iot-19",
+   "title": "Configuração: autoconfiguração e escala",
+   "pages": [
+    101,
+    104
+   ],
+   "explain": "**Self-configuring (autoconfiguração)**: ocorre **logo após implantar novos dispositivos** num domínio IoT local, ou **após mudanças significativas**; resulta em **reinicialização** do dispositivo. Consiste em:\n- **descoberta de vizinho**;\n- **descoberta de serviços**;\n- **organização da rede**;\n- **provisionamento de recursos**.\n\nEla **depende** da aplicação/cenário do serviço, do contexto do sistema, da **função do dispositivo** no domínio e da **capacidade do dispositivo**.\n\n**Escala**: objetos largamente distribuídos em várias regiões. Conectados no mundo: **6,4 bilhões (2016)** -> **50 bilhões (2020)**; veículos conectados em 2020: **250 milhões**. Sem autoconfiguração é inviável configurar tudo à mão.",
+   "example": "Compraste 30 sensores novos para a estufa e ligou todos.\n- Cada um **descobre vizinhos** (quem está no alcance), **descobre serviços** (onde está o broker MQTT/gateway), entra na **malha** e recebe **recursos** (endereço, slot de transmissão).\n- Sem isso, um técnico teria de configurar cada um. Com 50 bilhões de dispositivos no mundo, esse modelo não escala.",
+   "trap": "Autoconfiguração **não é só DHCP**: inclui descoberta de vizinhos e serviços, organização da rede e provisionamento. E a configuração depende da **função e capacidade** do dispositivo (um sensor simples é configurado diferente de um gateway).",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Qual NÃO faz parte das tarefas de autoconfiguração listadas?",
+     "options": [
+      "Descoberta de vizinho",
+      "Descoberta de serviços",
+      "Provisionamento de recursos",
+      "Reescrever o firmware do fabricante"
+     ],
+     "answer": 3,
+     "why": "As quatro tarefas são vizinho, serviços, organização da rede e provisionamento de recursos."
+    },
+    {
+     "type": "open",
+     "q": "Por que autoconfiguração é indispensável numa rede com dezenas de milhares de dispositivos que entram e saem?",
+     "answer": "Porque configuração manual não escala e a rede muda dinamicamente; os dispositivos precisam descobrir vizinhos e serviços, se organizar e receber recursos sozinhos."
+    }
+   ]
+  },
+  {
+   "id": "iot-20",
+   "title": "Plataformas de IoT e sistemas operacionais",
+   "pages": [
+    105,
+    110
+   ],
+   "explain": "**Plataformas de IoT** (nuvem) listadas: **AWS IoT Core**, **Azure IoT**, **Google IoT Core**, **Evrythng** e **Kaa** (algumas com camada gratuita limitada, Kaa gratuita).\n\nAmbientes de desenvolvimento têm três grupos: **sistemas operacionais**, **emuladores/simuladores** e **testbeds**.\n\n**SOs** (tabela, requisitos mínimos):\n- Para dispositivos **muito restritos**: **Contiki** (<2 KB RAM, <30 KB ROM, C), **TinyOS** (<1 KB RAM, <4 KB ROM, nesC), **RIOT** (1,5 KB RAM, 5 KB ROM, C/C++).\n- Para dispositivos com **mais recursos**: **Android** (>32 MB, Java), **Snappy** (128 MB), **Raspbian** (256 MB), com Python, C/C++, JS.\n\nA escolha do SO acompanha a **classe do dispositivo**: microcontrolador de KB de RAM roda Contiki/RIOT; um Raspberry Pi roda Raspbian.",
+   "example": "Projeto: 1000 sensores de solo (microcontrolador, 8 KB RAM) + 1 gateway (Raspberry Pi).\n- Sensores: **RIOT ou Contiki** (cabem em KB e suportam 6LoWPAN/RPL).\n- Gateway: **Raspbian** em Python, falando MQTT com a nuvem.\n- Nuvem: **AWS IoT Core** (ou Azure) recebe e gerencia os dispositivos, sem montar broker do zero.",
+   "trap": "Rodar Raspbian ou Android num sensor com 8 KB de RAM é impossível: o requisito mínimo de RAM decide. Não decorar a tabela inteira, mas saber a **ordem de grandeza** (KB x MB).",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Um microcontrolador tem 4 KB de RAM e 16 KB de ROM. Qual SO da tabela cabe?",
+     "options": [
+      "Raspbian",
+      "Android",
+      "Snappy",
+      "Contiki/TinyOS/RIOT"
+     ],
+     "answer": 3,
+     "why": "Os SOs para dispositivos restritos exigem KB; os demais exigem dezenas ou centenas de MB."
+    },
+    {
+     "type": "open",
+     "q": "Por que usar uma plataforma como AWS IoT Core em vez de montar o próprio broker e gestão de dispositivos?",
+     "answer": "Porque ela já oferece conexão segura, gerenciamento e escalabilidade de dispositivos como serviço, reduzindo trabalho e tempo, com camada gratuita inicial para experimentar."
+    }
+   ]
+  },
+  {
+   "id": "iot-21",
+   "title": "Simuladores, simuladores de Fog e testbeds",
+   "pages": [
+    111,
+    118
+   ],
+   "explain": "**Emuladores/simuladores** (tabela): **Cooja** (IoT/RSSF, com GUI), **Tossim** (IoT/RSSF), **Ns-2/Ns-3** (redes em geral), **OMNeT++/Castalia** (redes sem fio) e **Sinalgo** (sistemas distribuídos e protocolos).\n\n**Simuladores de Fog**:\n- **MobFogSim** (Puliafito): estende o **iFogSim**; simula **mobilidade veicular** com troca de pontos de acesso wireless; o usuário indica posição, velocidade e direção; suporta **estratégias de migração** (decide quando migrar o serviço para outra fog).\n- **FogBus** (Tuli): suporta diferentes dispositivos; simula aplicações **sensíveis à latência** e de computação intensiva em IoT, Fog e Cloud; avalia **latência, energia e uso de CPU/memória**.\n\n**Testbeds**: plataformas para implantar aplicações **num contexto real, com hardware real**, apropriadas para gestão de experimentos. Tabela: WHY-NET, ORBIT (400 nós), MiNT (50+, móvel), **IoT-LAB (2728 nós, 802.15.4, Contiki/TinyOS/Linux)**, Indriya (127 nós). Comparam-se **nº de nós, rádios, topologia e SO**.",
+   "example": "Queres testar uma estratégia de migração de serviço para carros em movimento entre torres fog:\n- Antes de gastar com 100 carros, usas o **MobFogSim**: define velocidade/direção e vê se a migração evita quebra de latência.\n- Depois de validado, para ver o comportamento do rádio de verdade com 2000 nós, usa um **testbed** como IoT-LAB.\n\nCaminho típico: **simulador (barato, rápido, repetível)** -> **testbed (realista)** -> produção.",
+   "trap": "Simulador x testbed: o simulador **modela** o sistema (pode errar o rádio real); o testbed usa **hardware real**. Resposta de prova costuma pedir o motivo de usar cada um. Também: MobFogSim **estende** iFogSim e é especializado em **mobilidade e migração**.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Qual ferramenta é mais adequada para avaliar migração de serviços para a fog quando veículos trocam de ponto de acesso?",
+     "options": [
+      "Cooja",
+      "MobFogSim",
+      "Tossim",
+      "Contiki"
+     ],
+     "answer": 1,
+     "why": "MobFogSim foi feito para mobilidade veicular e estratégias de migração em fog (extensão do iFogSim)."
+    },
+    {
+     "type": "open",
+     "q": "Quando tu usaria um testbed em vez de apenas simulação?",
+     "answer": "Quando é preciso validar com hardware real e efeitos de rádio reais (perdas, interferência, topologia, consumo), em escala realista, depois da validação inicial barata no simulador."
+    }
+   ]
+  },
+  {
+   "id": "iot-22",
+   "title": "Identificação única e ambiente dinâmico",
+   "pages": [
+    119,
+    121
+   ],
+   "explain": "**UiD (Unique Identification)**: cada dispositivo deve manter um nome que o identifique entre os demais. O UiD pode ser definido por um **algoritmo gerador**, ou ser **autogerado** pelo dispositivo. Formatos:\n- **URI** (Uniform Resource Identifier);\n- **UUID** (ex.: 123e4567-e89b-12d3-a456-426614174000);\n- **UDID** (Unique Device Identifier, ex.: A12BC567-123456780ABDEDF).\n\n**Ambiente dinâmico**: dispositivos **entram e saem da rede a qualquer momento**. Isso exige:\n- **Self-adaptive**: auto-reconfiguração frente a mudanças do ambiente;\n- **Self-management**: gerenciar desempenho conforme as condições;\n- **tolerar falhas minimamente**;\n- dados manipulados **em tempo de execução**.",
+   "example": "Frota de ônibus com sensores: cada ônibus gera um **UUID** ao ser cadastrado. Quando um ônibus sai da garagem e perde conexão por um túnel, o sistema **continua funcionando** (tolera a saída) e, ao reconectar, o ônibus se reconhece pelo **mesmo UUID** e retoma, sem duplicar cadastro.\n\nSe o ID fosse só o 'número da linha', dois ônibus colidiriam.",
+   "trap": "UUID é **autogerável** (probabilidade de colisão desprezível), por isso é prático em IoT sem servidor central de nomes. E 'dinâmico' não é só mobilidade: é entrada/saída e **mudança de condições** a qualquer momento.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Milhares de dispositivos precisam gerar o próprio ID sem consultar um servidor central. Qual escolha é adequada?",
+     "options": [
+      "Números sequenciais definidos por um técnico",
+      "UUID autogerado",
+      "O nome do modelo do dispositivo",
+      "O endereço da rua"
+     ],
+     "answer": 1,
+     "why": "UUID pode ser autogerado com colisão desprezível; as outras opções não garantem unicidade nem autonomia."
+    },
+    {
+     "type": "open",
+     "q": "O que o ambiente dinâmico exige do sistema IoT?",
+     "answer": "Auto-adaptação e autogerenciamento: o sistema deve se reconfigurar quando dispositivos entram/saem ou as condições mudam, tolerar falhas minimamente e manipular dados em tempo de execução."
+    }
+   ]
+  },
+  {
+   "id": "iot-23",
+   "title": "Arquiteturas de referência IoT em camadas",
+   "pages": [
+    122,
+    130
+   ],
+   "explain": "Há várias visões de arquitetura em camadas. Uma **arquitetura de referência** fornece regras claras, padronização para construir sistemas, **interoperabilidade entre vendors** e capacidade de evolução.\n\nVariações (cada uma resolve uma limitação da anterior):\n- **3 camadas**: **Percepção** (RFID, WSN, câmeras), **Rede** (redes com e sem fio) e **Aplicação** (smart home, wearables, hospital). **Simples e fácil de implementar**, mas deixa a abstração de serviços e o conhecimento do ambiente com o programador.\n- **4 camadas** (figura): **Sensing, Network, Service, Interface**. Criada para suprir **deficiências de segurança** da de 3 camadas, com camada de autenticação e confirmação de mensagens; ainda sujeita a **DoS** e **força bruta**.\n- **5 camadas**: introduz **Middleware**, que dá uma abstração simplificada dos serviços e atende a maioria dos requisitos de IoT, com mais segurança.\n- **SOA based** (figura com Cloud, Fog e IoT): quanto mais básico, **mais perto do dispositivo**; quanto mais alto, **mais abstração de serviço e segurança**. A **Fog absorve parte da complexidade dos protocolos** e a **Cloud fornece serviços complexos** às camadas inferiores.\n- **WSO2**: criada por empresa, **open source**, usa **REST**, cobre comunicação, gerenciamento de dispositivos, análise de dados, escalabilidade e segurança.",
+   "example": "Monitoramento de pacientes em hospital:\n- **Percepção**: sensores de batimento.\n- **Rede**: Wi-Fi/BLE até o gateway.\n- **Aplicação**: painel do médico.\nEm 3 camadas, o programador escreve tudo ligando sensor a aplicação, e dados sensíveis passam sem autenticação clara. Ao migrar para **5 camadas** com **middleware**, a aplicação pede 'frequência cardíaca do leito 3' sem saber de qual rádio veio, e a camada de segurança exige autenticação. Na visão SOA, a **fog hospitalar** traduz protocolos e a **cloud** treina modelos preditivos.",
+   "trap": "Não confundir os motivos: 3 camadas = simplicidade (custo: abstração fica com o programador); 4 = segurança; 5 = middleware (abstração). Mesmo a de 4 camadas ainda sofre DoS. E na SOA a fog fica **entre** as camadas de dispositivo e cloud.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Qual camada foi adicionada na arquitetura de 5 camadas para dar abstração simplificada dos serviços à aplicação?",
+     "options": [
+      "Percepção",
+      "Middleware",
+      "Rede",
+      "Interface física"
+     ],
+     "answer": 1,
+     "why": "O middleware abstrai a complexidade dos serviços necessários à aplicação."
+    },
+    {
+     "type": "mc",
+     "q": "Por que a arquitetura de 4 camadas foi criada?",
+     "options": [
+      "Para substituir REST",
+      "Para suprir deficiências de segurança da de 3 camadas",
+      "Para eliminar a camada de rede",
+      "Para rodar só na Cloud"
+     ],
+     "answer": 1,
+     "why": "Adiciona autenticação e confirmação de mensagens, embora ainda seja vulnerável a DoS e força bruta."
+    },
+    {
+     "type": "open",
+     "q": "Na visão SOA do slide, qual o papel da Fog e da Cloud?",
+     "answer": "A Fog absorve parte da complexidade dos protocolos (perto dos dispositivos); a Cloud fornece serviços mais complexos às camadas inferiores (armazenamento, análise, gerenciamento). Quanto mais alto o nível, maior a abstração de serviços e a segurança."
+    }
+   ]
+  },
+  {
+   "id": "iot-24",
+   "title": "Inteligência, sensoriamento e Internet estendida",
+   "pages": [
+    131,
+    137
+   ],
+   "explain": "**Inteligência**: todo dado coletado deve ser **processado para agregar valor** (sistema Big Data Analytics). Características dos dados IoT:\n- são **streams** de **dados pequenos** vindos de sensores;\n- **preferencialmente agrupados na Fog**, que faz **filtragens prévias** (remoção de ruído, descarte de dados incompletos);\n- se o dispositivo se conecta **direto à Cloud**, a filtragem é feita antes do processamento Big Data e pode **sofrer atrasos pela latência de rede**;\n- processados normalmente em **tempo real**;\n- resultados normalmente **estatísticos e não determinísticos**.\n\n**Sensoriamento**: coleta de imagens (drones, câmeras), caracteres (temperatura, umidade, distância), binários (luz) e dados interativos (M2M em carros). Mas **não é só coleta**; deve-se considerar:\n- **semântica** da linguagem (JSON, XML);\n- tipo de comunicação e algoritmos;\n- **consumo energético** da coleta;\n- **armazenamento temporário** e **capacidade de processamento local** para filtrar;\n- se há **atuadores** sobre o sensor (lâmpada on/off).\n\n**Internet estendida** (Smart Cities): objetos autônomos com alguma inteligência produzindo informação útil; acesso a eles por **firewalls ou proxy com controle de acesso**; a conexão 'estende' a Internet ao permitir acesso a objetos antes isolados.",
+   "example": "Cidade com 10 mil câmeras e sensores de trânsito:\n- Enviar tudo cru à Cloud gastaria banda e chegaria atrasado. Na **fog de cada região** filtra-se: remove-se ruído, descartam-se leituras incompletas, e sobe só um resumo 'fluxo médio por avenida'.\n- A Cloud faz o Big Data e prevê congestionamento (resultado **estatístico**: 'chance de 80%').\n- Um **semáforo inteligente** (edge/fog) decide em tempo real; um painel acessa os objetos por **proxy com controle de acesso**, nunca expondo o semáforo diretamente.",
+   "trap": "'Sensoriamento = só ler o sensor' é resposta incompleta. E o resultado da análise IoT é frequentemente **estatístico**, não determinístico: não prometa 'previsão exata'.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Qual a vantagem de filtrar ruído e descartar leituras incompletas na fog antes de enviar à Cloud?",
+     "options": [
+      "Aumenta o ruído",
+      "Reduz o volume e a latência, enviando dados mais úteis",
+      "Elimina a necessidade de sensores",
+      "Impede qualquer análise estatística"
+     ],
+     "answer": 1,
+     "why": "Filtrar perto da origem poupa banda e evita atrasos de rede para dados inúteis."
+    },
+    {
+     "type": "mc",
+     "q": "Como objetos de uma cidade inteligente devem ser acessados externamente, segundo o slide?",
+     "options": [
+      "Diretamente pela Internet, sem restrição",
+      "Via firewalls ou proxy com controle de acesso",
+      "Somente por cabo",
+      "Só por Bluetooth"
+     ],
+     "answer": 1,
+     "why": "A Internet estendida permite acesso a objetos antes isolados, mas com firewalls/proxy com controle de acesso."
+    },
+    {
+     "type": "open",
+     "q": "Cita três fatores, além de coletar dados, que o projeto de sensoriamento precisa considerar.",
+     "answer": "Semântica/formato dos dados (JSON, XML), consumo energético da coleta, armazenamento temporário e capacidade de processamento local para filtragem, e existência de atuadores no sensor."
+    }
+   ]
+  },
+  {
+   "id": "iot-25",
+   "title": "Gerenciamento e análise de dados: modelagem e inferência",
+   "pages": [
+    138,
+    149
+   ],
+   "explain": "O objetivo é **extrair conhecimento do mundo físico**: descobrir padrões do passado, **inferir o futuro** e **decidir com base em dados**. O ideal é **pré-processar antes de armazenar**, mas tempo e recursos para tratar dados brutos são limitados frente ao volume.\n\n**Desafios**: múltiplas fontes, fontes **heterogêneas**, necessidade de **padronizar** dados para análise e o fato de o **tempo de armazenamento poder comprometer a inferência**.\n\n**Hierarquia do conhecimento** (pirâmide): **Dados -> Informação -> Contexto -> Situação**. A parte de baixo é **Modelagem** (dados -> informação); a de cima é **Análise e Inferência**.\n\n**Modelagem** (dados brutos não têm organização hierárquica): **Key/Value**, **tags** (XML, JSON), **baseada em objetos** (UML), **baseada em lógica** (regras), **ontologia** (Web Semântica).\n\n**Inferência**: pode precisar de **fusão de dados**. Aprendizagem de máquina: **supervisionada** (precisa treino, às vezes longo; ex.: Deep Learning, RNN, CNN) e **não supervisionada** (cria categorias sem conhecimento prévio; ex.: **K-means**, clusterização); também semissupervisionada e por reforço. Ainda: **regras condicionais** (conhecimento do processo; **árvores de decisão**) e **ontologias**, cujo problema é que **não tratam ambiguidades**.\n\nSlides 145-149 são referências (IoT Open EU, WSO2).",
+   "example": "Fazenda de gado com coleira de GPS e acelerômetro:\n- **Dados**: aceleração 0.2, 0.3, ...\n- **Informação** (modelagem, JSON): `{vaca: 17, atividade: baixa}`.\n- **Contexto**: baixa atividade + temperatura alta + hora do dia.\n- **Situação**: 'vaca 17 provavelmente doente'.\n\nSem rótulos de 'doente/sadio' históricos, usa-se **não supervisionada** (K-means agrupa comportamentos e destaca a vaca que foge do padrão). Com bom histórico rotulado, **supervisionada** (CNN/RNN) pode classificar. Se o veterinário já tem regra ('atividade baixa por 2 dias e febre = alerta'), uma **árvore de decisão/regra** basta e é barata no edge.",
+   "trap": "Supervisionada **precisa de treinamento** (dados rotulados), e pode demorar; não supervisionada **não** precisa de rótulos, só acha padrões. E não confundir **modelagem** (organizar dados em representação) com **inferência** (extrair conhecimento). Cuidado com ontologias: boas para semântica, mas **não tratam ambiguidades**.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Tu tem milhares de leituras de sensores de máquinas, sem nenhum rótulo de falha, e quer descobrir comportamentos incomuns. Qual abordagem do slide?",
+     "options": [
+      "Aprendizagem supervisionada com CNN",
+      "Aprendizagem não supervisionada (K-means/clusterização)",
+      "Apenas ontologia",
+      "Apenas armazenar no key/value"
+     ],
+     "answer": 1,
+     "why": "Sem rótulos, usa-se não supervisionada para achar padrões implícitos. Supervisionada exige dados rotulados e treinamento."
+    },
+    {
+     "type": "mc",
+     "q": "Na pirâmide do conhecimento, qual a ordem correta de baixo para cima?",
+     "options": [
+      "Situação, contexto, informação, dados",
+      "Dados, informação, contexto, situação",
+      "Informação, dados, situação, contexto",
+      "Dados, contexto, informação, situação"
+     ],
+     "answer": 1,
+     "why": "Dados -> Informação (modelagem) -> Contexto -> Situação (análise e inferência)."
+    },
+    {
+     "type": "open",
+     "q": "Por que o ideal de pré-processar antes de armazenar nem sempre é possível em IoT?",
+     "answer": "Porque o volume de dados brutos é grande e o tempo e recursos computacionais para tratá-los são limitados; por isso se filtra o básico perto da origem (fog) e o resto é tratado depois, cuidando para que o tempo de armazenamento não comprometa a inferência."
+    }
+   ]
+  }
+ ],
+ "final": [
+  {
+   "q": "Diferencie Cloud, Fog e Edge Computing. Para um carro autônomo, indique o que processar em cada camada e por quê.",
+   "answer": "Cloud: data centers remotos, muito poder e armazenamento, elasticidade, mas maior latência (WAN). Fog: camada intermediária entre dispositivos e Cloud, nós locais com menor latência, menor consumo de energia e gerência personalizada. Edge: computação no próprio dispositivo (ou colada a ele), sem depender da rede. No carro: frenagem e detecção de obstáculo no edge (milissegundos, funciona sem rede); agregação de dados de trânsito do bairro na fog (visão de vários carros, baixa latência); treino de modelos e análise histórica na Cloud (sem urgência, exige poder)."
+  },
+  {
+   "q": "Quais são os blocos básicos da IoT? Explique pelo menos identificação, sensores/atuadores, comunicação e serviços (os três tipos).",
+   "answer": "Identificação (RFID, NFC, IP): identifica unicamente cada objeto. Sensores/atuadores: sensores coletam dados do contexto, atuadores manipulam o ambiente. Computação: microcontroladores/processadores/FPGAs executam algoritmos locais. Comunicação (WiFi, BLE, 802.15.4, RFID): leva dados à Cloud/servidor e pesa no consumo de energia. Processamento: filtra e remove ruído. Semântica: extrai conhecimento (RDF, OWL, EXI). Serviços: identificação (mapeia entidade física para virtual), agregação de dados (coleta e sumariza) e colaboração/inteligência (decide e reage com base na agregação)."
+  },
+  {
+   "q": "Um sensor de umidade do solo a bateria envia poucos bytes por hora, a 3 km da sede. Escolha a tecnologia de comunicação, a topologia e o protocolo de aplicação, justificando.",
+   "answer": "Comunicação: LoRaWAN (ou Sigfox), pois oferece km de alcance, baixa taxa suficiente e baixo consumo; Wi-Fi gasta muita energia e alcança ~50 m. Topologia: estrela até um gateway LoRa (LoRaWAN é estrela) ou malha se usar ZigBee/BLE com repasse. Aplicação: CoAP (UDP, leve, request/reply, confiabilidade opcional com Con/Ack) ou MQTT se houver vários consumidores via broker; evitar HTTP+XML por overhead. Filtrar/agregar na fog/gateway antes de subir à Cloud."
+  },
+  {
+   "q": "Compare os paradigmas de comunicação many-to-one, one-to-many, a combinação dos dois e any-to-any quanto a direção do canal, confirmação de entrega e custo.",
+   "answer": "Many-to-one: folhas enviam à raiz em árvore; canais unidirecionais, sem confirmação de entrega. One-to-many: difusão da raiz (broadcast/multicast); unidirecional, sem confirmação. One-to-many e many-to-one: coleta e difusão com canais bidirecionais, permitindo confirmação. Any-to-any: P2P entre quaisquer nós, bidirecional com confirmação, mas é o mais complexo e exige mais recursos (tabelas de rota). Escolhe-se conforme a necessidade de confirmação e os recursos do dispositivo."
+  },
+  {
+   "q": "Compare MQTT, CoAP e AMQP. Para cada um, diga o modelo de comunicação, uma vantagem e uma limitação, e um cenário ideal.",
+   "answer": "MQTT: publish/subscribe via broker, M2M; simples, flexível e tolerante a falhas; sofre com latência/jitter, broker limita escalabilidade e não há segurança fim-a-fim com web servers; ideal para sensores publicando em tópicos para vários consumidores (casa inteligente). CoAP: request/reply assíncrono orientado a datagrama (UDP), com mensagens Con/Ack/NAck/Reset; leve para dispositivos restritos, confiabilidade opcional feita na aplicação; ideal para consultar recurso de um sensor a bateria. AMQP: filas num broker com armazenamento temporário, produtor e consumidor desacoplados; ideal quando o consumidor pode ficar offline sem perder eventos (linha de produção)."
+  },
+  {
+   "q": "Descreva as arquiteturas IoT de 3, 4 e 5 camadas e o motivo da evolução entre elas. Qual o papel da Fog e da Cloud na visão SOA?",
+   "answer": "3 camadas: percepção, rede e aplicação; simples e fácil de implementar, mas abstração e conhecimento do ambiente ficam com o programador. 4 camadas: sensing, network, service e interface; criada para suprir a segurança, com autenticação e confirmação de mensagens, mas ainda sujeita a DoS e força bruta. 5 camadas: adiciona middleware, que abstrai serviços, atende a maioria dos requisitos e aumenta a segurança. Na SOA: quanto mais próximo do dispositivo, mais básico; a Fog absorve parte da complexidade de protocolos e a Cloud fornece serviços complexos às camadas inferiores."
+  },
+  {
+   "q": "Por que dispositivos IoT são restritos em energia e como o projeto lida com isso (hardware, comunicação, energy harvesting e software)?",
+   "answer": "Muitos usam baterias não recarregáveis e podem estar inacessíveis, então precisam durar. Hardware: microcontroladores RISC/ARM, memória de baixo consumo (FeRAM), SoCs. Comunicação: rádios de baixa potência e curto alcance (L2N), escolha de tecnologia conforme taxa e alcance (LoRa, BLE, ZigBee), pois a comunicação pesa no consumo. Energy harvesting: converte energia solar, eólica ou cinética e armazena em bateria. Software: planejar atividades dentro do energy budget, reduzindo frequência de envio quando há pouca energia, e processar localmente para enviar menos dados."
+  },
+  {
+   "q": "Descreva o fluxo de dados de uma aplicação IoT de fazenda (sensores até decisão): onde filtrar, onde decidir em tempo real, onde analisar e que técnica de inferência usar.",
+   "answer": "Sensores de solo geram streams de dados pequenos; o dispositivo calcula localmente (edge) médias simples para reduzir envio. Gateway/fog da fazenda agrupa, remove ruído e descarta incompletos, e decide em tempo real ações críticas (ligar irrigação por regra condicional/árvore de decisão). A Cloud recebe resumos, armazena histórico e faz Big Data/ML: não supervisionada (K-means) se não há rótulos para achar anomalias; supervisionada se há histórico rotulado. Dados modelados em JSON/key-value, subindo na pirâmide dados -> informação -> contexto -> situação. Resultados são estatísticos, não determinísticos."
+  }
+ ]
+}

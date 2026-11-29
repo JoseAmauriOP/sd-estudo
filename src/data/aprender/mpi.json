@@ -1,0 +1,364 @@
+{
+ "sections": [
+  {
+   "id": "mpi-01",
+   "title": "O que é o MPI e para que serve",
+   "pages": [
+    1,
+    5
+   ],
+   "explain": "**MPI** (*Message Passing Interface*) é uma **especificação padronizada** de como processos trocam mensagens. Não é uma linguagem: é uma **biblioteca** (para C, Fortran...) que tu chama no teu código.\n\nDe onde veio (slide 4):\n- Surgiu em **1994**, no **MPI Forum**;\n- Foi uma **reação** contra estratégias de troca de mensagens **patenteadas** (cada fabricante tinha a sua, e o código não portava);\n- Teve forte influência de **grades computacionais (grid)**;\n- Objetivo do Fórum: manter **simplicidade, praticabilidade e eficiência**;\n- Interface **padronizada, independente do sistema operacional** e da interface de soquete da linguagem.\n\nO objetivo de usar MPI (slide 5): **paralelizar aplicações por troca de mensagens** para **obter menor tempo de execução**. Os processos não compartilham memória: se um precisa de um dado do outro, ele **manda uma mensagem** com send e o outro **recebe** com receive, ambos via biblioteca MPI.",
+   "example": "Imagina somar 1 milhão de números com 4 processos. Cada um soma 250 mil na **sua** memória. Como ninguém enxerga a memória do outro, os 3 processos mandam a soma parcial para o processo 0 (send), e o 0 recebe (receive) e soma os 4 valores.\n\nSem MPI, cada fabricante de cluster teria a sua função de envio e tu reescreveria o programa para cada máquina. Com o padrão, o **mesmo código** (`MPI_Send`) roda em qualquer sistema que tenha uma implementação MPI.",
+   "trap": "- MPI **não é memória compartilhada**. Aqui os processos têm memórias separadas e a única forma de trocar dados é mandar mensagem. É o oposto do Pthreads da outra aula.\n- MPI é uma **especificação/padrão**, não um programa. Existem várias implementações (o slide só fala do padrão).\n- O padrão é \"independente do SO\": isso foi justamente a motivação contra soluções patenteadas.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Qual foi a motivação histórica para o MPI Forum criar o MPI em 1994?",
+     "options": [
+      "Substituir o protocolo TCP",
+      "Reagir às estratégias de troca de mensagens patenteadas, criando uma interface padrão independente de SO",
+      "Permitir memória compartilhada entre máquinas",
+      "Criar uma linguagem nova para sistemas distribuídos"
+     ],
+     "answer": 1,
+     "why": "O slide diz que foi uma reação contra estratégias patenteadas. MPI é biblioteca/padrão, não linguagem, e é baseado em troca de mensagens, não memória compartilhada."
+    },
+    {
+     "type": "mc",
+     "q": "Dois processos MPI querem usar o mesmo vetor de dados. Como o MPI resolve?",
+     "options": [
+      "Eles acessam o mesmo endereço, pois o MPI compartilha a memória",
+      "Um envia o conteúdo por mensagem (send) e o outro recebe (receive) na sua própria memória",
+      "O SO sincroniza as variáveis globais automaticamente",
+      "Usa-se pthread_create dentro do MPI"
+     ],
+     "answer": 1,
+     "why": "No modelo de troca de mensagens cada processo tem memória própria; o dado só passa de um para o outro se for enviado e recebido."
+    },
+    {
+     "type": "open",
+     "q": "Com tuas palavras: qual o objetivo de paralelizar com MPI e qual a diferença básica para o modelo de memória compartilhada?",
+     "answer": "Objetivo: dividir o trabalho entre processos que se comunicam por mensagens, para reduzir o tempo de execução. Diferença: no MPI cada processo tem memória própria e a comunicação é explícita (send/receive pela biblioteca); em memória compartilhada os fluxos enxergam os mesmos dados."
+    }
+   ]
+  },
+  {
+   "id": "mpi-02",
+   "title": "Metodologia de Foster: 4 estratégias",
+   "pages": [
+    6,
+    7
+   ],
+   "explain": "Antes de escrever código MPI, Ian Foster diz que tu deve pensar em **4 coisas**, nesta ordem lógica (slides 6 e 7, que repetem o mesmo texto):\n\n1. **Particionamento**: decompor o problema em **pequenas tarefas**. Aqui tu pensa só em \"o que pode ser feito em separado\".\n2. **Comunicação**: definir **estruturas e algoritmos** necessários para as tarefas trocarem dados (quem manda o quê para quem).\n3. **Clustering** (aglomeração): **combinar tarefas pequenas em tarefas maiores** para **aumentar o desempenho e diminuir o custo de comunicação**. Muitas tarefinhas conversando muito saem caro; juntar as que conversam bastante reduz mensagens.\n4. **Mapeamento**: **distribuir as tarefas aos processadores**.\n\nO porquê da ordem: primeiro tu abstrai o máximo possível (muito paralelismo em potencial), depois adapta à máquina real (poucos processadores, comunicação cara).",
+   "example": "Problema: calcular a média de 1000 notas.\n\n- **Particionamento**: cada nota é uma tarefa (1000 tarefas).\n- **Comunicação**: toda nota precisa ser somada; cada tarefa manda seu valor para quem soma.\n- **Clustering**: 1000 mensagens seriam um desperdício. Agrupa em 4 blocos de 250 notas; cada bloco soma localmente e só 4 valores precisam ser comunicados.\n- **Mapeamento**: bloco 1 no processador 0, bloco 2 no 1, e assim por diante (4 processos).\n\nRepara que o clustering trocou 1000 mensagens por 4: é exatamente \"diminuir o custo de comunicação\".",
+   "trap": "- **Clustering não é particionar de novo**: é o contrário, é **juntar** tarefas. Particionar quebra, clustering agrupa.\n- **Mapeamento** é sobre **processadores** (onde cada tarefa roda); **comunicação** é sobre **como as tarefas trocam dados**. Prova costuma trocar essas definições.\n- Os slides 6 e 7 são idênticos, não procures uma 5ª estratégia: são exatamente 4.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Um programa tem 10.000 tarefas minúsculas que trocam muitas mensagens entre si, e a execução está lenta. Qual estratégia de Foster ataca isso diretamente?",
+     "options": [
+      "Particionamento, para quebrar ainda mais",
+      "Clustering, para combinar tarefas e reduzir comunicação",
+      "Mapeamento, para trocar o SO",
+      "Comunicação, para usar MPI_Finalize"
+     ],
+     "answer": 1,
+     "why": "Clustering combina tarefas em maiores para ganhar desempenho e cortar custo de comunicação. Quebrar mais (particionamento) pioraria."
+    },
+    {
+     "type": "mc",
+     "q": "Qual associação estratégia → definição está CORRETA?",
+     "options": [
+      "Mapeamento: decompor o problema em tarefas",
+      "Particionamento: distribuir tarefas aos processadores",
+      "Comunicação: determinar estruturas e algoritmos de troca de dados",
+      "Clustering: dividir uma tarefa em subtarefas"
+     ],
+     "answer": 2,
+     "why": "Particionamento decompõe; mapeamento distribui aos processadores; clustering combina tarefas."
+    },
+    {
+     "type": "open",
+     "q": "Aplica as 4 estratégias de Foster a um problema simples à tua escolha (ex.: somar um vetor grande).",
+     "answer": "Somar vetor de N elementos. Particionamento: cada elemento vira uma tarefa. Comunicação: as somas parciais devem chegar a um processo que soma tudo. Clustering: agrupar os elementos em P blocos, cada um somado localmente, para trocar só P valores. Mapeamento: cada bloco vai para um dos P processadores."
+    }
+   ]
+  },
+  {
+   "id": "mpi-03",
+   "title": "Operações de envio: bloqueantes × não bloqueantes",
+   "pages": [
+    8,
+    8
+   ],
+   "explain": "O slide 8 é uma tabela 4 × 2. Entenda os **dois eixos**:\n\n**Eixo \"bloqueio\"**:\n- **Com bloqueio**: a chamada só retorna quando uma certa condição é atendida; tu fica parado ali.\n- **Sem bloqueio** (prefixo **I** de *immediate*): a chamada **retorna imediatamente** e devolve um **identificador** (request). Depois tu verifica com `MPI_Wait` (espera terminar) ou `MPI_Test` (só pergunta se já terminou).\n\n**Eixo \"modo\"** (a **condição** de retorno):\n- **Genérica** (`MPI_Send`): retorna quando a mensagem está **em trânsito ou foi entregue** e o **buffer do remetente está livre** para reuso.\n- **Síncrona** (`MPI_Ssend`): remetente e destinatário se **sincronizam**; só retorna quando a mensagem foi **entregue no destinatário** (o receive foi iniciado).\n- **Com buffer** (`MPI_Bsend`): tu **aloca explicitamente um buffer** da biblioteca; retorna quando os dados foram **copiados** para esse buffer.\n- **Pronta** (`MPI_Rsend`): tu **promete** que o destinatário **já está pronto** para receber; retorna quando o buffer de aplicação pode ser reutilizado.\n\nAs versões não bloqueantes (`Isend, Issend, Ibsend, Irsend`) têm o mesmo significado, mas retornam na hora; a mesma condição só é conferida depois via `Wait/Test`. Ex.: no `Issend`, `Wait`/`Test` indicam se a mensagem foi **entregue**; no `Ibsend`, se foi **copiada no buffer MPI**.",
+   "example": "Dois processos, o 0 manda 1 inteiro ao 1, e o 1 **demora** a chamar o receive (faz uma conta longa antes).\n\n```\n// processo 0\nMPI_Ssend(&x, 1, MPI_INT, 1, 0, MPI_COMM_WORLD);\nprintf(\"ssend terminou\\n\");\n```\n\n- Com **Ssend**: o `printf` só sai **depois** de o processo 1 chamar o Recv, porque Ssend espera a entrega. O 0 fica parado.\n- Com **Send** (mensagem pequena): costuma retornar logo, pois a biblioteca copia a mensagem para um buffer interno; o `printf` sai antes de o 1 receber.\n- Com **Isend**: retorna **na hora**; o 0 pode continuar calculando e depois chama `MPI_Wait` no request antes de **reutilizar** o `x`.\n\nRegra de ouro do não bloqueante: **não mexa no buffer antes do Wait/Test confirmar**.",
+   "trap": "- **\"Com bloqueio\" não quer dizer \"espera o destinatário receber\"**. Isso é só o **Ssend**. O `MPI_Send` genérico retorna quando o buffer está livre, e isso **pode** acontecer antes do receive (a biblioteca copia para buffer interno). Se a mensagem é grande, o `Send` pode acabar esperando o receive: por isso **não se deve depender** do buffer do Send.\n- **Bsend**: tu é quem **aloca** o buffer (o slide diz \"explicitamente\"); retornar não significa que o destinatário recebeu, só que os dados foram **copiados**.\n- **Rsend**: se o receive **não** estiver pronto quando tu chama, o comportamento é **erro** (a promessa foi quebrada). Isso vem do padrão MPI, o slide só diz que \"o programador indica que o destinatário está pronto\".\n- Não bloqueante **não** é \"mais rápido sempre\": é para **sobrepor** comunicação e computação, e exige Wait/Test.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Qual operação só retorna depois que a mensagem foi ENTREGUE ao destinatário (receive correspondente iniciado)?",
+     "options": [
+      "MPI_Send",
+      "MPI_Bsend",
+      "MPI_Ssend",
+      "MPI_Isend"
+     ],
+     "answer": 2,
+     "why": "Ssend é a síncrona: sincroniza remetente e destinatário. Bsend retorna após cópia ao buffer; Send após buffer livre; Isend retorna imediatamente."
+    },
+    {
+     "type": "mc",
+     "q": "Depois de MPI_Isend(&x, ...), o programa faz x = x + 1 antes de qualquer MPI_Wait. Qual o problema?",
+     "options": [
+      "Nenhum, Isend já copiou x",
+      "Pode alterar o buffer enquanto a comunicação ainda o usa, corrompendo a mensagem",
+      "O programa trava sempre",
+      "MPI_Isend exige que x seja constante"
+     ],
+     "answer": 1,
+     "why": "Isend retorna na hora, mas o buffer ainda pode estar sendo lido pela biblioteca. Só depois de Wait/Test confirmar é seguro reutilizar."
+    },
+    {
+     "type": "mc",
+     "q": "Qual a diferença entre MPI_Wait e MPI_Test?",
+     "options": [
+      "Wait pergunta sem esperar e Test bloqueia",
+      "Wait bloqueia até a operação concluir; Test só verifica se já concluiu e retorna",
+      "Os dois são idênticos",
+      "Wait serve só para Send e Test só para Recv"
+     ],
+     "answer": 1,
+     "why": "Wait espera a conclusão do request; Test consulta o estado e devolve imediatamente."
+    },
+    {
+     "type": "open",
+     "q": "Explica a diferença entre MPI_Send e MPI_Bsend quanto a quem cuida do buffer e a quando a chamada retorna.",
+     "answer": "No Send genérico, a biblioteca decide: retorna quando a mensagem está em trânsito/entregue e o buffer do remetente está livre. No Bsend, o programador aloca explicitamente um buffer da biblioteca MPI e a chamada retorna quando os dados foram copiados com sucesso para ele, sem depender do receive."
+    }
+   ]
+  },
+  {
+   "id": "mpi-04",
+   "title": "Lendo o código exemplo (Ola Mundo)",
+   "pages": [
+    9,
+    10
+   ],
+   "explain": "O código dos slides 9 e 10 é um \"Ola Mundo\" distribuído. Lendo na ordem:\n\n```\nMPI_Init(&argc,&argv);                  // liga o MPI\nMPI_Comm_rank(MPI_COMM_WORLD,&id);      // \"quem sou eu?\"\nMPI_Comm_size(MPI_COMM_WORLD,&tam);     // \"quantos somos?\"\n\nif (id==0) {                            // o mestre\n    strcpy(mensagem,\"Ola Mundo\");\n    for (i=1;i<tam;i++)\n        MPI_Send(&mensagem,12,MPI_CHAR,i,100,MPI_COMM_WORLD);\n} else {                                // todos os outros\n    MPI_Recv(&mensagem,12,MPI_CHAR,0,100,MPI_COMM_WORLD,&status);\n}\nprintf(\"Sou o processo %i: %s\\n\",id,mensagem);\nMPI_Finalize();\n```\n\n**Todos os processos executam o mesmo programa**; o `if (id==0)` é que faz cada um tomar um caminho. O processo 0 manda a mesma mensagem (12 caracteres, tipo `MPI_CHAR`, **tag 100**) para cada processo 1, 2, ..., tam-1. Cada um dos outros executa um Recv esperando uma mensagem **do processo 0** com **tag 100**. Depois todos (inclusive o 0) fazem o `printf`.\n\nO `MPI_Recv` **bloqueia** até a mensagem chegar. Por isso o programa é correto: cada Send do 0 casa com um Recv.",
+   "example": "Rodando com 4 processos (ex.: `mpirun -np 4 ./a.out`):\n\n- Processo 0 faz 3 Sends (para 1, 2 e 3).\n- Processos 1, 2, 3 fazem 1 Recv cada.\n- Saída (4 linhas):\n\n```\nSou o processo 0: Ola Mundo\nSou o processo 2: Ola Mundo\nSou o processo 1: Ola Mundo\nSou o processo 3: Ola Mundo\n```\n\n**A ordem das linhas não é garantida**: são 4 processos independentes escrevendo na saída; o 0 não espera ninguém para imprimir (ele só enviou), e cada um dos outros imprime quando seu Recv terminar. O conjunto de linhas é sempre o mesmo, a ordem varia.\n\nCom **1 processo** (`-np 1`): o laço `for (i=1; i<1; ...)` não executa nenhum Send, e sai só \"Sou o processo 0: Ola Mundo\". Sem deadlock.\n\n\"Ola Mundo\" tem 9 letras + o `'\\0'` = 10 bytes, cabendo no vetor `mensagem[12]`.",
+   "trap": "**Pegadinha 1 (do slide):** na declaração (slide 9) aparece `int rank,size,i;`, mas o código usa `id` e `tam` (`MPI_Comm_rank(..., &id)`, `MPI_Comm_size(..., &tam)`). Como está, **não compila**: `id` e `tam` não foram declarados. Para o exemplo funcionar, ou declara `int id,tam,i;` ou troca para `rank`/`size`. Na prova, trate `id` = `rank` e `tam` = `size`.\n\n**Pegadinha 2:** a linha `% envia para todos os outros` é resto de LaTeX; em C, `%` **não é comentário** (deveria ser `//` ou `/* */`). E o `for` **sem chaves** só repete o comando seguinte, o `MPI_Send`: é isso que o professor quis.\n\n**Pegadinha 3 (deadlock):** se mudar o programa para o processo 0 ficar bloqueado esperando um Recv de alguém que também só espera Recv, **trava para sempre**. Já o caso de dois processos fazerem **Send um para o outro antes do Recv**:\n- com Send e mensagem **pequena** costuma funcionar (buffer interno), mas **não é garantido**;\n- com **Ssend** **trava sempre** (cada um espera o outro chamar o Recv que nunca chega);\n- Conserto: um faz Send→Recv e o outro Recv→Send (alterna pela paridade do rank), ou usa Isend.\n(Isto é conhecimento padrão de MPI; o slide só mostra o caso mestre → outros.)\n\n**Pegadinha 4:** os `printf` de processos diferentes **não saem em ordem** garantida.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "O programa do slide roda com 5 processos. Quantas chamadas MPI_Send e quantas MPI_Recv são executadas no total?",
+     "options": [
+      "5 Sends e 5 Recvs",
+      "4 Sends e 4 Recvs",
+      "4 Sends e 5 Recvs",
+      "1 Send e 4 Recvs"
+     ],
+     "answer": 1,
+     "why": "O processo 0 envia para i = 1..4, ou seja 4 Sends. Os processos 1..4 fazem 1 Recv cada: 4 Recvs. O processo 0 não recebe."
+    },
+    {
+     "type": "mc",
+     "q": "Com 3 processos, qual afirmação sobre a saída é correta?",
+     "options": [
+      "Sempre sai 0, 1, 2 nessa ordem",
+      "Saem 3 linhas, uma por processo, em ordem não determinística",
+      "Só o processo 0 imprime",
+      "Saem 2 linhas, pois o 0 só envia"
+     ],
+     "answer": 1,
+     "why": "Todos executam o printf após o if/else (inclusive o 0). Como são processos independentes, a ordem de saída não é garantida."
+    },
+    {
+     "type": "mc",
+     "q": "Dois processos (0 e 1) executam: MPI_Ssend para o outro e só depois MPI_Recv do outro. O que acontece?",
+     "options": [
+      "Funciona sempre",
+      "Deadlock: cada Ssend espera o Recv do outro, que nunca é chamado",
+      "Funciona só se a mensagem for pequena",
+      "Erro de compilação"
+     ],
+     "answer": 1,
+     "why": "Ssend só retorna após o receive correspondente começar. Ambos ficam presos no Ssend e nenhum chega ao Recv. Com MPI_Send e mensagem pequena poderia passar, por causa do buffer interno, mas isso não é garantido."
+    },
+    {
+     "type": "open",
+     "q": "O código do slide declara rank,size mas usa id,tam. O que isso causa e como corrigir?",
+     "answer": "Id e tam não foram declarados, então o código não compila. Correção: declarar int id,tam,i; ou usar rank e size nas chamadas MPI_Comm_rank/MPI_Comm_size, no if e no for."
+    }
+   ]
+  },
+  {
+   "id": "mpi-05",
+   "title": "Filosofia do MPI: SPMD e rank",
+   "pages": [
+    11,
+    12
+   ],
+   "explain": "Slide 11, a filosofia em três pontos:\n\n1. **SPMD (Single Program, Multiple Data)**: tu escreve **um programa só**; todos os processos executam **o mesmo fluxo de instruções**, cada um sobre dados diferentes. O que diferencia cada processo é o **rank**, seu número de identificação. O programa usa o rank num `if` para cada processo fazer um papel (como no \"sou o zero?\" do exemplo).\n2. **Troca de mensagens**: há primitivas especiais para comunicação \"via rede\", em **oposição a memória compartilhada**.\n3. **Acrescentar linguagens sequenciais via biblioteca**: não há linguagem nova; C/Fortran ganham **novos tipos de dados** (`MPI_Status`, `MPI_Comm`...) e funções.\n\nSlide 12, as 6 instruções básicas: `MPI_Init` (inicializa), `MPI_Finalize` (finaliza), `MPI_Comm_size` (número de processos), `MPI_Comm_rank` (rank do processo), `MPI_Send` e `MPI_Recv`. Com só essas 6 já dá para escrever programas completos como o exemplo.",
+   "example": "Imagina o programa abaixo rodando com 3 processos:\n\n```\nif (rank == 0) printf(\"Sou o coordenador\\n\");\nelse           printf(\"Sou trabalhador %d\\n\", rank);\n```\n\nExiste **um único arquivo** compilado, mas 3 processos o executam:\n- rank 0 → \"Sou o coordenador\";\n- rank 1 → \"Sou trabalhador 1\";\n- rank 2 → \"Sou trabalhador 2\".\n\nEsse \"mesmo código, comportamento diferente por rank\" é a essência do **SPMD**. Se tu não usasse o rank, os 3 processos fariam exatamente a mesma coisa.",
+   "trap": "- SPMD **não** significa \"todos fazem exatamente a mesma coisa\": é o **mesmo programa**, mas o rank leva a caminhos diferentes.\n- Não confundas com a ideia de \"cada processo ter um código diferente\": o executável é um só.\n- A memória **não** é compartilhada: a variável `mensagem` do processo 0 e a do processo 1 são **cópias independentes** que só ficam iguais depois de Send/Recv.\n- Questão clássica: \"qual a vantagem de SPMD?\" → um único código para manter, escala para qualquer número de processos.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "No modelo SPMD do MPI, o que diferencia o comportamento de cada processo?",
+     "options": [
+      "Cada processo roda um executável diferente",
+      "O rank de cada um, usado nas condições do programa",
+      "O tipo de MPI_Send usado",
+      "O número de threads"
+     ],
+     "answer": 1,
+     "why": "O programa é único; o rank é consultado (MPI_Comm_rank) e usado em ifs para dividir papéis."
+    },
+    {
+     "type": "mc",
+     "q": "Dois processos têm uma variável 'int x' com o mesmo nome. Processo 0 faz x = 5 e nada mais. Qual o valor de x no processo 1?",
+     "options": [
+      "5, porque é a mesma variável",
+      "Indefinido/o que o próprio processo 1 atribuiu: a memória não é compartilhada",
+      "5, mas só depois do MPI_Finalize",
+      "Sempre 0"
+     ],
+     "answer": 1,
+     "why": "Cada processo MPI tem seu espaço de memória; x do processo 1 só muda se o 0 enviar o valor por mensagem e o 1 receber."
+    },
+    {
+     "type": "open",
+     "q": "Resume em poucas linhas a filosofia do MPI (SPMD, troca de mensagens, biblioteca).",
+     "answer": "Um mesmo programa é executado por vários processos (SPMD), cada um identificado por seu rank, trabalhando sobre dados diferentes. A comunicação é por troca de mensagens com primitivas específicas, e não por memória compartilhada. O MPI é uma biblioteca adicionada a linguagens sequenciais, com novos tipos de dados e funções."
+    }
+   ]
+  },
+  {
+   "id": "mpi-06",
+   "title": "Init, Finalize, Comm_size e Comm_rank",
+   "pages": [
+    13,
+    16
+   ],
+   "explain": "Quatro funções que quase todo programa MPI tem (slides 13 a 16):\n\n- **`int MPI_Init(int*, char***);`** : inicializa os processos participantes, as estruturas de dados e **repassa os argumentos do `main` a todos os processos**. Exemplo: `MPI_Init(&argc, &argv);`. Vai **no início** do programa.\n- **`int MPI_Finalize();`** : **libera os recursos** e termina o programa concorrente. Vai **no fim**.\n- **`int MPI_Comm_size(MPI_Communicator, int*);`** : devolve o **número de processos** em execução dentro do *communicator*. Exemplo: `MPI_Comm_size(MPI_COMM_WORLD, &p)`.\n- **`int MPI_Comm_rank(MPI_Communicator, int*);`** : devolve o **rank** do processo dentro do communicator. O rank varia de **0 a p − 1**. Exemplo: `MPI_Comm_rank(MPI_COMM_WORLD, &r)`.\n\nOs dois últimos podem ser chamados em qualquer lugar, mas em geral no começo; o rank serve para **personalizar o comportamento** do programa.\n\n**Communicator**: grupo de processos que podem se comunicar. `MPI_COMM_WORLD` é o communicator padrão, contendo **todos** os processos lançados.",
+   "example": "Lançando `mpirun -np 4 ./prog` (p = 4):\n\n```\nint r, p;\nMPI_Init(&argc,&argv);\nMPI_Comm_rank(MPI_COMM_WORLD,&r);\nMPI_Comm_size(MPI_COMM_WORLD,&p);\nprintf(\"rank %d de %d\\n\", r, p);\nMPI_Finalize();\n```\n\nCada um dos 4 processos imprime uma linha, em ordem qualquer, por exemplo:\n\n```\nrank 2 de 4\nrank 0 de 4\nrank 3 de 4\nrank 1 de 4\n```\n\nO **p é igual para todos (4)**, mas o **r é diferente em cada um** (0, 1, 2, 3; nunca 4). Se faltasse o `MPI_Init`, as chamadas seguintes falhariam.",
+   "trap": "- O rank começa em **0** e vai até **p − 1**, nunca até p. Uma prova pode perguntar \"qual o maior rank com 8 processos?\" → 7.\n- `Comm_size` devolve o **total**; `Comm_rank` devolve **quem eu sou**. É comum trocar os dois.\n- As funções devolvem o valor **por ponteiro** (`&p`, `&r`), o retorno de fato é um código de erro (int).\n- `MPI_Init` deve ser a primeira chamada MPI e `MPI_Finalize` a última; nada de MPI depois do Finalize.\n- Detalhe da notação do slide: o tipo do communicator aparece como `MPI_Communicator`, mas no slide de Send/Recv e na API real o tipo é `MPI_Comm`.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Um programa roda com 6 processos. Quais valores de rank existem?",
+     "options": [
+      "1 a 6",
+      "0 a 6",
+      "0 a 5",
+      "0 a 4"
+     ],
+     "answer": 2,
+     "why": "O rank vai de 0 a p − 1, então 0 a 5."
+    },
+    {
+     "type": "mc",
+     "q": "O que acontece se um processo chamar MPI_Comm_size ANTES de MPI_Init?",
+     "options": [
+      "Retorna 1 normalmente",
+      "É um erro de uso: MPI_Init deve vir antes das demais chamadas MPI",
+      "Retorna 0",
+      "O MPI chama o Init sozinho"
+     ],
+     "answer": 1,
+     "why": "O Init prepara o ambiente; chamadas MPI antes dele (exceto poucas) são inválidas. O slide diz: Init no início do programa."
+    },
+    {
+     "type": "open",
+     "q": "Para que servem MPI_Comm_rank e MPI_Comm_size e por que quase todo programa MPI começa chamando os dois?",
+     "answer": "Comm_size dá o total de processos e Comm_rank dá a identificação (0 a p-1) do processo no communicator. Como o programa é o mesmo para todos (SPMD), o rank é usado para cada processo escolher seu papel e dividir o trabalho, e o size para saber quantos participam."
+    }
+   ]
+  },
+  {
+   "id": "mpi-07",
+   "title": "MPI_Send e MPI_Recv em detalhe",
+   "pages": [
+    17,
+    21
+   ],
+   "explain": "**`MPI_Send`** (slide 17): manda o conteúdo de um buffer do processo atual para um processo destino.\n\n```\nMPI_Send(void* buf, int count, MPI_Datatype tipo, int dest, int tag, MPI_Comm comm);\n```\n\n- **buf, count, tipo**: o buffer é determinado pelo **tipo de dados** e pelo **número de itens**;\n- **dest**: o rank do destino;\n- **tag**: número que **identifica a mensagem**;\n- **comm**: o communicator.\nExemplo: `MPI_Send(&work, 1, MPI_INT, rank_dest, WORKTAG, MPI_COMM_WORLD);`\n\n**`MPI_Recv`** (slide 18): recebe uma mensagem num buffer, vinda de um processo **fonte**.\n\n```\nMPI_Recv(void* buf, int count, MPI_Datatype tipo, int source, int tag, MPI_Comm comm, MPI_Status* status);\n```\n\nÉ igual ao Send, mas com **source** (de quem) no lugar de dest, e um argumento **extra, o status**, que permite recuperar informações sobre a mensagem depois de recebida. Exemplo: `MPI_Recv(&result, 1, MPI_DOUBLE, 1, tag, MPI_COMM_WORLD, &status);`\n\nPara um Send e um Recv **casarem**, precisam concordar em **comunicador, tag, e rank origem/destino** (e o tipo/tamanho devem ser compatíveis). O Recv é **bloqueante**: só retorna quando a mensagem chegou.\n\n(Slides 19 a 21: revisão, bibliografia [Coulouris, Dollimore e Kindberg 2015] e capa final, sem conteúdo novo.)",
+   "example": "Processo 0 manda um inteiro para o 1, que responde com o dobro:\n\n```\nint v;\nif (rank == 0) {\n    v = 21;\n    MPI_Send(&v, 1, MPI_INT, 1, 7, MPI_COMM_WORLD);\n    MPI_Recv(&v, 1, MPI_INT, 1, 8, MPI_COMM_WORLD, &status);\n    printf(\"0 recebeu %d\\n\", v);\n} else if (rank == 1) {\n    MPI_Recv(&v, 1, MPI_INT, 0, 7, MPI_COMM_WORLD, &status);\n    v = v * 2;\n    MPI_Send(&v, 1, MPI_INT, 0, 8, MPI_COMM_WORLD);\n}\n```\n\nPasso a passo (2 processos): 0 envia 21 (tag 7) → 1 recebe, calcula 42 e envia (tag 8) → 0 recebe e imprime **\"0 recebeu 42\"**. Esse programa **não trava**: o 0 faz Send→Recv e o 1 faz Recv→Send (ordem complementar).\n\nVariação perigosa: se **os dois** fizessem Send primeiro e Recv depois:\n- com `MPI_Send` e mensagem de 1 int: provavelmente passa (buffer interno), mas **não é garantido**;\n- com `MPI_Ssend`: **deadlock**, cada um espera o outro receber.\n\nE se o 1 esperasse a tag 9 em vez de 7? O Recv **nunca casa** com a mensagem e fica **bloqueado para sempre**.",
+   "trap": "- **count** é **número de itens** (não bytes): `MPI_Send(&msg, 12, MPI_CHAR, ...)` são 12 caracteres.\n- **Tag diferente = mensagem diferente**: tag errada no Recv deixa o programa pendurado. No exemplo do \"Ola Mundo\" Send e Recv usam 100 dos dois lados.\n- No Send, o inteiro após o tipo é o **destino**; no Recv, é a **fonte**. Cuidado para não inverter.\n- Só o **Recv** tem o argumento `status` (a assinatura do Send tem 6 argumentos; a do Recv tem 7).\n- Dois Sends mútuos antes dos Recvs: **depende do buffer**; com Ssend sempre trava. Não escreva um programa que dependa de \"dar certo por causa do buffer\".",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Quais dos argumentos abaixo existem em MPI_Recv mas NÃO em MPI_Send?",
+     "options": [
+      "O tag",
+      "O status",
+      "O tipo de dados",
+      "O communicator"
+     ],
+     "answer": 1,
+     "why": "O Recv tem o argumento extra MPI_Status*, usado para obter informações da mensagem depois de recebida. Tag, tipo e communicator aparecem nos dois."
+    },
+    {
+     "type": "mc",
+     "q": "Processo 0 faz MPI_Send(..., 1, 5, ...) (destino 1, tag 5). O processo 1 faz MPI_Recv(..., 0, 6, ...). O que acontece?",
+     "options": [
+      "Recebe normalmente",
+      "O Recv não casa com a mensagem (tag diferente) e fica bloqueado",
+      "O MPI converte a tag automaticamente",
+      "Erro de compilação"
+     ],
+     "answer": 1,
+     "why": "Recv e Send só casam se concordarem em origem/destino, tag e communicator. Tag 6 ≠ 5, então o Recv espera para sempre (a menos que outra mensagem com tag 6 chegue)."
+    },
+    {
+     "type": "mc",
+     "q": "Dois processos executam, cada um: MPI_Send para o outro e depois MPI_Recv do outro. Qual a afirmação mais correta?",
+     "options": [
+      "Sempre dá deadlock",
+      "Nunca dá deadlock",
+      "Pode funcionar se o Send for copiado para um buffer interno, mas é inseguro; com MPI_Ssend trava sempre",
+      "Só trava com MPI_Isend"
+     ],
+     "answer": 2,
+     "why": "O MPI_Send genérico pode retornar após copiar a mensagem (buffer), então talvez funcione, mas não é garantido (mensagens grandes podem bloquear). Com Ssend, cada um espera o receive do outro: deadlock. Isend não bloqueia e evita o problema."
+    },
+    {
+     "type": "open",
+     "q": "Escreve um trecho em que o processo 1 envia um double ao processo 0 usando MPI_Send/MPI_Recv, e explica o que precisa 'casar'.",
+     "answer": "Processo 1: MPI_Send(&x, 1, MPI_DOUBLE, 0, tag, MPI_COMM_WORLD). Processo 0: MPI_Recv(&y, 1, MPI_DOUBLE, 1, tag, MPI_COMM_WORLD, &status). Precisam casar: communicator, tag, destino/origem (o 0 espera do 1, o 1 envia ao 0) e tipo/quantidade compatíveis."
+    }
+   ]
+  }
+ ],
+ "final": [
+  {
+   "q": "Descreva a origem do MPI e o seu objetivo. Por que um padrão independente de SO e de soquetes foi importante?",
+   "answer": "O MPI surgiu em 1994 no MPI Forum, como reação a estratégias de troca de mensagens patenteadas, com influência de grades computacionais. Objetivo do Fórum: simplicidade, praticabilidade e eficiência. Objetivo do MPI: paralelizar aplicações por troca de mensagens (send/receive via biblioteca) para reduzir o tempo de execução. Uma interface padronizada, independente de SO ou de soquete específico, permite que o mesmo programa seja portado entre sistemas sem reescrever a comunicação."
+  },
+  {
+   "q": "Explique as 4 estratégias da metodologia de Foster e dê um exemplo de aplicação em um problema concreto.",
+   "answer": "Particionamento: decompor o problema em pequenas tarefas. Comunicação: determinar estruturas e algoritmos para a troca de dados entre tarefas. Clustering: combinar tarefas em maiores para melhorar o desempenho e reduzir o custo de comunicação. Mapeamento: distribuir as tarefas aos processadores. Exemplo: somar um vetor de 1 milhão de elementos: cada elemento é uma tarefa; as somas parciais precisam chegar a um processo; agrupa-se em P blocos somados localmente (clustering) e cada bloco é mapeado a um processo."
+  },
+  {
+   "q": "Monte a tabela das operações de envio do MPI (genéricas, síncronas, com buffer, prontas, nas versões com e sem bloqueio) e explique quando cada uma retorna.",
+   "answer": "Genérica: MPI_Send (retorna quando a mensagem está em trânsito/entregue e o buffer está livre) / MPI_Isend (retorna na hora; status por MPI_Wait ou MPI_Test). Síncrona: MPI_Ssend (só retorna quando entregue ao destinatário) / MPI_Issend (Wait/Test indicam se foi entregue). Com buffer: MPI_Bsend (o programador aloca um buffer MPI; retorna quando os dados foram copiados nele) / MPI_Ibsend (Wait/Test indicam cópia no buffer). Pronta: MPI_Rsend (retorna quando o buffer de aplicação pode ser reutilizado; o programador garante que o destinatário já está pronto) / MPI_Irsend (mesmo efeito do Isend, indicando que o destinatário está pronto)."
+  },
+  {
+   "q": "Considere o programa 'Ola Mundo' dos slides executado com 4 processos. Explique o que cada processo faz e qual é a saída. Aponte uma inconsistência no código do slide.",
+   "answer": "Todos executam o mesmo código (SPMD). O processo 0 copia 'Ola Mundo' para a mensagem e faz 3 MPI_Send (para 1, 2 e 3, com tag 100, 12 MPI_CHAR). Os processos 1, 2 e 3 fazem MPI_Recv da fonte 0 com tag 100. Depois todos imprimem 'Sou o processo X: Ola Mundo', em 4 linhas, em ordem não determinística. Inconsistência: o slide declara rank,size mas usa id,tam (não compilaria sem declarar id e tam); também o '%' usado como comentário não é válido em C."
+  },
+  {
+   "q": "O que é SPMD? Como o rank e o MPI_Comm_size permitem que um único programa tenha comportamentos diferentes em cada processo?",
+   "answer": "SPMD (Single Program, Multiple Data): todos os processos executam o mesmo programa, cada um sobre dados diferentes. Cada processo obtém seu rank (0 a p-1) com MPI_Comm_rank e o total de processos com MPI_Comm_size. O programa usa o rank em condições (ex.: if (rank==0) sou o mestre, senão sou trabalhador) e usa size para dividir o trabalho ou iterar sobre os outros processos."
+  },
+  {
+   "q": "Descreva os parâmetros de MPI_Send e MPI_Recv, o que é necessário para que os dois casem e o que acontece se dois processos fizerem Send um para o outro antes de Recv.",
+   "answer": "Send: buffer, número de itens, MPI_Datatype, rank destino, tag, communicator. Recv: buffer, número de itens, tipo, rank fonte, tag, communicator e MPI_Status*. Casam quando concordam em communicator, tag, origem/destino e tipo compatível. Com dois Sends antes dos Recvs: com MPI_Send e mensagem pequena pode funcionar (copiado para buffer interno), mas depende do buffer e não é garantido; com MPI_Ssend (ou mensagem grande) ocorre deadlock, pois cada um espera o outro receber. Soluções: ordens complementares (um Send→Recv, o outro Recv→Send), ou Isend com Wait."
+  },
+  {
+   "q": "Para que servem MPI_Init e MPI_Finalize e o que diferencia uma operação bloqueante de uma não bloqueante (ex.: Send × Isend)? Quando é seguro reutilizar o buffer no Isend?",
+   "answer": "MPI_Init inicializa os processos e estruturas e repassa argc/argv; vai no início. MPI_Finalize libera os recursos e termina o programa concorrente; vai no fim. Send (bloqueante) só retorna quando o buffer está livre; Isend retorna imediatamente com um identificador da comunicação, permitindo sobrepor cálculo e comunicação. O buffer só pode ser reutilizado depois que MPI_Wait (espera) ou MPI_Test (consulta) confirmar a conclusão."
+  }
+ ]
+}

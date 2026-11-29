@@ -1,0 +1,194 @@
+{
+ "sections": [
+  {
+   "id": "pthreads-01",
+   "title": "Processo × thread",
+   "pages": [
+    1,
+    5
+   ],
+   "explain": "Um **processo** é um programa em execução com seus próprios recursos: espaço de endereçamento (memória), arquivos abertos etc. Uma **thread** é um *fluxo de execução* dentro de um processo. Um processo tem uma ou mais threads, e todas elas **compartilham** os recursos dele.\n\nCom `fork()` tu cria uma **cópia** do processo: o filho nasce com os mesmos dados, mas daí em diante cada um tem a sua memória. Compartilhar coisas entre processos é, como o slide diz, \"complicado e dispendioso\" (exige pipes, memória compartilhada etc.).\n\nThreads resolvem isso, e por isso são mais baratas:\n- **criar** uma thread custa menos que criar um processo;\n- **trocar** entre threads do mesmo processo custa menos que trocar entre processos;\n- threads **compartilham dados** naturalmente, porque é a mesma memória.\n\nO preço: como tudo é compartilhado, uma thread pode atrapalhar a outra (ex.: fechar um arquivo que a outra está usando) e **todo acesso a dado global precisa ser sincronizado**. Além disso, se o processo morre, todas as threads dele morrem junto.",
+   "example": "Pensa num navegador:\n- Cada **aba** costuma ser um **processo** separado: se uma aba trava, as outras continuam (isolamento).\n- Dentro de uma aba, há várias **threads**: uma desenha a página, outra baixa imagens, outra roda JavaScript. Elas precisam ver a mesma página (memória compartilhada), então threads fazem sentido.\n\nAgora imagina duas threads incrementando um contador global `saldo` ao mesmo tempo. `saldo = saldo + 1` são três passos (ler, somar, gravar). Se as duas leem 10 antes de alguma gravar, ambas gravam 11, e um incremento **se perde**. Isso é uma **condição de corrida**, e é por isso que existe sincronização.",
+   "trap": "\"Thread é um processo mais leve\" é uma meia-verdade que costuma perder ponto. A diferença essencial é: **thread compartilha o espaço de endereçamento do processo; processo tem o seu próprio**. Cite também a consequência: compartilhar é barato, mas exige sincronizar o acesso a dados globais.\n\nOutra pegadinha: `fork()` **não** cria uma thread. Ele cria um processo novo, com cópia dos dados.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Duas threads do mesmo processo alteram a mesma variável global. Qual afirmação é correta?",
+     "options": [
+      "Cada thread tem a sua cópia da variável, então não há problema",
+      "As duas veem a mesma variável, e o acesso precisa ser sincronizado",
+      "O sistema operacional serializa automaticamente o acesso a variáveis globais",
+      "Isso só é problema se as threads forem de processos diferentes"
+     ],
+     "answer": 1,
+     "why": "Threads compartilham a memória do processo, então a variável é a mesma. O SO não protege o acesso: quem programa precisa sincronizar (semáforo, mutex). Com processos diferentes seria o contrário: cada um teria sua cópia."
+    },
+    {
+     "type": "mc",
+     "q": "Por que trocar entre duas threads do mesmo processo é mais barato que trocar entre dois processos?",
+     "options": [
+      "Porque threads não usam a CPU",
+      "Porque threads rodam sempre em núcleos diferentes",
+      "Porque o espaço de endereçamento é o mesmo, então não é preciso trocar o contexto de memória",
+      "Porque threads não têm pilha própria"
+     ],
+     "answer": 2,
+     "why": "Na troca entre processos, o SO troca também o mapeamento de memória (e perde cache/TLB). Entre threads do mesmo processo a memória é a mesma; só trocam registradores e pilha. Cada thread TEM a sua pilha, por isso a última opção está errada."
+    },
+    {
+     "type": "open",
+     "q": "Explica com tuas palavras uma vantagem e uma desvantagem de usar threads em vez de processos.",
+     "answer": "Vantagem: criar e trocar threads é mais barato e elas compartilham dados facilmente, porque usam a mesma memória do processo. Desvantagem: esse compartilhamento exige sincronização (risco de condição de corrida), uma thread pode atrapalhar a outra (ex.: fechar um arquivo em uso), e a queda do processo derruba todas as threads."
+    }
+   ]
+  },
+  {
+   "id": "pthreads-02",
+   "title": "API Pthreads: criar e esperar threads",
+   "pages": [
+    6,
+    8
+   ],
+   "explain": "**POSIX** é um conjunto de normas do IEEE para a interface com o sistema operacional. A norma **IEEE POSIX 1003.1c** define a API de threads: `pthread.h`. Por ser padrão, o mesmo código funciona em qualquer Unix (Linux, macOS...).\n\nAs três funções que tu precisa saber:\n\n- `pthread_create(&thread, attr, funcao, arg)`: cria a thread e **já dispara** a execução de `funcao(arg)`. `attr` = atributos (normalmente `NULL`). Retorna **0 se deu certo** e um valor maior que zero se deu erro.\n- `pthread_exit(retval)`: termina a thread que chamou, devolvendo `retval`.\n- `pthread_join(th, &retorno)`: a thread que chama **fica bloqueada até a thread `th` terminar**, e recebe o valor de retorno dela.\n\nRepara na assinatura da função da thread: `void *funcao(void *arg)`. Ela recebe **um único** `void *`. Para passar vários dados, tu passa um ponteiro para uma struct.",
+   "example": "Exercício 1 do slide: 5 threads, cada uma imprime \"Sou a thread X\".\n\n```\n#include <pthread.h>\n#include <stdio.h>\n\nvoid *trabalho(void *arg) {\n    int id = *(int *)arg;            // converte o void* de volta\n    printf(\"Sou a thread %d\\n\", id);\n    pthread_exit(NULL);\n}\n\nint main() {\n    pthread_t t[5];\n    int ids[5];                      // um inteiro POR thread\n    for (int i = 0; i < 5; i++) {\n        ids[i] = i;\n        pthread_create(&t[i], NULL, trabalho, &ids[i]);\n    }\n    for (int i = 0; i < 5; i++)\n        pthread_join(t[i], NULL);    // main espera todas\n    return 0;\n}\n```\n\nCompila com `gcc ex1.c -o ex1 -lpthread`.\n\n**A ordem das mensagens muda a cada execução** (ex.: 0, 2, 1, 4, 3). As threads são escalonadas pelo SO, e ninguém garante a ordem.",
+   "trap": "Dois erros clássicos que o professor adora:\n\n- **Passar `&i` direto** em `pthread_create(..., &i)`. Todas as threads recebem o endereço da **mesma** variável `i`, que continua mudando no laço. Resultado: várias threads imprimem o mesmo número (ou 5). Por isso o exemplo usa o vetor `ids[]`.\n- **Esquecer o `pthread_join`**. Se o `main` retorna, o processo termina e **mata todas as threads**, às vezes antes de elas imprimirem qualquer coisa.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "No exemplo, o que acontece se removermos o segundo laço (os pthread_join)?",
+     "options": [
+      "Nada muda: as threads sempre terminam antes do main",
+      "O programa não compila",
+      "O main pode terminar antes, encerrando o processo e matando threads que ainda não imprimiram",
+      "As threads passam a rodar em ordem"
+     ],
+     "answer": 2,
+     "why": "Quando main retorna, o processo acaba, e threads morrem junto com o processo que as criou. O join é o que faz o main esperar."
+    },
+    {
+     "type": "mc",
+     "q": "Um aluno escreveu `pthread_create(&t[i], NULL, trabalho, &i);` dentro do laço. Qual a saída mais provável?",
+     "options": [
+      "Sou a thread 0..4, cada uma exatamente uma vez",
+      "Números repetidos ou fora do intervalo, porque todas leem a mesma variável i, que muda",
+      "Erro de compilação",
+      "Deadlock"
+     ],
+     "answer": 1,
+     "why": "Todas recebem o mesmo endereço &i. Quando cada thread lê, i já pode ter avançado (até 5). É uma condição de corrida sobre i."
+    },
+    {
+     "type": "open",
+     "q": "Para que serve o pthread_join e o que aconteceria num programa que precisa somar resultados parciais das threads sem ele?",
+     "answer": "pthread_join bloqueia quem chama até a thread indicada terminar, e entrega o valor de retorno dela. Sem ele, o main poderia somar os resultados antes de as threads terminarem (lendo valores incompletos) ou até encerrar o processo, matando as threads."
+    }
+   ]
+  },
+  {
+   "id": "pthreads-03",
+   "title": "Semáforos: P (wait) e V (post)",
+   "pages": [
+    9,
+    10
+   ],
+   "explain": "Um **semáforo** é uma variável inteira que **só pode ser mexida por duas operações atômicas** (indivisíveis), criadas por Dijkstra:\n\n- **P** (*Proberen*, \"testar\") = `sem_wait`: se o valor é maior que 0, **decrementa** e segue; se é 0, a thread **fica bloqueada** até ficar maior que 0.\n- **V** (*Verhogen*, \"incrementar\") = `sem_post`: **incrementa** atomicamente, e isso pode acordar uma thread bloqueada.\n\nUsos (slide 9):\n1. **Exclusão mútua**: semáforo iniciado com **1** (binário). Só uma thread passa por vez.\n2. **Controle de recurso com n instâncias**: semáforo iniciado com **n**. Até n threads usam ao mesmo tempo.\n\nAPI (norma POSIX 1003.1b, `semaphore.h`):\n- `sem_init(&s, pshared, valor)`: `pshared = 0` → compartilhado só entre threads do processo; diferente de 0 → entre processos. `valor` = valor inicial.\n- `sem_wait(&s)` → P\n- `sem_post(&s)` → V\n- `sem_destroy(&s)` → destrói (nenhuma thread pode estar esperando nele).",
+   "example": "Corrigindo o contador do bloco 1 com exclusão mútua:\n\n```\nsem_t mutex;\nint saldo = 0;\n\nvoid *deposita(void *arg) {\n    for (int i = 0; i < 100000; i++) {\n        sem_wait(&mutex);   // P: entra na seção crítica\n        saldo = saldo + 1;\n        sem_post(&mutex);   // V: sai\n    }\n    return NULL;\n}\n// no main: sem_init(&mutex, 0, 1);  // valor 1 = exclusão mútua\n```\n\nAgora com **n instâncias**: um estacionamento com 3 vagas → `sem_init(&vagas, 0, 3)`. Cada carro faz `sem_wait(&vagas)` ao entrar e `sem_post(&vagas)` ao sair.\n\nSimulação: valor 3 → carro A entra (2) → B entra (1) → C entra (0) → D chega e **bloqueia** → A sai (`post`, D acorda e entra, valor continua 0).",
+   "trap": "- **Valor inicial errado**: iniciar com 0 um semáforo de exclusão mútua faz **todo mundo bloquear para sempre**. Exclusão mútua = 1; n recursos = n.\n- `sem_wait` **não** é \"esperar um tempo\": ele decrementa ou bloqueia.\n- Por que P e V precisam ser **atômicos**? Se \"testar e decrementar\" não fosse indivisível, duas threads poderiam ver 1 ao mesmo tempo e entrar as duas. Seria a mesma condição de corrida que o semáforo quer evitar.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Um semáforo foi iniciado com valor 2. Três threads chamam sem_wait seguidas, sem nenhum sem_post. O que acontece?",
+     "options": [
+      "As três passam",
+      "As duas primeiras passam e a terceira bloqueia",
+      "Só a primeira passa",
+      "O valor fica -1 e todas passam"
+     ],
+     "answer": 1,
+     "why": "Cada wait decrementa: 2 → 1 → 0. A terceira encontra 0 e bloqueia até alguém fazer post. O valor visível do semáforo nunca fica negativo nessa API."
+    },
+    {
+     "type": "mc",
+     "q": "Qual valor inicial usar num semáforo que protege uma seção crítica (exclusão mútua)?",
+     "options": [
+      "0",
+      "1",
+      "Número de threads",
+      "Qualquer valor positivo"
+     ],
+     "answer": 1,
+     "why": "Com 1, a primeira thread passa (vai a 0) e as outras bloqueiam até o post. Com 0 ninguém entra; com valor maior que 1, várias entram juntas e a exclusão mútua deixa de existir."
+    },
+    {
+     "type": "open",
+     "q": "Por que as operações P e V precisam ser atômicas? Dá um cenário do que daria errado se não fossem.",
+     "answer": "Porque P testa e decrementa. Se não fosse atômico, duas threads poderiam ler valor 1 ao mesmo tempo, ambas concluírem que podem entrar e ambas decrementarem, entrando juntas na seção crítica. A exclusão mútua seria violada, que é justamente o problema que o semáforo deveria resolver."
+    }
+   ]
+  },
+  {
+   "id": "pthreads-04",
+   "title": "Exercícios: débito/crédito e leitores/escritores",
+   "pages": [
+    11,
+    12
+   ],
+   "explain": "Os exercícios da aula treinam **identificar e resolver problemas de concorrência**.\n\n**Ex. 2 (débito/crédito):** várias threads mexem no mesmo saldo. Operações como `saldo = saldo - valor` não são atômicas (ler → calcular → gravar). Com threads intercaladas, aparece **condição de corrida** e o saldo final fica errado. A solução é proteger a **seção crítica** (o trecho que lê e grava o saldo) com um semáforo de exclusão mútua (valor 1).\n\n**Ex. 3 (leitores/escritores com prioridade para leitores):**\n- vários **leitores** podem ler **ao mesmo tempo** (ler não estraga nada);\n- um **escritor** precisa de acesso **exclusivo** (ninguém lendo, ninguém escrevendo).\n\nSolução clássica com dois semáforos e um contador:\n- `rc` = quantos leitores estão lendo;\n- `mutex` (1) = protege o `rc`;\n- `db` (1) = acesso ao banco de dados.\n\nO **primeiro leitor** que chega tranca o `db`; o **último** que sai destranca. Enquanto houver leitor, escritores esperam. Isso é \"prioridade para os leitores\".",
+   "example": "Função leitor (é a única que o ex3.c pede para alterar):\n\n```\nsem_t mutex, db;   // ambos iniciados com 1\nint rc = 0;\n\nvoid *leitor(void *arg) {\n    while (1) {\n        sem_wait(&mutex);\n        rc++;\n        if (rc == 1) sem_wait(&db);   // primeiro leitor bloqueia escritores\n        sem_post(&mutex);\n\n        le_dados();                   // vários leitores aqui juntos\n\n        sem_wait(&mutex);\n        rc--;\n        if (rc == 0) sem_post(&db);   // último leitor libera escritores\n        sem_post(&mutex);\n    }\n}\n\nvoid *escritor(void *arg) {\n    while (1) {\n        sem_wait(&db);   // acesso exclusivo\n        escreve_dados();\n        sem_post(&db);\n    }\n}\n```\n\nExecução: L1 chega (rc=1, tranca db) → L2 chega (rc=2, não mexe em db) → E chega e bloqueia em `db` → L1 sai (rc=1) → L2 sai (rc=0, libera db) → E escreve.",
+   "trap": "- **Inanição (starvation) do escritor**: com prioridade para leitores, se sempre chega um leitor novo antes de o último sair, `rc` nunca zera e o escritor **espera para sempre**. Saber apontar esse defeito vale ponto.\n- O `mutex` protege **só o contador `rc`**, não a leitura. Se a leitura ficasse dentro do mutex, os leitores não leriam em paralelo.\n- No ex. 2, dizer só \"tem problema de concorrência\" não basta: nomeie (**condição de corrida na seção crítica do saldo**) e mostre a correção com `sem_wait`/`sem_post` em volta.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Na solução de leitores/escritores, por que só o PRIMEIRO leitor faz sem_wait(&db)?",
+     "options": [
+      "Porque o db só aceita uma thread",
+      "Para que o grupo de leitores tranque o banco uma vez só e outros leitores entrem sem bloquear",
+      "Para dar prioridade aos escritores",
+      "É um erro: todos deveriam fazer"
+     ],
+     "answer": 1,
+     "why": "O primeiro leitor tranca o db em nome de todos os leitores. Os seguintes só incrementam rc e leem em paralelo. Se cada leitor fizesse wait(db), só um leria por vez."
+    },
+    {
+     "type": "mc",
+     "q": "Qual o principal defeito da solução com prioridade para leitores?",
+     "options": [
+      "Deadlock entre leitores",
+      "Dois escritores podem escrever juntos",
+      "O escritor pode sofrer inanição se sempre houver leitores chegando",
+      "Leitores não conseguem ler em paralelo"
+     ],
+     "answer": 2,
+     "why": "Enquanto rc > 0, o db fica com os leitores. Com fluxo contínuo de leitores, rc nunca zera e o escritor nunca entra."
+    },
+    {
+     "type": "open",
+     "q": "No programa de débito/crédito, qual é a seção crítica e como tu resolveria o problema com semáforo?",
+     "answer": "A seção crítica é o trecho que lê e grava o saldo compartilhado (saldo = saldo ± valor), que não é atômico. Sem proteção há condição de corrida e atualizações se perdem. Solução: um semáforo iniciado com 1, com sem_wait antes de ler o saldo e sem_post depois de gravar, garantindo que só uma thread altere o saldo por vez."
+    }
+   ]
+  }
+ ],
+ "final": [
+  {
+   "q": "Compare processos e threads quanto a espaço de endereçamento, custo de criação/troca e compartilhamento de dados. Por que o uso de threads exige mecanismos de sincronização?",
+   "answer": "Processo é uma unidade de gerenciamento de recursos com espaço de endereçamento próprio; criado com fork(), recebe cópia dos dados, e compartilhar dados entre processos é complicado e caro. Thread é um fluxo de execução dentro do processo e compartilha os recursos dele (memória, arquivos). Criar e trocar threads é mais barato, e o compartilhamento de dados é direto. Como os dados globais são os mesmos para todas as threads, acessos concorrentes podem gerar condições de corrida (ex.: dois incrementos simultâneos onde um se perde) ou interferências (fechar arquivo em uso). Por isso o acesso precisa ser sincronizado, por exemplo com semáforos."
+  },
+  {
+   "q": "Explique pthread_create, pthread_exit e pthread_join. Escreva um esboço de programa com N threads que recebem seu índice por parâmetro, e aponte um erro comum na passagem desse parâmetro.",
+   "answer": "pthread_create cria e dispara uma thread que executa função(arg), retornando 0 em caso de sucesso. pthread_exit encerra a thread chamadora devolvendo um valor. pthread_join bloqueia a chamadora até a thread indicada terminar e obtém seu retorno. Esboço: vetor pthread_t t[N] e int ids[N]; no laço, ids[i]=i e pthread_create(&t[i], NULL, f, &ids[i]); depois, laço com pthread_join. Erro comum: passar &i, pois todas as threads recebem o mesmo endereço, cujo valor muda no laço (condição de corrida). Outro erro: não fazer join, e o main termina matando as threads."
+  },
+  {
+   "q": "O que é um semáforo? Explique as primitivas P e V, por que devem ser atômicas, e os dois usos citados em aula, com o valor inicial de cada um.",
+   "answer": "Semáforo é uma variável inteira acessada apenas por duas primitivas atômicas. P (sem_wait) decrementa se o valor é maior que 0, ou bloqueia a thread até que seja; V (sem_post) incrementa atomicamente, podendo liberar uma thread bloqueada. Precisam ser atômicas porque, se testar e decrementar fossem separáveis, duas threads poderiam ver o mesmo valor positivo e passar juntas. Usos: exclusão mútua (valor inicial 1, só uma thread na seção crítica) e controle de recurso com n instâncias (valor inicial n, até n threads simultâneas)."
+  },
+  {
+   "q": "Apresente uma solução com semáforos para leitores/escritores com prioridade para leitores e discuta sua principal limitação.",
+   "answer": "Variáveis: rc=0 (leitores ativos), mutex=1 (protege rc), db=1 (acesso aos dados). Leitor: wait(mutex); rc++; se rc==1, wait(db); post(mutex); lê; wait(mutex); rc--; se rc==0, post(db); post(mutex). Escritor: wait(db); escreve; post(db). Vários leitores leem juntos, o primeiro tranca e o último libera o db, e o escritor tem acesso exclusivo. Limitação: inanição do escritor, porque se sempre chegarem leitores, rc nunca zera e o escritor espera indefinidamente."
+  },
+  {
+   "q": "Um programa faz débitos e créditos concorrentes num saldo compartilhado e o saldo final às vezes sai errado. Diagnostique o problema e proponha a correção.",
+   "answer": "É uma condição de corrida: saldo = saldo ± valor envolve ler, calcular e gravar, e threads intercaladas podem ler o mesmo valor antigo e sobrescrever a atualização da outra (atualização perdida). A seção crítica é o trecho de leitura e escrita do saldo. Correção: semáforo de exclusão mútua com sem_init(&m, 0, 1), sem_wait(&m) antes e sem_post(&m) depois do acesso ao saldo, garantindo atomicidade da atualização."
+  }
+ ]
+}

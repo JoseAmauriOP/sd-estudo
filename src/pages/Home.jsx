@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { myAttempts, myReviews } from '../lib/api'
 import { questions, topics } from '../lib/bank'
 import { daysUntilExam, today } from '../lib/srs'
+import { deckDoDia, doneIn, readProgress } from '../lib/aprender'
 
 const SCORE = { acertei: 1, parcial: 0.5, errei: 0 }
 
@@ -26,6 +27,7 @@ export default function Home({ user, go }) {
   const seen = Object.keys(latest).length
   const fresh = questions.length - seen
   const d = daysUntilExam()
+  const hoje = deckDoDia(today())
 
   return (
     <div className="home">
@@ -43,10 +45,19 @@ export default function Home({ user, go }) {
         <div className="stat"><b>{attempts.length}</b><span>respostas que tu escreveu</span></div>
       </div>
 
+      {d > 0 && (
+        <div className="card hoje">
+          <h2>Hoje no roteiro</h2>
+          {hoje
+            ? <p><b>{hoje.title}</b> · {doneIn(readProgress(), hoje.id)}/{hoje.blocks} blocos entendidos. <Link to='aprender' go={go}>Continuar na aba Aprender</Link></p>
+            : <p>Revisão geral: refaz as <Link to='praticar' go={go}>revisões</Link> e as checagens que tu errou na aba <Link to='aprender' go={go}>Aprender</Link>.</p>}
+        </div>
+      )}
+
       <div className="card destaque">
         <h2>O que fazer agora</h2>
         <ol className="plan">
-          <li><b>Entender:</b> lê um tópico com calma na aba <Link to='estudar' go={go}>Estudar</Link> (ou nos slides do professor).</li>
+          <li><b>Entender:</b> segue o próximo bloco do roteiro na aba <Link to='aprender' go={go}>Aprender</Link>, slide por slide.</li>
           <li><b>Treinar:</b> {due > 0 ? <>começa pelas <Link to='praticar' go={go}>{due} revisões de hoje</Link></> : <>pega umas <Link to='praticar' go={go}>questões novas</Link> (ainda tem {fresh})</>}, respondendo de cabeça, sem olhar nada.</li>
           <li><b>Junto com a galera:</b> corrige a resposta dos colegas e explica um tópico pra eles na aba <Link to='grupo' go={go}>Grupo</Link>.</li>
         </ol>
