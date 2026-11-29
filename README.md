@@ -39,7 +39,7 @@ A URL e a chave publicável do Supabase estão em `src/lib/config.js` e podem se
 | `npm run test:e2e` | Ponta a ponta em navegador real (Playwright): autenticação, ciclo de questão, correção cruzada entre dois usuários, privacidade, explicações, simulado, redefinição de progresso e layout móvel |
 | `npm run test:all` | Lint e todas as suítes acima |
 
-Antes da primeira execução de `test:e2e`: `npm i --no-save playwright && npx playwright install chromium`.
+Antes da primeira execução de `test:e2e`: `npx playwright install chromium` (baixa o navegador usado nos testes).
 
 Organização:
 

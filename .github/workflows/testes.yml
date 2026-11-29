@@ -32,7 +32,7 @@ jobs:
       - name: Build de produção
         run: npm run build
       - name: Instalar navegador para os testes ponta a ponta
-        run: npm i --no-save playwright && npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps chromium
       - name: Testes ponta a ponta
         run: npm run test:e2e
       - name: Guardar prints em caso de falha
