@@ -23,7 +23,7 @@ export default function Guide({ go }) {
         <h3>Um roteiro pra cada dia até a prova</h3>
         <ol>
           <li>Faz primeiro as <b>revisões de hoje</b> (aba <Link to='praticar' go={go}>Praticar</Link>).</li>
-          <li>Lê com calma um tópico novo na aba <Link to='estudar' go={go}>Estudar</Link>, sem cronômetro.</li>
+          <li>Segue o próximo bloco do roteiro na aba <Link to='aprender' go={go}>Aprender</Link>: slide, explicação e checagem, sem cronômetro.</li>
           <li>Faz uma <b>sessão de 5 questões novas</b>, de preferência misturando tópicos.</li>
           <li>Corrige o que a galera respondeu em <Link to='grupo' go={go}>Grupo → Corrigir colegas</Link>.</li>
           <li>Na véspera, façam juntos um <b>simulado</b> do semestre todo.</li>

@@ -26,7 +26,8 @@ function assert(cond, msg) { if (!cond) throw new Error('Falhou: ' + msg) }
 
 // ---------- servidor ----------
 function startServer() {
-  const proc = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'pipe' })
+  // Usa o mesmo runtime que roda este script (node ou bun) e evita npx, que no Windows é npx.cmd
+  const proc = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'pipe' })
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error('vite preview não subiu')), 20000)
     proc.stdout.on('data', d => { if (String(d).includes(String(PORT))) { clearTimeout(timer); resolve(proc) } })
@@ -193,13 +194,27 @@ test('celular: navegação cabe na tela e o ciclo funciona', async browser => {
   await login(page, 'Davi')
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   assert(overflow <= 0, `sem rolagem horizontal (sobrou ${overflow}px)`)
-  for (const label of ['Início', 'Estudar', 'Praticar', 'Grupo', 'Como usar', 'Ajustes'])
+  for (const label of ['Início', 'Aprender', 'Estudar', 'Praticar', 'Grupo', 'Como usar', 'Ajustes'])
     assert(await page.locator('nav').getByRole('button', { name: label }).isVisible(), `aba ${label} visível`)
   await nav(page, 'Praticar')
   await page.getByRole('button', { name: 'Só uma' }).click()
   await answerCurrent(page, { rating: 'Parcial' })
   await page.getByText('Sessão concluída!').waitFor()
   await page.screenshot({ path: `${SHOTS}/05-celular.png`, fullPage: true })
+})
+
+test('aprender: abre um deck, responde a checagem e marca o bloco', async browser => {
+  const page = await newPage(browser)
+  await login(page, 'Iris')
+  await nav(page, 'Aprender')
+  await page.getByRole('button', { name: /Programação MPI/ }).click()
+  await page.locator('.opcoes').first().getByRole('button').first().click()
+  await page.locator('.opcoes button.certa').first().waitFor()
+  await page.getByRole('button', { name: 'Entendi este bloco · próximo' }).click()
+  await page.getByText(/bloco 2 de/).waitFor()
+  await page.screenshot({ path: `${SHOTS}/06-aprender.png`, fullPage: true })
+  await page.getByRole('button', { name: '← Roteiro' }).click()
+  assert(await page.getByText(/^1\/\d+ blocos entendidos/).isVisible(), 'progresso do roteiro atualizado')
 })
 
 // ---------- execução ----------

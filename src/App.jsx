@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import Login from './pages/Login'
 import Home from './pages/Home'
+import Learn from './pages/Learn'
 import Study from './pages/Study'
 import Practice from './pages/Practice'
 import Group from './pages/Group'
@@ -13,6 +14,7 @@ import { CONTRIBUTING_URL, ISSUES_URL } from './lib/config'
 export const SESSION = 'sdestudo_user'
 export const TABS = [
   ['inicio', 'Início'],
+  ['aprender', 'Aprender'],
   ['estudar', 'Estudar'],
   ['praticar', 'Praticar'],
   ['grupo', 'Grupo'],
@@ -86,6 +88,7 @@ export default function App() {
       <main>
         {aviso && <p className="warn-box" role="status">{aviso}</p>}
         {tab === 'inicio' && <Home user={user} go={go} />}
+        {tab === 'aprender' && <Learn />}
         {tab === 'estudar' && <Study />}
         {tab === 'praticar' && <Practice />}
         {tab === 'grupo' && <Group user={user} />}

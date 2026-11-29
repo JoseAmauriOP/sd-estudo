@@ -1,0 +1,1028 @@
+{
+ "sections": [
+  {
+   "id": "intro-01",
+   "title": "O que é um Sistema Distribuído",
+   "pages": [
+    1,
+    6
+   ],
+   "explain": "Pensa num app de banco: tu tocas no celular, e por trás dele trabalham dezenas de máquinas em lugares diferentes, que tu nunca vês. Isso é a ideia de **sistema distribuído (SD)**: várias máquinas que, para quem usa, parecem uma só.\n\nO professor traz duas definições clássicas, e vale saber as duas:\n\n- **Tanenbaum**: conjunto de computadores (CPUs) **independentes**, **sem memória comum**, **sem relógio global (único)**, que dão ao usuário a **imagem de um único computador**.\n- **Coulouris**: conjunto de **componentes em computadores diversos, interligados por uma rede**, que se **comunicam e coordenam somente por troca de mensagens**.\n\nO ponto central é o **porquê** dessas restrições: sem memória comum, uma máquina não consegue \"ler a variável\" da outra, então só resta mandar mensagem. Sem relógio global, ninguém tem a \"hora exata\" para todos, e isso complica ordenar eventos.\n\nO slide 6 provoca: \"somente por troca de mensagens, está correto?\". Um processador **multicore** tem memória compartilhada; um chip com rede interna (intrachip) também tem troca de mensagens interna. Ou seja, a fronteira não é perfeita. Alguns autores chamam até **algoritmos concorrentes em memória compartilhada** de \"algoritmos distribuídos\". A definição serve como guia, não como lei absoluta.",
+   "example": "Exemplo: um site de e-commerce. O navegador pede a página; um servidor web recebe, consulta um servidor de banco de dados em outra máquina e um serviço de pagamento em outra. Nenhuma delas compartilha RAM com a outra, cada uma tem seu relógio, e a coordenação é só por mensagens (HTTP, consultas). Tu, como usuário, vês \"um site só\". Isso bate com Tanenbaum (imagem de um único computador) e com Coulouris (componentes em rede trocando mensagens).\n\nContra-exemplo: um programa com 8 threads rodando num processador multicore e lendo a mesma variável na RAM. Aqui há memória comum, então pela definição estrita **não** é um SD.",
+   "trap": "Erro comum: dizer que SD é \"vários computadores\" e parar aí. Na prova, a definição precisa trazer **rede + troca de mensagens + imagem única (transparência)**. Outra pegadinha: afirmar que \"multicore é sistema distribuído\". Pela definição de Tanenbaum não é (memória comum), mas o professor mostra que hoje os SDs misturam os dois mundos, e que a discussão existe.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Qual característica NÃO faz parte da definição de SD segundo Tanenbaum?",
+     "options": [
+      "Ausência de memória comum",
+      "Memória compartilhada entre as CPUs",
+      "Ausência de relógio global único",
+      "Imagem de um único computador para o usuário"
+     ],
+     "answer": 1,
+     "why": "Tanenbaum diz justamente que as CPUs são independentes e SEM memória comum. As outras três são características da definição."
+    },
+    {
+     "type": "mc",
+     "q": "Por que, em um SD, a coordenação é feita só por troca de mensagens?",
+     "options": [
+      "Porque mensagens são sempre mais rápidas que memória",
+      "Porque os componentes não compartilham memória e só se conectam por rede",
+      "Porque o relógio global obriga isso",
+      "Porque o usuário exige"
+     ],
+     "answer": 1,
+     "why": "Sem memória comum e ligados por rede, a única forma de um componente influenciar outro é enviando mensagem. Não é questão de velocidade."
+    },
+    {
+     "type": "open",
+     "q": "Um processador multicore com memória compartilhada é um SD? Discute com as definições do professor.",
+     "answer": "Pela definição de Tanenbaum, não, pois há memória comum e a comunicação não é só por mensagens. O professor levanta a discussão: um chip com rede interna troca mensagens, e alguns autores chamam algoritmos concorrentes em memória compartilhada de distribuídos. Na prática, SDs atuais combinam rede/memória distribuída com multicore, GPUs e FPGA."
+    }
+   ]
+  },
+  {
+   "id": "intro-02",
+   "title": "Características, motivação, vantagens e dificuldades",
+   "pages": [
+    7,
+    13
+   ],
+   "explain": "Hoje quase todo SD tem **vários níveis de arquitetura ao mesmo tempo**: redes e memória distribuída entre máquinas, multicore e memória compartilhada dentro de cada máquina, GPUs e aceleradores (FPGA). Por isso a pergunta \"o que é distribuído\" não é preto no branco.\n\nO slide 8 lembra que a **distância** entre componentes varia muito: de continentes até uma sala, ou até dispositivos embarcados dentro de uma indústria. Isso importa porque distância vira **latência** e mais chance de falha.\n\n**Características básicas** (slide 9): (1) **concorrência** dos componentes, (2) **sem relógio global**, (3) **falhas independentes**: uma máquina pode cair e as outras seguem vivas. Componente = hardware + software.\n\n**Origem** (slide 10): meados dos anos 80, por dois motivos: microprocessadores potentes e baratos, e redes locais mais rápidas e confiáveis. Antes, o caminho era o grande mainframe; agora dava para juntar várias máquinas baratas.\n\n**Por que ter SD** (slide 11): compartilhar recursos, trocar informação, razões econômicas, desempenho, natureza do próprio aplicativo (já é distribuído, ex.: agências de banco), confiabilidade, **crescimento incremental** (compra mais uma máquina quando precisar).\n\n**Vantagens**: compartilhamento de dados e dispositivos, comunicação, flexibilidade, \"memória ilimitada\". **Desvantagens**: software mais complexo, **atrasos na rede**, segurança.\n\n**Dificuldades** (slide 13): grande variação de modos de uso (workload, banda/latência, **SLA** = Service Level Agreement), alta **heterogeneidade** (hardware, SO, middleware), gerenciamento de tarefas, **sincronização** e segurança.",
+   "example": "Exemplo de crescimento incremental: tua loja online começa com 1 servidor. Black Friday chega, o tráfego triplica. Em vez de trocar o servidor por um mainframe caríssimo, tu adicionas mais 2 servidores comuns. Num SD isso é possível; num sistema centralizado, não.\n\nExemplo de falha independente: de 5 servidores, 1 pifa. O sistema segue funcionando com 4 (se foi bem projetado). Já num mainframe único, quando cai, cai tudo.",
+   "trap": "Não confunda: \"SD é mais confiável\" é uma **vantagem potencial** (redundância), mas a lista de desvantagens também inclui **segurança (falhas)**. Mais componentes significam mais pontos que podem falhar, e a falha de um é independente da do outro. Quem projeta bem usa isso a favor, quem projeta mal sofre. Outra: heterogeneidade é dificuldade, não vantagem.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Qual das alternativas é uma CARACTERÍSTICA BÁSICA de um SD, segundo os slides?",
+     "options": [
+      "Relógio global sincronizado",
+      "Memória comum a todos os nós",
+      "Falhas de componentes independentes",
+      "Ausência de concorrência"
+     ],
+     "answer": 2,
+     "why": "As características básicas são concorrência, ausência de relógio global e falhas independentes. As outras três são o contrário do que o professor diz."
+    },
+    {
+     "type": "mc",
+     "q": "O que motivou o surgimento do conceito de SD nos anos 80?",
+     "options": [
+      "Microprocessadores melhores e mais baratos e redes locais mais rápidas e confiáveis",
+      "A invenção da nuvem",
+      "O fim dos mainframes por lei",
+      "O surgimento da IoT"
+     ],
+     "answer": 0,
+     "why": "Os slides citam microprocessadores de alto desempenho a menor preço e redes locais melhores. Nuvem e IoT são bem posteriores."
+    },
+    {
+     "type": "open",
+     "q": "Cita 3 dificuldades de construir SDs e explica uma delas com um exemplo.",
+     "answer": "Exemplos: heterogeneidade de plataformas, problemas de sincronização, segurança, variação de uso (workload, SLA). Heterogeneidade: um sistema rodando em Linux e Windows, com hardware diferente, precisa de middleware para que os componentes se entendam apesar das diferenças."
+    }
+   ]
+  },
+  {
+   "id": "intro-03",
+   "title": "Estilos arquitetônicos (Coulouris): Cliente-Servidor, P2P e Híbrido",
+   "pages": [
+    14,
+    18
+   ],
+   "explain": "Um **estilo arquitetônico** é o \"jeito de organizar\" os componentes. Coulouris destaca dois grandes, que o slide 14 mostra em figura: **Cliente-Servidor** (um servidor no centro, clientes fazendo invocação e recebendo resultado) e **P2P** (todos os peers conversam entre si).\n\n**Cliente-Servidor** (centralizado): é o mais usado e importante. Clientes interagem com servidores, em hospedeiros distintos. Um servidor pode ser cliente de outro (na figura, o servidor central invoca outro servidor). Problemas: **escalabilidade** (o servidor vira gargalo) e sensibilidade a **SFP (ponto único de falha)**. Exemplo do slide: web crawlers.\n\n**P2P** (descentralizado): os pares interagem cooperativamente, todos com o **mesmo conjunto de interfaces** e funções semelhantes. Vantagem: **maior escalabilidade**, pois cada peer que entra também traz capacidade. As aplicações são compostas de muitos processos (peers) em máquinas diferentes. Na figura, cada peer tem objetos compartilháveis.\n\n**P2P hierárquico / estrutura de overlay** (slide 17): rede **sobreposta** (lógica) organizada via **DHT**. Exemplos citados: Cassandra, Skype. Consultas em **O(log N)**, tolerante a falhas por replicação de dados, permite particionamento lógico.\n\n**Arquiteturas híbridas** (slide 18): misturam centralizado e descentralizado, com instâncias diferentes (**Cloud, Edge**), internet como base, processos com funções diferentes e mais heterogeneidade, compostos por middlewares. Exemplos: Edge Intelligence, Federated Learning.",
+   "example": "Cliente-Servidor: tu abres um site, teu navegador (cliente) pede a página ao servidor; se esse servidor cair, ninguém acessa (SFP). Para aguentar mais gente, o dono precisa escalar o servidor.\n\nP2P: num compartilhamento de arquivos, cada usuário é cliente e servidor ao mesmo tempo. Quanto mais gente entra, mais capacidade existe. Não há um único ponto que derrube tudo.\n\nHíbrido: federated learning. Teu celular (edge) treina um modelo com teus dados, e só envia os parâmetros a um servidor na nuvem, que agrega. Tem parte descentralizada (os dispositivos) e centralizada (agregador).",
+   "trap": "Pegadinha clássica: \"P2P não tem problemas\". Tem, mas a escalabilidade é melhor. E \"cliente-servidor não pode ter servidores que são clientes\": pode, e o slide diz isso. Outra: em P2P os nós **não** têm papéis fixos de cliente e servidor, todos desempenham funções semelhantes.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Qual é a principal vantagem do P2P sobre cliente-servidor, segundo os slides?",
+     "options": [
+      "Maior escalabilidade, sem ponto central",
+      "Maior segurança garantida",
+      "Menor número de processos",
+      "Uso exclusivo de UDP"
+     ],
+     "answer": 0,
+     "why": "O slide diz 'maior escalabilidade' e todos os pares com as mesmas interfaces. Segurança e UDP não são citados como vantagem do P2P."
+    },
+    {
+     "type": "mc",
+     "q": "Qual problema o cliente-servidor tem de forma mais marcante?",
+     "options": [
+      "Todos os nós têm funções iguais",
+      "Escalabilidade e sensibilidade a ponto único de falha",
+      "Não permite que servidor seja cliente",
+      "Não usa rede"
+     ],
+     "answer": 1,
+     "why": "O servidor centralizado é gargalo e se cair derruba o serviço (SFP). Um servidor pode sim ser cliente de outro."
+    },
+    {
+     "type": "open",
+     "q": "Por que uma arquitetura híbrida como Edge + Cloud faz sentido? Dá um exemplo.",
+     "answer": "Ela combina o melhor dos dois mundos: processamento perto da fonte dos dados (edge, menos latência e menos tráfego) e centralização/agregação na nuvem. Exemplo: federated learning, onde dispositivos treinam localmente e a nuvem agrega os modelos."
+    }
+   ]
+  },
+  {
+   "id": "intro-04",
+   "title": "Estilos arquitetônicos (Tanenbaum): Camadas, Objetos, Eventos, Recursos",
+   "pages": [
+    19,
+    23
+   ],
+   "explain": "Tanenbaum classifica por **como os componentes se conectam**, em quatro estilos:\n\n- **Camadas**: parecido com a pilha de protocolos de rede. Cada camada fala com a **adjacente do mesmo nível** (sender e receiver). Uma **requisição** desce da camada mais alta para a mais baixa, e a **resposta** sobe.\n- **Objetos**: cada **componente é um objeto**, ligados por **chamada de procedimento remoto (método)**. Combina bem com cliente-servidor. Usa **cache local via proxy** para ganhar desempenho, mas exige cuidado com **sincronismo** (o cache pode ficar desatualizado).\n- **Eventos**: comunicação por **eventos** (que podem carregar dados). O processo se **inscreve num tópico** e publica seus dados; só **quem está subscrito** acessa. São **desacoplados no tempo e no espaço**, fracamente acoplados: não precisam se referir uns aos outros. É o publish/subscribe.\n- **Recursos**: a maior parte dos serviços **web, baseados em REST**. Os processos se comunicam por um **repositório compartilhado**, geralmente um **DFS** ou nuvem; a comunicação é por **arquivos**. Variações: espaço de tuplas e **CDN**.",
+   "example": "Eventos: um app de notícias. O jornal publica no tópico \"esportes\"; quem se inscreveu nesse tópico recebe. O jornal não sabe quem são os assinantes (desacoplamento no espaço) e os assinantes nem precisam estar online no instante da publicação (desacoplamento no tempo, se o sistema guardar a mensagem).\n\nCamadas: ao enviar um e-mail, o pedido desce pela pilha (aplicação, transporte, rede...), cruza a rede e sobe pela mesma pilha no destino.",
+   "trap": "Confusão frequente entre **Objetos** e **Eventos**: em Objetos, um componente chama o método de outro e precisa saber a referência dele (acoplado). Em Eventos, ninguém referencia ninguém, só o tópico. Outra: o desacoplamento de eventos é **no tempo E no espaço**, não só em um deles.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Em qual estilo os processos NÃO precisam se referir uns aos outros e só compartilham um tópico?",
+     "options": [
+      "Camadas",
+      "Objetos",
+      "Recursos",
+      "Eventos"
+     ],
+     "answer": 3,
+     "why": "No estilo por eventos (publish/subscribe), o processo se inscreve num tópico e fica fracamente acoplado, sem referenciar os demais."
+    },
+    {
+     "type": "mc",
+     "q": "Num estilo baseado em Objetos, o que é preciso ter cuidado ao usar cache local via proxy?",
+     "options": [
+      "Com a largura de banda",
+      "Com o sincronismo entre o cache e o objeto remoto",
+      "Com a quantidade de camadas",
+      "Com o formato de arquivos"
+     ],
+     "answer": 1,
+     "why": "O proxy melhora desempenho com cópia local, mas a cópia pode divergir do objeto remoto, por isso o slide alerta para o sincronismo."
+    },
+    {
+     "type": "open",
+     "q": "Explica o fluxo de requisição e resposta no estilo em camadas.",
+     "answer": "A requisição (send) vai da camada de maior nível para a de menor nível, atravessa a rede e sobe no receptor. A resposta (receive) faz o caminho inverso, da camada mais baixa para a mais alta. Cada camada só conversa com a adjacente e com a correspondente no outro lado."
+    }
+   ]
+  },
+  {
+   "id": "intro-05",
+   "title": "Taxonomia de Flynn: SISD, SIMD, MISD, MIMD",
+   "pages": [
+    24,
+    30
+   ],
+   "explain": "Flynn classifica computadores pelo **fluxo de instruções** (Single/Multiple Instruction) e pelo **fluxo de dados** (Single/Multiple Data). Cruzando os dois, saem quatro quadrantes (figura do slide 25; UC = unidade de controle, P = processador, MM = memória, IS = fluxo de instruções, D = dados):\n\n- **SISD**: um fluxo de instruções sobre um único fluxo de dados. É a máquina **Von Neumann de um processador de 1 core**.\n- **SIMD**: a **mesma instrução** executada por **vários processadores** sobre **dados diferentes**. Explora **data-level parallelism**. Exemplos: máquinas array e vetoriais, **GPUs com CUDA** (explora multi-threads).\n- **MISD**: várias instruções sobre o mesmo dado. O slide diz: **não existem representantes nesta classe**.\n- **MIMD**: cada processador executa **sua própria instrução sobre seus próprios dados**. Explora **thread-level parallelism**. Arquiteturas de propósito geral: **multiprocessadores (memória compartilhada)** e/ou **multicomputadores (memória distribuída)**. Exemplos: **clusters e multi-core**.\n\nFechamento (slide 30): **nem toda arquitetura paralela é um sistema distribuído**, mas **todo sistema distribuído é constituído de uma ou mais arquiteturas paralelas**.",
+   "example": "Truque de memória: pense em somar dois vetores de 1 milhão de números. Com **SIMD** (GPU), a mesma instrução \"somar\" roda ao mesmo tempo em milhares de posições. Com **MIMD**, um cluster de 10 máquinas em que cada uma roda um programa diferente (uma processa pedidos, outra faz log, outra calcula relatório), cada uma com seus dados. Com **SISD**, um único core faz uma soma por vez, em sequência.\n\nPara a relação final: um notebook multicore é arquitetura paralela (MIMD), mas **não** é SD. Um cluster de vários computadores em rede é MIMD e é SD.",
+   "trap": "Dois erros de prova: (1) dizer que GPU é MIMD, quando o slide a coloca em **SIMD** (mesma instrução, muitos dados). (2) Inverter a relação final: é **todo SD é paralelo**, e não \"todo paralelo é SD\". Também: MISD existe na tabela, mas **sem representantes**.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Um cluster de máquinas em que cada uma executa seu próprio programa sobre seus próprios dados é classificado como:",
+     "options": [
+      "SISD",
+      "SIMD",
+      "MISD",
+      "MIMD"
+     ],
+     "answer": 3,
+     "why": "Cada processador com sua instrução e seus dados é MIMD (explora thread-level parallelism). Clusters e multi-core são os exemplos do slide."
+    },
+    {
+     "type": "mc",
+     "q": "Qual afirmação está correta?",
+     "options": [
+      "Toda arquitetura paralela é um SD",
+      "Todo SD é constituído de uma ou mais arquiteturas paralelas",
+      "SD e arquitetura paralela são o mesmo conceito",
+      "Nenhum SD usa arquitetura paralela"
+     ],
+     "answer": 1,
+     "why": "O slide 30 diz que nem toda arquitetura paralela é SD, mas todo SD é feito de arquiteturas paralelas. É uma relação de inclusão em um só sentido."
+    },
+    {
+     "type": "mc",
+     "q": "GPUs com CUDA se encaixam em qual classe de Flynn?",
+     "options": [
+      "SIMD",
+      "MISD",
+      "SISD",
+      "MIMD"
+     ],
+     "answer": 0,
+     "why": "Mesma instrução sobre muitos dados em paralelo (data-level parallelism) é SIMD, e o slide cita GPUs com CUDA."
+    },
+    {
+     "type": "open",
+     "q": "Explica a diferença entre SIMD e MIMD usando um exemplo.",
+     "answer": "SIMD: uma única instrução aplicada a muitos dados ao mesmo tempo (ex.: GPU somando milhares de elementos de vetores). MIMD: cada processador executa suas próprias instruções sobre seus próprios dados (ex.: cluster ou multicore executando programas/threads diferentes)."
+    }
+   ]
+  },
+  {
+   "id": "intro-06",
+   "title": "Tipos de SD, Clusters e Grids",
+   "pages": [
+    31,
+    37
+   ],
+   "explain": "O professor divide os SDs em três grandes famílias (slide 32):\n\n1. **Computação paralela e distribuída**: clusters (HPC, cloud) e grids (desktop grids).\n2. **Sistemas de informações distribuídas**: request/reply, processamento de transações, MOM.\n3. **Sistemas pervasivos e ubíquos**: computação móvel, IoT (redes de sensores sem fio), redes ad-hoc P2P.\n\n**Cluster** (Buyya): sistema paralelo/distribuído, **coleção de máquinas interconectadas que parecem ao usuário um único recurso de computação**. Problemas: latência da comunicação, escalonamento e sincronização, partição e distribuição de dados, ambiente e tratamento de falhas.\n\n**Grid**: grande variedade de recursos, **compartilhados dinamicamente**, com **administração distribuída**, geograficamente espalhados em **multi-instituições**, organizados virtualmente, vistos pelo usuário como **um único recurso, de forma transparente**. Pode usar MPI, Java RMI, RPC, CORBA, WebServices.\n\n**Desktop Grids**: formados por estações comuns, podem usar a Internet, recursos **voluntários** (computação voluntária, ex.: BOINC). Vantagens: **baixo custo** e **uso de recursos ociosos**. Desvantagens: **heterogeneidade, segurança, volatilidade** (o voluntário desliga a máquina) e necessidade de **incentivos**.\n\n**Problemas de Grid**: gerência de recursos e autorizações, banda e latência, escalonamento de tarefas, partição de dados, falhas, balanceamento de carga e reconfiguração.",
+   "example": "Cluster: uma sala com 50 servidores idênticos num mesmo datacenter, ligados por rede rápida, rodando uma simulação de clima. Para o cientista parece \"um computador gigante\".\n\nDesktop grid: um projeto de computação voluntária. Milhares de pessoas deixam o PC processando pedaços de um problema científico quando ele está ocioso. Barato, mas se o voluntário desliga o PC no meio, a tarefa precisa ser refeita (volatilidade) e é preciso confiar que o resultado dele não foi fraudado (segurança).",
+   "trap": "Não confunda cluster e grid: cluster tende a ser **homogêneo, local e de um só dono**; grid é **heterogêneo, geograficamente distribuído e multi-institucional**. Também: o professor lista nuvem dentro de \"computação paralela e distribuída\", ao lado de cluster e grid.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Qual é a principal desvantagem típica de um desktop grid voluntário?",
+     "options": [
+      "Custo muito alto",
+      "Volatilidade e heterogeneidade dos nós",
+      "Ausência de rede",
+      "Impossibilidade de usar a Internet"
+     ],
+     "answer": 1,
+     "why": "Voluntários entram e saem a qualquer hora (volatilidade) e as máquinas são muito diferentes. O custo é, ao contrário, baixo."
+    },
+    {
+     "type": "mc",
+     "q": "Qual das alternativas diferencia melhor um grid de um cluster?",
+     "options": [
+      "Grid é multi-institucional e geograficamente distribuído, com administração distribuída",
+      "Grid sempre usa uma única sala",
+      "Cluster não usa rede",
+      "Grid é sempre homogêneo"
+     ],
+     "answer": 0,
+     "why": "Grid junta recursos de várias instituições com administração distribuída. Cluster costuma estar em um só lugar e parecer um único recurso."
+    },
+    {
+     "type": "open",
+     "q": "Quais são as 3 famílias de tipos de SD apresentadas e um exemplo de cada?",
+     "answer": "Computação paralela e distribuída (cluster, grid, cloud); sistemas de informações distribuídas (request/reply, transações, MOM); sistemas pervasivos e ubíquos (computação móvel, IoT, redes ad-hoc P2P)."
+    }
+   ]
+  },
+  {
+   "id": "intro-07",
+   "title": "Cloud Computing: definição, virtualização, vantagens e desvantagens",
+   "pages": [
+    38,
+    41
+   ],
+   "explain": "Pela definição do **NIST**, nuvem é um modelo para ter acesso **em qualquer lugar, conveniente e sob demanda** a um **pool de recursos compartilhados**, configuráveis e que podem ser alocados e desalocados rapidamente com mínimo esforço do provedor. As **5 características**: serviço **sob demanda**, **acesso amplo à rede**, **pool de recursos**, **elasticidade rápida**, **serviço mensurado** (tu pagas pelo que usa).\n\n**Virtualização** é o que torna isso operacional: uma **VM** é \"uma cópia devidamente isolada em seu sistema de uma máquina real\" (Popek, 1974). Existe desde os anos 70, mas só se difundiu no fim dos anos 90; **com processadores de 64 bits**, a nuvem se tornou viável. Cada VM é como uma máquina física isolada, com hardware, SO, rede e aplicativos próprios.\n\n**Vantagens** (slide 40): recursos praticamente ilimitados, provisionamento rápido, elasticidade, recursos de ponta, baixo custo para coisas que seriam caras individualmente, alta confiabilidade (redundância de energia, dados e equipamentos).\n\n**Desvantagens** (slide 41): o compartilhamento pode **afetar a performance** entre aplicações concorrentes; o **SLA** tenta garantir, mas é discutível e **não dá para comparar SLAs entre fornecedores** (caixa preta); **segurança dos dados** (SFP); **questões legais** sobre onde os dados ficam; **tributação**.",
+   "example": "Elasticidade: tua loja tem pico na Black Friday. Na nuvem tu sobes 20 VMs em minutos e depois as desligas, pagando só pelo tempo usado (serviço mensurado). Em servidores próprios, terias que comprar 20 máquinas que ficariam paradas no resto do ano.\n\nDesvantagem concreta: teu app de saúde guarda dados de pacientes brasileiros numa região da nuvem no exterior. Surge a questão legal da localização dos dados.",
+   "trap": "Pegadinha: achar que a nuvem elimina falhas. O próprio slide mostra \"segurança dos dados\" e SFP como desafio, e que o desempenho pode cair por compartilhamento (vizinho barulhento). Outra: confundir **elasticidade** (ajustar rápido para cima e para baixo) com simplesmente \"ter muitos recursos\".",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Qual característica descreve a capacidade de aumentar e reduzir recursos rapidamente conforme a demanda?",
+     "options": [
+      "Serviço mensurado",
+      "Pool de recursos",
+      "Elasticidade rápida",
+      "Acesso amplo à rede"
+     ],
+     "answer": 2,
+     "why": "Elasticidade rápida é alocar e desalocar rapidamente. Serviço mensurado é medir o uso para cobrar; pool é o conjunto compartilhado."
+    },
+    {
+     "type": "mc",
+     "q": "Por que é difícil comparar provedores de nuvem pelo SLA, segundo o slide?",
+     "options": [
+      "Porque o SLA é proibido",
+      "Porque cada fornecedor é uma caixa preta e SLAs não são comparáveis",
+      "Porque nuvem não tem SLA",
+      "Porque o SLA só vale para clusters"
+     ],
+     "answer": 1,
+     "why": "O slide diz que não é possível comparar SLAs entre fornecedores diferentes (caixa preta)."
+    },
+    {
+     "type": "open",
+     "q": "Qual o papel da virtualização na nuvem?",
+     "answer": "Permite criar máquinas virtuais isoladas (com SO, rede e aplicações próprios) sobre uma máquina real, compartilhando o hardware de forma isolada. Junto com processadores de 64 bits, tornou a nuvem operacional, viabilizando provisionamento rápido e elasticidade."
+    }
+   ]
+  },
+  {
+   "id": "intro-08",
+   "title": "Modelos de serviço (IaaS, PaaS, SaaS), tipos de cloud e comparação",
+   "pages": [
+    42,
+    45
+   ],
+   "explain": "A figura do slide 42 mostra a \"pilha\" que vai de **Networking** (embaixo) até **Applications** (em cima). A pergunta é: **quem gerencia cada camada, o cliente ou a nuvem**?\n\n- **Private**: o **cliente** gerencia tudo (infra própria).\n- **IaaS** (Infrastructure as a Service): a nuvem entrega rede, storage, hardware, virtualização e SO/servidor; o **cliente cuida** de bancos, integração, runtimes e aplicações. Slide 43: servidores, storages, firewall, balanceamento de carga; acesso por **gerenciamento de infraestrutura virtual**.\n- **PaaS** (Platform as a Service): a nuvem entrega também runtimes, bancos etc.; o cliente só traz a **aplicação**. Slide 43: linguagens, frameworks, banco de dados, web services; acesso por **ambiente de desenvolvimento**.\n- **SaaS** (Software as a Service): **tudo** é da nuvem; o cliente só usa pelo **browser**. Exemplos: redes sociais, automação de escritório, CRM.\n\nExemplos de provedores: Amazon Web Services, Google App Engine, Windows Azure.\n\n**Tipos de cloud** (slide 44): **privada**, **pública** e **híbrida** (a híbrida combina privada + pública).\n\n**Comparação** (slide 45): Cluster usa ferramentas como OAR, Rocks, MPI, Beowulf; Grid usa Globus, Condor, MPI, Java RMI; Cloud usa Eucalyptus, OpenStack, CloudStack. Recursos: cluster **homogêneo**, grid e cloud **heterogêneos**. Gerenciamento: cluster local em nível de usuários, grid geográfico com **acordos**, cloud local com **SLA**. Processamento: cluster intensivo, grid intensivo e sob demanda, cloud sob demanda. Orientação: cluster e grid a **aplicação**, cloud a **serviços**.",
+   "example": "Escolhendo o modelo: tu és uma startup que só quer subir um app em Python sem se preocupar com SO nem servidor. Usas **PaaS** (ex.: Google App Engine). Se precisas instalar um SO específico e configurar a rede, usas **IaaS** (ex.: AWS). Se só quer um CRM pronto no navegador, **SaaS**.\n\nRegra de bolso: de IaaS para PaaS para SaaS, o que o **cliente gerencia diminui**, e o que a **nuvem gerencia aumenta**.",
+   "trap": "Erro comum: achar que em SaaS o cliente cuida do banco de dados, ou que em IaaS o provedor entrega a aplicação pronta. Olha a figura: em IaaS, só Server SW para baixo é da nuvem; em PaaS, de Runtimes para baixo; em SaaS, tudo. Outra: cloud **híbrida** não é \"uma terceira nuvem à parte\", é privada + pública juntas.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Uma empresa só quer escrever e implantar seu código, sem gerenciar SO, banco ou runtime. Qual modelo?",
+     "options": [
+      "IaaS",
+      "SaaS",
+      "Cloud privada",
+      "PaaS"
+     ],
+     "answer": 3,
+     "why": "Em PaaS a nuvem cuida de runtimes, banco e abaixo; o cliente traz só a aplicação. Em IaaS ele ainda cuidaria dos bancos e runtimes. SaaS já é o software pronto."
+    },
+    {
+     "type": "mc",
+     "q": "Um usuário usa um CRM direto no navegador. Isso é:",
+     "options": [
+      "SaaS",
+      "PaaS",
+      "IaaS",
+      "Cluster"
+     ],
+     "answer": 0,
+     "why": "Aplicação pronta acessada por browser é SaaS (slide 43 cita CRM, redes sociais, automação de escritório)."
+    },
+    {
+     "type": "open",
+     "q": "Compara cluster, grid e cloud quanto a recursos e orientação.",
+     "answer": "Cluster: recursos homogêneos, orientado à aplicação, gerenciamento local. Grid: recursos heterogêneos, geograficamente distribuídos, orientado à aplicação, gerenciamento por acordos. Cloud: recursos heterogêneos, orientada a serviços, sob demanda, gerenciamento local com SLA."
+    }
+   ]
+  },
+  {
+   "id": "intro-09",
+   "title": "Sistemas de informação distribuídos: Request/Reply e Transações",
+   "pages": [
+    46,
+    51
+   ],
+   "explain": "**Request/Reply**: baseado no paradigma **cliente/servidor**. A **resposta no nível da aplicação** pode servir de **ack** do protocolo de rede, o que o torna simples e eficiente. Exemplos: acesso Web e **RPC**.\n\n**Transação distribuída**: uma transação que ativa operações em **servidores diferentes**. Um servidor atua como **coordenador**, os demais como **participantes**. Há um protocolo para os servidores decidirem **em conjunto, por votação**, se a transação pode ser efetivada (commit) ou precisa ser cancelada. Ex.: passagens aéreas, bancos.\n\n**ACID** (slide 48) - todas as transações devem respeitar:\n- **Atomicidade**: ou conclui com sucesso, ou não é realizada (tudo ou nada).\n- **Consistência**: depois de finalizada, o sistema fica num estado consistente.\n- **Isolamento**: pode executar sem interferência de outras.\n- **Durabilidade**: dados alterados são gravados em armazenamento persistente.\n\n**Tipos de transação** (figura do slide 49):\n- **Plana**: o cliente T acessa os servidores X, Y e Z. Conclui cada requisição **antes de passar para a próxima** (sequencial). Se usa locks, uma transação só espera **um objeto por vez**.\n- **Aninhada**: a transação de nível superior abre **subtransações** (T1, T2), que abrem outras (T11, T12, T21, T22), em vários servidores (M, N, P). Subtransações do mesmo nível podem rodar **concorrentemente ou em paralelo**. Exige **protocolos de confirmação (commit)**.",
+   "example": "Transferência bancária de A para B, em dois bancos diferentes: debitar em A e creditar em B. **Atomicidade**: se o crédito falhar, o débito precisa ser desfeito. O coordenador pergunta aos dois participantes \"podes efetivar?\"; só se ambos votarem sim ele manda efetivar. Se um votar não, cancela tudo.\n\nPlana vs aninhada: comprar uma viagem. Plana: reserva voo, depois hotel, depois carro, um de cada vez. Aninhada: a viagem (T) abre \"voo\" (T1) e \"hospedagem\" (T2); hospedagem abre \"hotel\" (T21) e \"transfer\" (T22) que podem rodar em paralelo.",
+   "trap": "Erro comum: dizer que a transação plana é paralela. Ela é **sequencial** (conclui uma requisição antes da próxima). O paralelismo possível está na **aninhada**. Outra pegadinha: confundir **Consistência** (estado válido) com **Isolamento** (sem interferência) e **Durabilidade** (persistência).",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Qual propriedade ACID garante que, se parte da transação falhar, nada fica aplicado?",
+     "options": [
+      "Durabilidade",
+      "Isolamento",
+      "Consistência",
+      "Atomicidade"
+     ],
+     "answer": 3,
+     "why": "Atomicidade é 'tudo ou nada'. Durabilidade é persistência, isolamento é ausência de interferência."
+    },
+    {
+     "type": "mc",
+     "q": "Qual a principal diferença entre transação plana e aninhada?",
+     "options": [
+      "Aninhada pode ter subtransações em paralelo; plana faz requisições em sequência",
+      "Plana usa mais servidores",
+      "Aninhada não usa commit",
+      "Plana permite subtransações concorrentes"
+     ],
+     "answer": 0,
+     "why": "Plana é sequencial; aninhada tem hierarquia de subtransações que podem rodar concorrentemente e exige protocolos de commit."
+    },
+    {
+     "type": "open",
+     "q": "Qual o papel do coordenador e dos participantes numa transação distribuída?",
+     "answer": "O coordenador (um dos servidores) conduz o protocolo; os participantes são os demais servidores envolvidos. Eles se comunicam, em geral por votação, para decidir em conjunto se a transação é efetivada (commit) ou cancelada, preservando a atomicidade."
+    }
+   ]
+  },
+  {
+   "id": "intro-10",
+   "title": "Message-Oriented Middleware (MOM): ZeroMQ, Kafka e filas",
+   "pages": [
+    52,
+    56
+   ],
+   "explain": "**MOM** permite o **armazenamento temporário de mensagens** entre transmissor e receptor, via **filas**. Dá suporte a **comunicação assíncrona persistente**: as mensagens duram minutos ou até horas. Isso difere de MPI ou sockets, em que a mensagem é **transitória** e só existe durante a comunicação.\n\nFluxo: o remetente **produz** uma mensagem e a deposita numa fila; o receptor é informado e a **retira**. Há **desacoplamento temporal e espacial**: remetente e receptor executam de forma independente, nem precisam estar online ao mesmo tempo.\n\nCaracterísticas (slide 53): o remetente só tem garantia de que a mensagem **entrou na fila do receptor** (não que foi lida). A mensagem precisa ser **endereçada** corretamente. Interface simples: primitivas **PUT, GET, POLL, Notify**. Processo é **bloqueante se a fila estiver vazia** (GET), mas o **poll é não bloqueante**. O sistema mantém um **mapeamento de filas** para localizá-las; o **serviço de nomeação é crucial**.\n\nExemplos:\n- **ZeroMQ**: assíncrono, suporta sockets TCP e RPC, **TTL por cliente para evitar deadlocks**, many-to-one, mensagem de setup, integra com outros middlewares (ex.: Apache Zookeeper).\n- **Kafka**: cluster com 3 ou mais nós; clientes **perguntam** se há mensagens; **tópicos divididos em partições**; trabalha com **Zookeeper** (partição, replicação, sincronização, orquestração); cada Kafka do cluster é um **broker**; cada mensagem tem um **offset**; consumidores são **stateful** (sabem seu offset).\n- Outros: RabbitMQ, CloudAMQP, ActiveMQ.",
+   "example": "Pedido num e-commerce: o site coloca \"pedido #123 criado\" numa fila. O serviço de estoque está fora do ar por 10 minutos. Quando volta, ele lê a fila e processa. O site não ficou travado esperando. É exatamente o desacoplamento no tempo.\n\nKafka: o tópico \"pedidos\" é dividido em 3 partições espalhadas por brokers. Um consumidor lê até o offset 500; se cair e voltar, retoma do 501, porque ele sabe seu offset.",
+   "trap": "Pegadinha: achar que o remetente tem garantia de que o receptor **processou**. A garantia é só de que a mensagem foi **inserida na fila**. Outra: confundir persistente (MOM) com transitória (MPI/sockets). E atenção: o professor escreve \"POOL\", mas a ideia é **poll** (consulta não bloqueante).",
+   "check": [
+    {
+     "type": "mc",
+     "q": "O que o remetente de um MOM tem garantido ao enviar uma mensagem?",
+     "options": [
+      "Que o receptor já a processou",
+      "Que o receptor a leu",
+      "Que ela foi inserida na fila do receptor",
+      "Que o receptor está online"
+     ],
+     "answer": 2,
+     "why": "Remetente e receptor são independentes; a única garantia é a inserção na fila."
+    },
+    {
+     "type": "mc",
+     "q": "Qual a diferença essencial entre MOM e MPI/sockets quanto à mensagem?",
+     "options": [
+      "MOM é transitório",
+      "MOM guarda a mensagem de forma persistente em filas; MPI/sockets é transitório",
+      "MPI usa filas persistentes",
+      "Não há diferença"
+     ],
+     "answer": 1,
+     "why": "No MOM as mensagens podem durar minutos ou horas. No MPI/sockets existem só durante o processo de comunicação."
+    },
+    {
+     "type": "open",
+     "q": "O que significa 'desacoplamento temporal e espacial' num MOM? Dá um exemplo.",
+     "answer": "Temporal: remetente e receptor não precisam estar ativos ao mesmo tempo, pois a fila guarda a mensagem. Espacial: não precisam se conhecer diretamente, só a fila. Ex.: o site enfileira um pedido e o serviço de estoque o processa depois, quando voltar ao ar."
+    }
+   ]
+  },
+  {
+   "id": "intro-11",
+   "title": "Computação ubíqua, móvel e pervasiva",
+   "pages": [
+    57,
+    61
+   ],
+   "explain": "Frase de Mark Weiser (slide 57): \"As tecnologias mais profundas são aquelas que **desaparecem**. Elas se integram à vida cotidiana até se tornarem indistinguíveis dela.\" Esse é o ideal da **computação ubíqua (Ubicomp)**.\n\nA figura do slide 58 mostra a evolução: **computação centralizada** (orientada à máquina, um computador para muitas pessoas), **pessoal** (um computador, uma pessoa), **móvel** (muitos dispositivos, uma pessoa) e **pervasiva/ubíqua** (integração transparente, muitos dispositivos para muitas pessoas).\n\n**Computação móvel**: amplia a capacidade de usar serviços computacionais **independentemente da localização**. Resulta da soma de **processamento + mobilidade + comunicação sem fio**. O usuário trabalha em deslocamento, usa equipamentos que carrega, pode acessar sessão remota (VNC, Terminal Server). Do ponto de vista de SD, **não há diferença básica entre móvel e ubíqua**.\n\n**Computação pervasiva**: a computação está presente, mas **invisível (ou imperceptível)**. O sistema **se adapta dinamicamente** às necessidades do usuário com base em informações coletadas do ambiente.",
+   "example": "Móvel: tu abres teu e-mail no celular no ônibus e depois no notebook na universidade. O foco é continuar acessando serviços onde estiveres.\n\nPervasiva: uma sala que ajusta luz e temperatura sozinha conforme quem entra e a hora do dia, sem ninguém apertar botão. Os sensores coletam do ambiente e o sistema se adapta, e o usuário nem percebe o computador.",
+   "trap": "Não confunda móvel com pervasiva. Móvel = o **usuário se move** e mantém o acesso; pervasiva = a computação é **invisível e se adapta ao contexto**. Mas, para SD, o professor afirma que não há diferença básica entre móvel e ubíqua, então não invente uma separação rígida na tua resposta.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "O que caracteriza a computação pervasiva?",
+     "options": [
+      "Acesso remoto via VNC",
+      "Computação presente porém invisível, adaptando-se ao ambiente",
+      "Uso exclusivo de mainframes",
+      "Dispositivos sempre conectados por cabo"
+     ],
+     "answer": 1,
+     "why": "Pervasiva = presente mas imperceptível, com adaptação dinâmica a partir de informações coletadas do ambiente."
+    },
+    {
+     "type": "mc",
+     "q": "A computação móvel é a soma de:",
+     "options": [
+      "Processamento + mobilidade + comunicação sem fio",
+      "Cloud + IoT + grid",
+      "Cluster + rede + cabo",
+      "Memória + disco + relógio"
+     ],
+     "answer": 0,
+     "why": "Os slides citam esses três ingredientes da computação móvel."
+    },
+    {
+     "type": "open",
+     "q": "Explica a evolução mostrada na figura do slide 58 (de centralizada a pervasiva).",
+     "answer": "Centralizada: um computador para muitas pessoas, orientada à máquina. Pessoal: um computador para uma pessoa, orientada à tarefa. Móvel: muitos dispositivos para uma pessoa, orientada ao usuário. Pervasiva/ubíqua: integração transparente, muitos dispositivos para muitas pessoas."
+    }
+   ]
+  },
+  {
+   "id": "intro-12",
+   "title": "Pervasivos: descoberta de serviços, falha do master e comparações",
+   "pages": [
+    62,
+    65
+   ],
+   "explain": "Em sistemas pervasivos, **os nós entram e saem da rede livremente**. Por isso a rede precisa dar suporte a **endereçamento e nomeação**, e a identificação de serviços é feita por **descoberta**, via **broadcast** ou busca num **servidor de serviços**: NIS, WINS, **LDAP** (estrutura hierárquica).\n\nComo funciona (modelo master/slaves, figura do slide 63): registro e pesquisa são feitos no **servidor mais próximo**; o **master mantém réplicas nos slaves**; os **slaves mantêm um proxy** para registro no master.\n\n**E se o master cair** (slide 63 pergunta, 64 responde)? Há **reestruturação**: um nó força uma **eleição de líder** para promover um slave a master (o algoritmo varia por implementação). Depois: os nós que consultavam o master antigo buscam o servidor mais próximo; o novo master remove o antigo da sua réplica master e atualiza os slaves; os slaves atualizam o endereçamento no proxy para registrar no novo master.\n\n**Comparação** (slide 65): **SD** = coleção de componentes distribuídos em computadores ligados por rede. **Computação móvel** = usar serviços independentemente da localização, sem considerar as modificações durante o movimento. **Ubíqua** (que evoluiu para **Edge Computing**) = obter informação do ambiente em que está incorporada e usá-la para construir dinamicamente modelos de computação.",
+   "example": "Teu celular entra numa rede e quer achar a impressora. Ele faz **broadcast** perguntando \"quem oferece impressão?\" ou consulta o servidor de serviços (LDAP) mais próximo. Se o servidor principal (master) cair, os servidores restantes fazem uma **eleição de líder**, um slave vira master, e as consultas seguem sem o usuário perceber.",
+   "trap": "Pegadinha: achar que o master caído \"para o sistema\". O ponto do slide é que existe **eleição de líder + reconfiguração**, justamente para tolerar essa falha. Outra: o proxy é do **slave para o master** (registro), não o contrário.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "O que acontece quando o servidor master cai nesse modelo?",
+     "options": [
+      "O sistema para definitivamente",
+      "Os clientes passam a usar broadcast para sempre",
+      "Ocorre eleição de líder: um slave vira master e os demais se atualizam",
+      "Os slaves se desligam"
+     ],
+     "answer": 2,
+     "why": "O slide 64 descreve a reestruturação: eleição de líder, novo master atualiza réplicas e slaves atualizam o proxy."
+    },
+    {
+     "type": "mc",
+     "q": "Por que serviços de descoberta (broadcast, LDAP) são necessários em sistemas pervasivos?",
+     "options": [
+      "Porque os nós podem entrar e sair da rede livremente",
+      "Porque a rede é sempre fixa",
+      "Porque não existe endereçamento",
+      "Porque os dispositivos são idênticos"
+     ],
+     "answer": 0,
+     "why": "Como os nós são voláteis, não dá para fixar a lista de serviços; é preciso descobri-los dinamicamente."
+    },
+    {
+     "type": "open",
+     "q": "Descreve a diferença entre computação móvel e ubíqua conforme o slide de comparação.",
+     "answer": "Móvel é poder usar serviços computacionais independentemente da localização (sem considerar mudanças durante o movimento). Ubíqua (que evoluiu para edge computing) é obter informação do ambiente em que está incorporada e usá-la para construir dinamicamente modelos de computação."
+    }
+   ]
+  },
+  {
+   "id": "intro-13",
+   "title": "Introdução à IoT",
+   "pages": [
+    66,
+    68
+   ],
+   "explain": "**IoT (Internet das Coisas)**: termo cunhado em **1999 por Kevin Ashton**. É vista como um **meio para a computação ubíqua**.\n\nCaracterísticas (slide 66): o meio de conexão é a **Internet**; **virtualmente qualquer objeto** pode ser um dispositivo; a comunicação ocorre **entre objetos físicos ou virtuais** e destes com a Internet ou **Fog**; são **gerenciados via Internet**; **coletam informações** e as repassam ao sistema; alguns dispositivos atuais já **processam IA**.\n\nTipos de dispositivos (figura do slide 67): **Smart Cars, Laptops, Smart Homes, Smart Sensors, Smartphones, Wearable Devices**.\n\nLigação com o resto da matéria: IoT é fonte de dados de sistemas pervasivos e leva a arquiteturas híbridas (edge/fog/cloud).",
+   "example": "Casa inteligente: sensor de presença liga a lâmpada, o termostato lê a temperatura e manda para um serviço na nuvem, e teu relógio (wearable) manda batimentos. Todos são \"coisas\" conectadas pela Internet, coletando informação e repassando ao sistema.",
+   "trap": "Não diga que IoT é só \"celulares\". O slide inclui carros, sensores, casas inteligentes, wearables. E o ano/autor (1999, Kevin Ashton) costumam cair como pergunta objetiva.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Quem cunhou o termo Internet das Coisas e quando, segundo o slide?",
+     "options": [
+      "Mark Weiser, 1991",
+      "Kevin Ashton, 1999",
+      "Tanenbaum, 1985",
+      "Buyya, 2000"
+     ],
+     "answer": 1,
+     "why": "O slide diz: termo cunhado em 1999 por Kevin Ashton. Weiser é da computação ubíqua."
+    },
+    {
+     "type": "open",
+     "q": "Descreve três características de dispositivos IoT segundo o slide.",
+     "answer": "Conectam-se pela Internet; podem ser virtualmente qualquer objeto, físico ou virtual; coletam informações e repassam ao sistema; são gerenciados via Internet; alguns já processam IA."
+    }
+   ]
+  },
+  {
+   "id": "intro-14",
+   "title": "Tipos de comunicação e semânticas de entrega",
+   "pages": [
+    69,
+    72
+   ],
+   "explain": "A comunicação em SD tem equivalência estrutural com o **modelo OSI**: ela acontece **entre processos**, e cada camada representa uma pilha de protocolos.\n\n**Tipos de comunicação** (tabela do slide 70):\n- **Persistente**: a mensagem fica **armazenada no middleware em meio persistente**. O sender deposita no canal; o receiver remove **a qualquer instante** (não precisa estar online).\n- **Transitória**: armazenada no middleware **só durante a comunicação** (store-and-forward). O receiver **deve estar online** para receber.\n- **Síncrona**: o sender **aguarda confirmação** depois de submeter; **bloqueia**; o receiver deve enviar **ACK**.\n- **Assíncrona**: o sender **continua imediatamente**; **não bloqueante**.\n\nPersistente/transitória falam de **por quanto tempo o middleware guarda a mensagem**; síncrona/assíncrona falam de **se o remetente espera**. São eixos diferentes e combináveis.\n\n**Semânticas de entrega** (slide 72), útil para RPC com falhas:\n- **Talvez (maybe)**: a chamada pode ter sido executada ou não; sem resposta até o deadline, não há certeza.\n- **Pelo menos uma vez (at-least-once)**: o invocador recebe resultado ou informação de falha. Há **retransmissões** e **filtro de duplicatas** no servidor.\n- **No máximo uma vez (at-most-once)**: o chamador recebe um resultado ou o executor sabe que nenhum resultado foi recebido. **Garantia de execução só uma vez no servidor**.",
+   "example": "E-mail: o servidor guarda tua mensagem até o destinatário abrir (persistente, assíncrona). Já uma ligação telefônica é transitória e síncrona: se o outro lado não atende na hora, a \"mensagem\" se perde.\n\nSemânticas: transferência bancária via RPC. Mandas \"debitar R$100\" e a resposta não chega. Com **talvez**, tu não sabes se debitou. Com **pelo menos uma vez**, o cliente reenvia até receber resposta; se o servidor não filtrar duplicatas, pode debitar duas vezes. Com **no máximo uma vez**, o servidor reconhece a requisição repetida e não reexecuta.",
+   "trap": "Confusão comum: achar que síncrono = persistente. São eixos independentes. Outra: **pelo menos uma vez** pode executar mais de uma vez (por isso precisa de filtro de duplicatas e de operações idempotentes), enquanto **no máximo uma vez** garante **no máximo uma**, não \"exatamente uma\".",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Qual semântica garante que o procedimento executa só uma vez no servidor?",
+     "options": [
+      "Talvez",
+      "Pelo menos uma vez",
+      "No máximo uma vez",
+      "Persistente"
+     ],
+     "answer": 2,
+     "why": "A semântica 'no máximo uma vez' garante que o procedimento executa no máximo uma vez. 'Pelo menos uma vez' pode repetir a execução via retransmissão."
+    },
+    {
+     "type": "mc",
+     "q": "Na comunicação transitória (store-and-forward), o receptor:",
+     "options": [
+      "Pode ler a mensagem a qualquer instante",
+      "Deve estar online para receber a mensagem",
+      "Nunca precisa responder",
+      "Bloqueia o remetente"
+     ],
+     "answer": 1,
+     "why": "Na transitória, a mensagem só existe enquanto a comunicação ocorre, então o receptor precisa estar online. Poder ler a qualquer instante é a persistente."
+    },
+    {
+     "type": "open",
+     "q": "Diferencia comunicação persistente de síncrona (elas respondem perguntas diferentes).",
+     "answer": "Persistente/transitória: por quanto tempo o middleware guarda a mensagem (persistente guarda em meio persistente até o receptor retirar). Síncrona/assíncrona: se o remetente bloqueia esperando confirmação ou continua imediatamente. São independentes."
+    }
+   ]
+  },
+  {
+   "id": "intro-15",
+   "title": "Unicast, broadcast, multicast e métodos de sincronização (RPC)",
+   "pages": [
+    73,
+    77
+   ],
+   "explain": "**Tipos de transmissão** (figura do slide 73): **Unicast** (P2P) envia a **um** destinatário; **Broadcast** envia a **todos** da rede; **Multicast** envia a um **grupo selecionado** (o desenho mostra alguns receptores dentro de uma área tracejada).\n\n**Métodos de sincronização de mensagens** (slides 74-76), três pontos onde o remetente pode \"esperar\":\n1. O remetente **fica bloqueado até o middleware notificar que assumirá a transmissão**. Ex.: **RPC síncrono**. Na figura: cliente chama, **espera (Wait)**, o servidor processa o request e devolve a **resposta**, e só então o cliente volta (Return Call).\n2. O remetente espera **até a solicitação ser entregue ao destinatário**. Ex.: **RPC assíncrono sem resposta**.\n3. O remetente espera até a solicitação ser **totalmente processada** (o destinatário retorna resposta). Ex.: **RPC assíncrono com resposta**. Na figura: o cliente chama, recebe **ACK** rapidamente e **segue trabalhando**; depois o servidor devolve o resultado, que chega como **interrupção** para o cliente (com novo ACK).\n\n**Detalhe do RPC** (slide 77): o cliente chama algo como r = doit(a,b) em um **client stub**. O stub **monta a mensagem** (nome do procedimento e valores dos parâmetros), o SO a **envia pela rede**, o SO do servidor entrega ao **server stub**, que **desempacota** e faz a **chamada local** de \"doit\". O retorno volta pelo mesmo caminho via stub. Ou seja, o programador chama como se fosse local e o stub esconde a rede.",
+   "example": "Analogia: RPC síncrono é ligar para a pizzaria e ficar na linha até confirmarem o pedido pronto. RPC assíncrono com resposta é fazer o pedido, receber \"recebi\" (ACK), ir fazer outra coisa e depois ser avisado quando a pizza sai (interrupção).\n\nStub: tu escreves resultado = soma(3, 4). O client stub empacota \"soma, 3, 4\", manda pela rede; o server stub desempacota e chama a função soma real; devolve 7 pelo mesmo caminho.",
+   "trap": "Pegadinha: broadcast e multicast não são a mesma coisa: broadcast vai para **todos**, multicast só para quem **pertence ao grupo**. Outra: o stub NÃO é o servidor, é o intermediário que empacota/desempacota (marshalling) e faz a rede parecer invisível. No RPC assíncrono com resposta, o cliente **não** fica bloqueado todo o tempo: bloqueia só até o ACK.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "No RPC assíncrono com resposta, o que chega ao cliente depois do ACK inicial?",
+     "options": [
+      "Nada, ele precisa fazer polling",
+      "A resposta, como interrupção, quando o servidor termina",
+      "Outro request",
+      "O stub inteiro"
+     ],
+     "answer": 1,
+     "why": "A figura mostra o cliente recebendo ACK, seguindo seu trabalho, e depois uma interrupção com a resposta, seguida de novo ACK."
+    },
+    {
+     "type": "mc",
+     "q": "Qual a função do stub no RPC?",
+     "options": [
+      "Armazenar mensagens em disco",
+      "Empacotar/desempacotar a chamada para que a invocação remota pareça local",
+      "Eleger um líder",
+      "Fazer broadcast"
+     ],
+     "answer": 1,
+     "why": "Client stub monta a mensagem com procedimento e parâmetros; server stub desempacota e chama o procedimento local."
+    },
+    {
+     "type": "open",
+     "q": "Diferencia unicast, broadcast e multicast.",
+     "answer": "Unicast: um remetente para um destinatário específico. Broadcast: um remetente para todos os nós da rede. Multicast: um remetente para um grupo selecionado de receptores."
+    }
+   ]
+  },
+  {
+   "id": "intro-16",
+   "title": "Exemplo de RPC em Python, RMI e Garbage Collection",
+   "pages": [
+    78,
+    83
+   ],
+   "explain": "**Código Python (slides 78-79)**: uma classe **DBList** (servidor) com método append que adiciona um dado a uma lista; e uma classe **Client** cujo método append **monta a mensagem** (APPEND, data, dbList), **envia ao servidor** (chan.sendTo), **espera a resposta** (chan.recvFrom, bloqueante) e **devolve o resultado ao chamador**. Resumindo: é um RPC **síncrono** escrito à mão: empacota, envia, bloqueia esperando, retorna.\n\n**Passagem de parâmetros em sistemas baseados em objetos** (slide 80, figura): a Máquina A tem um objeto local O1 (referência local L1) e uma referência remota R1 para o objeto O2 da Máquina B. Ao fazer a invocação remota em C passando L1 e R1: o objeto **local é copiado** (passagem **por valor**, vira \"Copy of O1\" em C) e a **referência remota é copiada** (por referência, C passa a apontar para O2 também). Ideia: objetos locais viajam por cópia; objetos remotos são referenciados.\n\n**RMI (Remote Method Invocation)**: o RPC no contexto de **objetos distribuídos**. Programação orientada a objetos; todos os objetos têm **referência exclusiva** (não compartilham variáveis); um objeto se comunica invocando **métodos** de outro; as referências podem ser atribuídas a variáveis, passadas como argumento e devolvidas como resultado. A **interface remota** especifica **quais e como** métodos podem ser invocados.\n\n**Garbage Collection** (slide 83): objetos em desuso consomem memória e **não são apagados automaticamente**; a coleta de lixo trata isso. **Java suporta coleta de lixo distribuída**, baseada em **contagem de referência**: o processo associa um **proxy local** à invocação remota; quando o proxy não é mais necessário, é deletado localmente e o servidor limpa as referências.",
+   "example": "Contagem de referência: o objeto O2 no servidor tem 3 clientes com proxy apontando para ele (contagem 3). Quando cada cliente descarta seu proxy, a contagem cai (2, 1, 0). Ao chegar a zero, o servidor sabe que ninguém mais usa O2 e o coletor pode liberá-lo.\n\nPonte com o código: se tu chamas client.append(\"x\", lista) e o servidor demora, a linha da espera (recvFrom) bloqueia, e só depois o valor volta ao código que chamou.",
+   "trap": "Pegadinha: RMI não é \"outra coisa\" que RPC: é RPC aplicado a **objetos**. E \"garbage collection distribuída\" depende de **contagem de referência**; se um cliente cai sem avisar, o servidor pode ficar com a referência pendurada (por isso o custo de memória que o slide menciona).",
+   "check": [
+    {
+     "type": "mc",
+     "q": "No exemplo de código Python do slide, qual linha do Client implementa o comportamento síncrono?",
+     "options": [
+      "Montar msglst",
+      "O recvFrom que espera a resposta antes de retornar",
+      "O return self do servidor",
+      "O import de pickle"
+     ],
+     "answer": 1,
+     "why": "O cliente envia e depois bloqueia em recvFrom até a resposta chegar, só então retorna ao chamador."
+    },
+    {
+     "type": "mc",
+     "q": "O que é RMI em relação ao RPC?",
+     "options": [
+      "Um protocolo de e-mail",
+      "O RPC no contexto de objetos distribuídos, invocando métodos",
+      "Um algoritmo de eleição",
+      "Um tipo de nuvem"
+     ],
+     "answer": 1,
+     "why": "RMI está relacionada ao RPC, mas no contexto de objetos distribuídos: um objeto invoca métodos de outro por referência."
+    },
+    {
+     "type": "open",
+     "q": "Como funciona a coleta de lixo distribuída em Java segundo o slide?",
+     "answer": "Baseia-se em contagem de referências: o processo cliente tem um proxy local do objeto remoto; quando o proxy deixa de ser necessário é removido localmente, e o servidor, ao ver que ninguém mais referencia o objeto, o libera pelo garbage collection."
+    }
+   ]
+  },
+  {
+   "id": "intro-17",
+   "title": "MPI: o que é e metodologia de Foster",
+   "pages": [
+    84,
+    87
+   ],
+   "explain": "**MPI (Message Passing Interface)** surgiu em **1994** no **MPI Forum**, como **reação a estratégias proprietárias (patenteadas)** de troca de mensagens, com forte influência de **grids**. O objetivo: simplicidade, praticidade e eficiência, com uma **interface padronizada, independente do SO ou da interface de soquete/linguagem**.\n\nObjetivo de uso: **paralelizar aplicações por troca de mensagens** para obter **menor tempo de execução**. As mensagens são enviadas por **send/receive** via **biblioteca MPI**.\n\n**Metodologia de Ian Foster** (slides 86-87): na programação com MPI cuida-se de 4 estratégias:\n1. **Particionamento**: decompor o problema em **pequenas tarefas**.\n2. **Comunicação**: determinar as estruturas e algoritmos necessários para a comunicação.\n3. **Clustering (aglomeração)**: combinar tarefas em tarefas maiores, para **ganhar desempenho e reduzir custo de comunicação**.\n4. **Mapeamento**: **distribuir as tarefas aos processadores**.\n\nÉ um roteiro de projeto: primeiro pensar em paralelismo máximo (quebrar tudo) e depois ajustar à máquina real (agrupar e mapear).",
+   "example": "Somar 1 milhão de números com 4 processadores. **Particionamento**: cada número vira uma micro-tarefa. **Comunicação**: os resultados parciais precisam ser reunidos. **Clustering**: agrupa em 4 blocos de 250 mil, para não gastar mensagens por número. **Mapeamento**: cada bloco vai para um dos 4 processadores.",
+   "trap": "Cuidado com a ordem e o sentido: **clustering** não é \"cluster de computadores\", aqui é **agrupar tarefas pequenas em maiores**. E o MPI **não** é uma linguagem: é uma biblioteca/padrão de troca de mensagens.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Qual a ordem correta das etapas de Foster?",
+     "options": [
+      "Mapeamento, comunicação, clustering, particionamento",
+      "Comunicação, particionamento, mapeamento, clustering",
+      "Particionamento, comunicação, clustering, mapeamento",
+      "Clustering, particionamento, comunicação, mapeamento"
+     ],
+     "answer": 2,
+     "why": "A ordem dos slides é: particionamento, comunicação, clustering, mapeamento."
+    },
+    {
+     "type": "mc",
+     "q": "Por que o MPI foi criado em 1994?",
+     "options": [
+      "Para substituir TCP",
+      "Como reação a estratégias proprietárias de troca de mensagens, padronizando a interface",
+      "Para criar a nuvem",
+      "Para eliminar bibliotecas"
+     ],
+     "answer": 1,
+     "why": "O MPI Forum buscou uma interface padronizada, independente de SO e linguagem, contra soluções patenteadas."
+    },
+    {
+     "type": "open",
+     "q": "Explica por que, na metodologia de Foster, se faz clustering depois de particionar.",
+     "answer": "Particionar gera muitas tarefas pequenas (máximo paralelismo), mas isso aumenta a comunicação. O clustering agrupa tarefas em tarefas maiores para reduzir o custo de comunicação em relação ao processamento, melhorando speedup e eficiência na máquina real."
+    }
+   ]
+  },
+  {
+   "id": "intro-18",
+   "title": "Foster em detalhe: particionamento, comunicação, clustering e mapeamento",
+   "pages": [
+    88,
+    91
+   ],
+   "explain": "**Particionamento**: queremos **muitas tarefas** (permite usar mais processadores), com **máximo balanceamento de carga** e **mínima comunicação**. Estratégias: **divisão de dados** (as tarefas são **idênticas**, cada uma com um pedaço dos dados) ou **divisão funcional** (as tarefas são **distintas**, cada uma com uma função).\n\n**Comunicação**: identificar com precisão o **fluxo de informação** entre processos (depende do particionamento), analisar o **número de comunicações por processo** e o **tamanho das mensagens**. **Comunicação homogênea = menos espera e maior speedup**. Estratégias: **sobrepor** comunicação (paralelismo de processos de comunicação, cuidando da banda) e usar **threads** para tarefas de comunicação diferentes.\n\n**Clustering**: criar **tarefas maiores** agrupando as menores. **Reduz a concorrência**, mas **melhora a razão entre custo de comunicação e processamento**, o que melhora speedup e eficiência. Aplica-se quando **nº de tarefas >> nº de processadores**, e há casos específicos com tarefas < processadores.\n\n**Mapeamento**: em interconexões mais complexas é **mais difícil e muito importante**; é mais fácil quando todos os nós têm o mesmo custo de comunicação. Dica: considerar **nós próximos** para tarefas que se comunicam muito. Estratégias: topologias de processos adaptáveis (dependem da biblioteca MPI) e uso de **DAGs** (grafos acíclicos dirigidos).",
+   "example": "Processar 1000 imagens em 4 máquinas. **Divisão de dados**: cada máquina aplica o mesmo filtro em 250 imagens (tarefas idênticas). **Divisão funcional**: uma máquina lê, outra redimensiona, outra aplica filtro, outra salva (tarefas distintas, tipo linha de produção).\n\nMapeamento: duas tarefas que trocam muitas mensagens vão para máquinas **vizinhas** na rede, para reduzir latência.",
+   "trap": "Armadilha: achar que \"mais tarefas sempre é melhor\". Clustering existe justamente porque tarefas demais geram **comunicação demais**. Outra: divisão de dados = tarefas **idênticas**; divisão funcional = tarefas **distintas**, não inverta.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Divisão funcional no particionamento significa:",
+     "options": [
+      "Todas as tarefas iguais, com dados diferentes",
+      "Tarefas distintas, cada uma com uma função",
+      "Agrupar tarefas",
+      "Enviar mensagens por broadcast"
+     ],
+     "answer": 1,
+     "why": "Funcional = tarefas distintas. Divisão de dados = tarefas idênticas sobre partes diferentes dos dados."
+    },
+    {
+     "type": "mc",
+     "q": "Qual o benefício do clustering?",
+     "options": [
+      "Aumentar a concorrência",
+      "Melhorar a razão entre custo de comunicação e processamento",
+      "Eliminar o particionamento",
+      "Substituir o mapeamento"
+     ],
+     "answer": 1,
+     "why": "Agrupar tarefas reduz a concorrência, mas melhora a razão comunicação/processamento, aumentando speedup e eficiência."
+    },
+    {
+     "type": "open",
+     "q": "Por que o mapeamento é mais difícil em arquiteturas com interconexão complexa?",
+     "answer": "Porque o custo de comunicação entre nós varia. É preciso colocar tarefas que se comunicam muito em nós próximos; quando todos têm o mesmo custo de comunicação, fica mais fácil."
+    }
+   ]
+  },
+  {
+   "id": "intro-19",
+   "title": "Operações MPI, exemplo em C e outros middlewares",
+   "pages": [
+    92,
+    95
+   ],
+   "explain": "**Operações padrão do MPI** (slide 92) variam em duas dimensões: **com bloqueio** e **sem bloqueio** (prefixo I de \"immediate\"), e quanto à semântica:\n\n- **Genéricas**: **MPI_Send** bloqueia até a mensagem estar em trânsito/entregue e o buffer do remetente livre. **MPI_Isend** retorna **imediatamente** e dá um identificador de comunicação, verificado depois com **MPI_Wait** ou **MPI_Test**.\n- **Síncronas**: **MPI_Ssend** sincroniza remetente e destinatário; só retorna quando a mensagem foi **entregue ao destinatário**. **MPI_Issend** é a versão não bloqueante.\n- **Com buffer**: **MPI_Bsend** o remetente aloca explicitamente um buffer MPI; retorna quando os dados foram **copiados** para esse buffer. **MPI_Ibsend** é a não bloqueante.\n- **Prontas**: **MPI_Rsend** retorna quando o buffer da aplicação pode ser reutilizado; o programador **garante** que o destinatário está pronto. **MPI_Irsend** é a não bloqueante.\n\n**Exemplo em C** (slides 93-94): cada processo obtém seu **id (rank)** com MPI_Comm_rank e o total de processos com MPI_Comm_size. Se **id == 0**, preenche \"Ola Mundo\" e faz um laço enviando com **MPI_Send** para todos os outros; os demais executam **MPI_Recv** do processo 0. Todos imprimem \"Sou o processo i: mensagem\" e terminam com **MPI_Finalize**. É o padrão **SPMD**: um mesmo programa, comportamentos diferentes conforme o rank.\n\n**Outros middlewares** (slide 95): CORBA, Enterprise JavaBeans, Fractal (detalhes no cap. 8 de Coulouris).",
+   "example": "Leitura do exemplo: com 4 processos, o rank 0 envia \"Ola Mundo\" 3 vezes (para 1, 2 e 3). Os ranks 1, 2 e 3 bloqueiam em MPI_Recv até receber. No fim, cada processo imprime uma linha, e o rank 0 também imprime, pois printf está fora do if/else.\n\nTrocando MPI_Send por MPI_Isend, o rank 0 não ficaria esperando; mas então ele precisaria usar MPI_Wait antes de reutilizar o buffer da mensagem.",
+   "trap": "Pegadinha: **Send** (\"genérico\") não garante que o receptor recebeu; só que o buffer pode ser reutilizado. Quem garante **entrega** é o **Ssend**. E **Isend** retornar rápido não significa que a mensagem foi enviada: é preciso verificar com Wait/Test.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Qual função só retorna quando a mensagem foi entregue ao destinatário?",
+     "options": [
+      "MPI_Isend",
+      "MPI_Bsend",
+      "MPI_Rsend",
+      "MPI_Ssend"
+     ],
+     "answer": 3,
+     "why": "MPI_Ssend é a síncrona: remetente e destinatário se sincronizam. Isend retorna imediato; Bsend retorna após copiar para buffer MPI."
+    },
+    {
+     "type": "mc",
+     "q": "No exemplo em C, o que o processo de rank diferente de 0 faz?",
+     "options": [
+      "Envia mensagens aos outros",
+      "Executa MPI_Recv para receber a mensagem do processo 0",
+      "Nada, termina direto",
+      "Executa MPI_Init de novo"
+     ],
+     "answer": 1,
+     "why": "O else do código faz MPI_Recv da mensagem enviada pelo processo 0."
+    },
+    {
+     "type": "open",
+     "q": "Qual a diferença entre MPI_Send e MPI_Isend e como se verifica o término do segundo?",
+     "answer": "MPI_Send é bloqueante (retorna quando o buffer do remetente pode ser reutilizado); MPI_Isend retorna imediatamente com um identificador. Depois verifica-se o estado com MPI_Wait (espera) ou MPI_Test (testa sem bloquear)."
+    }
+   ]
+  },
+  {
+   "id": "intro-20",
+   "title": "Modelo de falhas: omissão, colapso, arbitrária e temporização",
+   "pages": [
+    96,
+    100
+   ],
+   "explain": "No modelo de falhas, **tanto processos quanto o canal de comunicação podem falhar**.\n\n**Falhas por omissão**: um processo ou canal **não executa as ações que deveria**.\n- **Processo**: **entra em colapso**, para e não executa mais nenhum passo. Detecta-se pelo fato de **deixar de responder**, com **timeouts**. O slide 97 pergunta: qual o problema dessa abordagem? Resposta: **timeout não distingue** processo parado de processo apenas lento ou de rede congestionada/mensagem perdida. Pode haver falso positivo.\n- **Comunicação**: o canal não conclui o transporte de um buffer de a para b. Detecta-se pela perda de mensagem: **omissão de envio** (entre o remetente e o buffer de envio), **omissão de recebimento** (entre o buffer de recepção e o destinatário), **omissão de canal** (no meio).\n\n**Classes de falhas** (slide 99):\n- **Parada por falha** (fail-stop): processo para e permanece parado, mas **outros podem detectar**.\n- **Colapso (crash)**: processo para e permanece parado, **outros não podem detectar**.\n- **Omissão** (canal): mensagem entra no buffer de envio e nunca chega ao de destino.\n- **Omissão de envio** / **de recebimento** (processo).\n- **Arbitrária (bizantina)**: processo ou canal com comportamento **arbitrário**.\n\n**Falhas de temporização** (slide 100): **Relógio** (o relógio local passa do limite de desvio em relação ao tempo físico); **Desempenho de processo** (passa do limite do intervalo entre duas etapas); **Desempenho de canal** (a transmissão demora mais que o limite).",
+   "example": "Teu cliente manda um pedido e não recebe resposta em 5 s (timeout). Possibilidades: (a) o servidor caiu (colapso); (b) a mensagem se perdeu na rede (omissão de canal); (c) o servidor está só lento (falha de desempenho); (d) a resposta foi perdida na volta. O cliente **não consegue saber qual** só olhando o timeout. É por isso que a detecção por timeout é problemática.",
+   "trap": "A diferença entre **parada por falha** e **colapso** cai muito: nas duas o processo para, mas na primeira os outros **detectam** e na segunda **não**. Outra: falha de temporização **não é omissão**: nela a ação acontece, só que **fora do tempo** limite. Falha **arbitrária** é a pior, pois o componente pode fazer qualquer coisa.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Qual a diferença entre 'parada por falha' e 'colapso'?",
+     "options": [
+      "Na parada por falha o processo continua ativo",
+      "Na parada por falha outros processos podem detectar a falha; no colapso, não",
+      "Colapso afeta só canais",
+      "São idênticas"
+     ],
+     "answer": 1,
+     "why": "Ambas deixam o processo parado, mas só na parada por falha a falha é detectável pelos demais."
+    },
+    {
+     "type": "mc",
+     "q": "Qual o problema de detectar falha de processo apenas com timeout?",
+     "options": [
+      "Timeout é sempre muito curto",
+      "Não distingue processo falho de lento ou mensagem perdida, gerando falsos alarmes",
+      "Timeout só funciona em P2P",
+      "Timeout consome memória"
+     ],
+     "answer": 1,
+     "why": "A ausência de resposta pode ter várias causas (colapso, lentidão, perda de mensagem), então o timeout só é uma suspeita."
+    },
+    {
+     "type": "mc",
+     "q": "Uma transmissão que demora mais que o limite definido é uma falha de:",
+     "options": [
+      "Omissão de canal",
+      "Colapso",
+      "Desempenho de canal (temporização)",
+      "Arbitrária"
+     ],
+     "answer": 2,
+     "why": "A mensagem chega, mas fora do prazo: falha de temporização por desempenho do canal. Se nunca chegasse seria omissão."
+    },
+    {
+     "type": "open",
+     "q": "Diferencia omissão de envio, omissão de recebimento e omissão de canal.",
+     "answer": "Omissão de envio: o processo conclui o envio mas a mensagem não é inserida no buffer de envio. Omissão de canal: a mensagem entra no buffer de envio mas se perde no meio de comunicação e nunca chega ao buffer de recepção. Omissão de recebimento: a mensagem chega ao buffer de recepção, mas o processo não a recebe."
+    }
+   ]
+  },
+  {
+   "id": "intro-21",
+   "title": "Falha, erro e defeito; recuperação de erros",
+   "pages": [
+    101,
+    103
+   ],
+   "explain": "Três palavras que parecem sinônimas, mas na área têm significados precisos (Weber 2013):\n\n- **Falha (fault)**: a **causa** física ou algorítmica do erro. Vive no **universo físico**.\n- **Erro**: o sistema está em estado errôneo se o **processamento posterior a partir dele pode levar a um defeito**. Vive no **universo da informação**.\n- **Defeito (failure)**: **desvio da especificação**. Vive no **universo do usuário**. Defeitos **não podem ser tolerados, devem ser evitados**.\n\nA cadeia da figura (slide 102): **falha, que causa erro, que pode levar a defeito**. Tolerância a falhas busca **interromper essa cadeia antes do defeito**.\n\n**Recuperação de erros** (slide 103): para uma chamada ter sucesso, é preciso garantia de que a mensagem **chegou ao destino**. Estratégias:\n- **Retransmitir requisições** até receber resposta ou atingir um **deadline** (aí retorna falha).\n- **Evitar duplicatas**: **filtrar** no servidor as requisições repetidas.\n- **Retransmitir resultados**: reenviar resultados perdidos **sem reexecutar** o procedimento no servidor.\n\nIsso conecta com as semânticas de entrega: retransmissão + filtro de duplicatas dão a base do **at-least-once** e do **at-most-once**.",
+   "example": "Um bit na memória do servidor é danificado por defeito de hardware (**falha**: causa física). O programa lê o valor errado e calcula um saldo incorreto (**erro**: estado interno errado). O usuário vê o saldo errado na tela (**defeito**: o sistema desviou da especificação).\n\nRecuperação: o cliente pede \"debitar R$100\", a resposta se perde, ele reenvia. O servidor, ao reconhecer a requisição duplicada, não debita de novo e só reenvia o resultado guardado.",
+   "trap": "Pegadinha de prova: dizer que \"falha\" é o que o usuário vê. Não: o que o usuário vê é o **defeito**. A **falha** é a **causa**. A ordem é falha, erro, defeito. Outra: \"defeitos devem ser tolerados\". O slide diz o oposto: defeitos devem ser **evitados**; o que se tolera são falhas/erros.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Qual o termo para o desvio da especificação, percebido pelo usuário?",
+     "options": [
+      "Falha",
+      "Erro",
+      "Defeito",
+      "Timeout"
+     ],
+     "answer": 2,
+     "why": "Defeito (failure) é desvio da especificação, no universo do usuário. Falha é a causa; erro é o estado intermediário."
+    },
+    {
+     "type": "mc",
+     "q": "Qual a razão de filtrar duplicatas no servidor ao retransmitir requisições?",
+     "options": [
+      "Economizar banda",
+      "Evitar que a mesma requisição seja executada mais de uma vez",
+      "Eleger o master",
+      "Ordenar mensagens"
+     ],
+     "answer": 1,
+     "why": "Retransmitir pode entregar a mesma requisição duas vezes; sem filtro, o servidor reexecutaria a operação (ex.: debitar duas vezes)."
+    },
+    {
+     "type": "open",
+     "q": "Explica a cadeia falha, erro e defeito com um exemplo.",
+     "answer": "Falha é a causa física ou algorítmica (ex.: bit corrompido); erro é o estado errôneo resultante, que pode levar a defeito (ex.: cálculo usando valor errado); defeito é o desvio da especificação percebido pelo usuário (ex.: saldo errado exibido)."
+    }
+   ]
+  },
+  {
+   "id": "intro-22",
+   "title": "Comunicação em grupo: Multicast, motivações e tipos",
+   "pages": [
+    104,
+    108
+   ],
+   "explain": "**Multicast (difusão seletiva)**: enviar a **mesma mensagem a vários processos**. No nível de aplicação os nós se organizam num **overlay**.\n\n**Por que não usar só send/receive ponto a ponto?** (slide 105): é menos conciso, exige um **loop** de sends e receives, **não dá certas garantias** que a aplicação pode precisar, cada mensagem é tratada **de forma independente** e não há garantia sobre o **grupo** de mensagens.\n\n**Motivos para usar multicast** (106-107): oferece garantias de entrega e **ordenação**; **notificação de eventos** a todos os clientes; **replicação de dados** (requisição enviada a todas as réplicas, todas executam; ou atualiza o master e as demais por multicast); **localização/descoberta de recursos** (pedido enviado à rede toda). Resultado: **tolerância a falhas por replicação** e melhor desempenho.\n\n**Multicast IP** (slide 108): endereços **224.x.x.x (IPv4)** e **FF00::/8 (IPv6)**; um único datagrama vai a um grupo; participação **dinâmica**; o **remetente não conhece os destinatários nem o tamanho do grupo**; **quem não é membro também pode enviar**; usa **UDP**. Modelo de falhas: **sofre omissão**, sem garantia de entrega a um membro específico, mensagens podem chegar **fora de ordem**. É chamado de **multicast não confiável**. Exemplo: protocolo **NTP**.",
+   "example": "Sistema com 3 réplicas de um banco de dados. Com send ponto a ponto, o cliente escreveria um loop enviando a cada réplica, e se falhar no meio, algumas réplicas ficam com o dado e outras não. Com multicast, uma única operação envia ao grupo (e, no confiável, com garantias). Também serve para \"quem tem o arquivo X?\" enviado à rede toda.\n\nMulticast IP é como uma rádio: quem sintonizou no canal (grupo) escuta, o emissor não sabe quem ouve, e algumas mensagens podem se perder.",
+   "trap": "Pegadinha: achar que multicast IP é confiável. Ele usa **UDP** e é **não confiável** (sofre omissão, sem ordem garantida). Confiabilidade e ordenação são acrescentadas num multicast **confiável**, visto a seguir. Outra: para enviar a um grupo multicast **não é preciso ser membro**.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Qual das alternativas descreve corretamente o multicast IP?",
+     "options": [
+      "Usa TCP e garante ordem",
+      "Usa UDP, sofre omissão e não garante ordem (não confiável)",
+      "Exige que o remetente conheça todos os membros",
+      "Só permite membros enviarem"
+     ],
+     "answer": 1,
+     "why": "O slide 108: usa UDP, sofre falhas por omissão, mensagens podem chegar fora de ordem. Não exige conhecer destinatários nem ser membro para enviar."
+    },
+    {
+     "type": "mc",
+     "q": "Qual a principal desvantagem de usar loop de send/receive no lugar de multicast?",
+     "options": [
+      "Não funciona com UDP",
+      "Cada mensagem é independente, sem garantias sobre o grupo",
+      "É mais rápido, mas mais caro",
+      "Impede replicação"
+     ],
+     "answer": 1,
+     "why": "O slide aponta: mais código, loop de sends, sem garantias sobre o grupo de mensagens, cada uma tratada de forma independente."
+    },
+    {
+     "type": "open",
+     "q": "Cita duas aplicações do multicast e explica por quê ajudam.",
+     "answer": "Replicação de dados: a requisição vai a todas as réplicas, que executam o mesmo serviço, dando tolerância a falhas. Descoberta de serviços/recursos: o pedido de localização é enviado a toda a rede ou grupo. Também: propagação de notificações de eventos a todos os clientes."
+    }
+   ]
+  },
+  {
+   "id": "intro-23",
+   "title": "Multicast confiável, ordenação e gerência de grupo; revisão",
+   "pages": [
+    109,
+    116
+   ],
+   "explain": "**Requisitos para comunicação confiável** (slide 109):\n- **Confiabilidade**: garantia de que a mensagem é **entregue**.\n- **Integridade**: chega **não corrompida e sem duplicação**.\n- **Ordenação**: a ordem de envio é a mesma de recebimento.\n- **Acordo**: se a mensagem é entregue a um processo, é entregue a **todos os do grupo**.\n\nConfiabilidade + ordenação são exemplos de **Coordenação e Acordo** em SD.\n\n**Multicast confiável** (slide 110): usa **grupos de objetos** (instâncias da mesma classe que processam as mesmas invocações concorrentemente). Clientes não sabem das operações, só ativam operações locais via um **proxy do grupo**; participação dinâmica; parâmetros e resultados são empacotados via **RMI**. Garante ordenação (FIFO, causal, total).\n\n**Modelos de ordenação** (slide 111):\n- **FIFO**: se um processo envia m1 antes de m2, todos entregam nessa ordem (ordem **por remetente**).\n- **Causal**: se m1 **aconteceu antes** de m2 (m2 depende de m1), todos entregam m1 antes de m2.\n- **Total**: se um processo entregou m1 antes de m2, **todos os processos** entregam nessa mesma ordem (todos veem a mesma sequência, não importa qual).\n\n**Gerência de participação no grupo** (slide 112): interface para **criar e destruir grupos**, adicionar/remover processos; **detectar falhas de colapso** (excluir quem falhou ou ficou inacessível); **notificar** entradas e saídas; **expandir o endereçamento do grupo** por identificador, para decidir onde entregar a mensagem independentemente da partição.\n\nSlides 113-116: revisão (resumo dos temas: SD, taxonomia, tipos de SD, comunicação), bibliografia e encerramento. Nada novo para estudar.",
+   "example": "Réplicas de um banco de dados A e B recebem duas atualizações simultâneas de clientes diferentes: \"saldo = 100\" e \"saldo = 200\". Se A aplica 100 depois 200 e B aplica 200 depois 100, as réplicas divergem. A **ordem total** resolve: todas as réplicas entregam na mesma sequência, mesmo que a sequência escolhida não seja a \"real\".\n\n**Causal**: num fórum, a resposta \"concordo!\" só pode aparecer depois da pergunta original em todos os lugares. **FIFO**: duas mensagens do mesmo usuário aparecem na ordem em que ele as enviou.",
+   "trap": "Pegadinha clássica: FIFO, causal e total **não são equivalentes**. FIFO só olha a ordem **por remetente**; causal respeita **dependências** entre mensagens de remetentes distintos; total exige que **todos concordem na mesma ordem**, mesmo sem relação de causa. Outra: a ordem total **não** diz que seguiu a ordem de envio real, só que é igual para todos. Também: **acordo** significa \"todos ou ninguém\" dentro do grupo.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Uma mensagem de resposta precisa ser entregue depois da pergunta que a originou, em todos os processos. Qual ordenação garante isso?",
+     "options": [
+      "FIFO",
+      "Total",
+      "Causal",
+      "Nenhuma"
+     ],
+     "answer": 2,
+     "why": "Causal respeita a relação 'aconteceu antes'. FIFO só garante ordem por remetente e total só garante que todos veem a mesma ordem, não necessariamente a causal."
+    },
+    {
+     "type": "mc",
+     "q": "O que o requisito 'acordo' exige no multicast confiável?",
+     "options": [
+      "Que a mensagem chegue não corrompida",
+      "Que a mensagem seja entregue a todos os processos do grupo se for entregue a um",
+      "Que o remetente conheça o grupo",
+      "Que a mensagem seja entregue em ordem FIFO"
+     ],
+     "answer": 1,
+     "why": "Acordo: se a mensagem é entregue a um processo, então é entregue a todos os do grupo. Integridade é sobre corrupção/duplicação."
+    },
+    {
+     "type": "mc",
+     "q": "Qual a função do identificador de grupo na gerência de partições?",
+     "options": [
+      "Criptografar mensagens",
+      "Permitir decidir onde entregar a mensagem independentemente da partição",
+      "Eleger líder",
+      "Medir latência"
+     ],
+     "answer": 1,
+     "why": "O endereçamento do grupo por identificador permite entregar a mensagem ao grupo sem depender de qual partição o membro está."
+    },
+    {
+     "type": "open",
+     "q": "Compara ordem FIFO, causal e total com um exemplo de cada.",
+     "answer": "FIFO: mensagens do mesmo remetente são entregues na ordem de envio (ex.: duas mensagens de um usuário). Causal: se m1 aconteceu antes de m2 (m2 é resposta a m1), m1 é entregue antes de m2 em todos (ex.: pergunta e resposta num fórum). Total: todos os processos entregam as mensagens na mesma sequência (ex.: réplicas aplicando atualizações na mesma ordem)."
+    }
+   ]
+  }
+ ],
+ "final": [
+  {
+   "q": "Define sistema distribuído segundo Tanenbaum e Coulouris, e explica por que a ausência de memória comum e de relógio global gera dificuldades de projeto.",
+   "answer": "Tanenbaum: conjunto de CPUs independentes, sem memória comum, sem relógio global, que dá ao usuário a imagem de um único computador. Coulouris: componentes em computadores diversos, interligados por rede, que se comunicam e coordenam somente por troca de mensagens. Sem memória comum, a única forma de coordenação é por mensagens (com latência e perda possíveis); sem relógio global, é difícil ordenar eventos e sincronizar, o que gera problemas de sincronização e de ordenação, além de falhas independentes dos componentes."
+  },
+  {
+   "q": "Compara os estilos arquitetônicos cliente-servidor e P2P (Coulouris) quanto a centralização, escalabilidade e pontos de falha. Cita um exemplo de arquitetura híbrida.",
+   "answer": "Cliente-servidor é centralizado: clientes invocam servidores (que podem ser clientes de outros). É o mais usado, mas tem problemas de escalabilidade e é sensível a ponto único de falha. P2P é descentralizado: pares cooperam com as mesmas interfaces e funções semelhantes, com maior escalabilidade e sem ponto central. Híbridas combinam ambos (cloud e edge, funções diferentes, mais heterogeneidade, usam middleware), por exemplo edge intelligence e federated learning."
+  },
+  {
+   "q": "Explica a taxonomia de Flynn e classifique: (a) GPU com CUDA, (b) cluster de máquinas, (c) um PC antigo de 1 core. Depois explica a relação entre arquitetura paralela e SD.",
+   "answer": "Flynn cruza fluxo de instruções (single/multiple) e de dados (single/multiple): SISD, SIMD, MISD, MIMD. (a) GPU com CUDA: SIMD (mesma instrução sobre muitos dados, data-level parallelism). (b) Cluster: MIMD (cada processador com suas instruções e dados, thread-level parallelism). (c) PC de 1 core: SISD (máquina Von Neumann). MISD não tem representantes. Nem toda arquitetura paralela é um SD, mas todo SD é constituído de uma ou mais arquiteturas paralelas."
+  },
+  {
+   "q": "Compara cluster, grid e cloud (recursos, gerenciamento, orientação) e descreve os modelos IaaS, PaaS e SaaS indicando o que o cliente gerencia em cada um.",
+   "answer": "Cluster: recursos homogêneos, gerenciamento local, orientado à aplicação. Grid: recursos heterogêneos, geograficamente distribuídos e multi-institucionais, gerenciamento por acordos, orientado à aplicação. Cloud: heterogênea, sob demanda, gerenciamento com SLA, orientada a serviços. IaaS: o cliente gerencia desde o SO/servidor até a aplicação; a nuvem fornece infraestrutura (servidores, storage, rede, virtualização). PaaS: a nuvem fornece também runtimes e bancos; o cliente só gerencia a aplicação. SaaS: tudo é da nuvem; o cliente usa pelo browser. Tipos de cloud: privada, pública e híbrida."
+  },
+  {
+   "q": "O que é uma transação distribuída? Explica ACID e diferencia transação plana de aninhada.",
+   "answer": "Transação que ativa operações em servidores diferentes; um é coordenador, os outros participantes, e decidem em conjunto por votação se efetivam ou cancelam. ACID: atomicidade (tudo ou nada), consistência (estado consistente ao final), isolamento (sem interferência de outras), durabilidade (dados em armazenamento persistente). Plana: cada requisição concluída antes da próxima, sequencial. Aninhada: a transação abre subtransações em vários níveis, que podem executar concorrentemente ou em paralelo e exigem protocolos de commit."
+  },
+  {
+   "q": "Explica a diferença entre comunicação persistente, transitória, síncrona e assíncrona, e descreve como o MOM (ex.: Kafka) se enquadra.",
+   "answer": "Persistente: o middleware guarda a mensagem em meio persistente e o receptor a retira quando quiser. Transitória: a mensagem só existe durante a comunicação (store-and-forward), e o receptor precisa estar online. Síncrona: o remetente bloqueia esperando confirmação (ACK). Assíncrona: continua imediatamente. O MOM usa filas e fornece comunicação assíncrona persistente, com desacoplamento temporal e espacial; o remetente só tem garantia de que a mensagem entrou na fila. No Kafka, tópicos são particionados, brokers formam o cluster, cada mensagem tem offset e consumidores são stateful."
+  },
+  {
+   "q": "Descreve o funcionamento de um RPC (stubs), as semânticas de entrega (talvez, pelo menos uma vez, no máximo uma vez) e as estratégias de recuperação de erros.",
+   "answer": "O cliente chama a função no client stub, que empacota o nome do procedimento e parâmetros, envia pela rede; o server stub desempacota e faz a chamada local; o retorno volta pelos stubs. Semânticas: talvez (pode ou não ter executado), pelo menos uma vez (retransmite; pode executar mais de uma vez e exige filtro de duplicatas), no máximo uma vez (garante execução no máximo uma vez no servidor). Recuperação: retransmitir requisições até a resposta ou deadline, filtrar duplicatas no servidor e retransmitir resultados sem reexecutar."
+  },
+  {
+   "q": "Explica o modelo de falhas (omissão, colapso, arbitrária, temporização), distingue falha, erro e defeito e discute o problema de detectar falhas com timeout.",
+   "answer": "Processos e canais podem falhar. Omissão: não executa as ações previstas (envio, recebimento, canal). Parada por falha: processo para e outros detectam; colapso: para e ninguém detecta. Arbitrária: comportamento qualquer. Temporização: relógio fora do desvio, ou processo/canal acima do tempo limite. Falha é a causa física ou algorítmica; erro é o estado errôneo que pode levar a defeito; defeito é o desvio da especificação, que deve ser evitado. Com timeout, a ausência de resposta não diferencia processo parado de processo lento ou mensagem perdida, podendo gerar falso positivo."
+  }
+ ]
+}

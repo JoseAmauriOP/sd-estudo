@@ -1,0 +1,866 @@
+{
+ "sections": [
+  {
+   "id": "alg1-01",
+   "title": "O que são algoritmos distribuídos e como eles variam",
+   "pages": [
+    1,
+    7
+   ],
+   "explain": "Um algoritmo distribuído é um algoritmo que roda em **vários processos ao mesmo tempo**, cada um com a sua memória, e que só se coordenam **trocando mensagens**. O professor (seguindo Lynch 1997 e Tel 2000) lembra que esse conceito é enorme: vai de redes WAN/LAN até memória compartilhada em máquinas NUMA, e aparece em telecomunicações, computação científica, processamento distribuído de informação.\n\nO ponto central do slide 5 é que **\"algoritmo distribuído\" não é uma coisa só**. Dois algoritmos diferem em:\n\n- **IPC (comunicação entre processos):** memória compartilhada, mensagens ponto a ponto, em grupo, ou RPC.\n- **Modelo de tempo:** síncrono, assíncrono ou parcialmente síncrono (limites de tempo e relógios aproximados).\n- **Modelo de falhas:** o algoritmo precisa tolerar o quê? Parada de processador sem aviso, falhas arbitrárias, perda de mensagens?\n- **Problema resolvido:** alocação de recursos, consenso, controle de concorrência, detecção de deadlock, snapshots globais, sincronização...\n- **Topologia:** anel, grafo aleatório (Internet), árvore, mesh, hipercubo (típico de máquinas paralelas).\n- **Modo de programação:** código único (MPI), objetos distribuídos, cliente/servidor (RMI, CORBA, WS).\n\nPor que isso importa? Porque um algoritmo só é \"correto\" **dentro de um modelo**. Um algoritmo de eleição que funciona num anel síncrono sem falhas pode quebrar numa rede assíncrona com perda de mensagens. Antes de projetar ou avaliar, tu sempre precisas fixar o modelo.\n\nO slide 7 lista os problemas clássicos que o deck vai atacar: eleição de líder, exclusão mútua, alocação de recursos, comunicação, difusão e coleta, consenso, detecção de deadlock, geração de árvores, comunicação em grupo.",
+   "example": "Pega dois cenários e classifica pelos eixos do slide 5:\n\n- **Cenário A:** 5 servidores num anel, relógio comum, ninguém falha, cada um só manda mensagem ao vizinho da direita. Tempo = síncrono, topologia = anel, falhas = nenhuma, problema = eleição de líder.\n- **Cenário B:** milhares de máquinas na Internet, mensagens podem demorar e se perder, máquinas podem cair. Tempo = assíncrono, topologia = grafo qualquer, falhas = paradas e perda de mensagens.\n\nO \"mesmo problema\" (eleger um líder) tem soluções diferentes em A e B. Em A, rodadas simples bastam. Em B, ainda precisas lidar com falhas e ordem de chegada. Por isso o professor separa o deck em modelo síncrono (teórico, simples) e assíncrono (mais realista).",
+   "trap": "Não confunda **atividades** com **propriedades**. O slide 4 diz que a atividade comum é projetar, implementar e **analisar/avaliar** algoritmos. Em prova, quando pedirem \"como diferenciar algoritmos distribuídos\", a resposta é pelas propriedades (IPC, tempo, falhas, problema, topologia, programação), não por \"linguagem usada\". Outra pegadinha: \"parcialmente síncrono\" não é um meio-termo vago, é o modelo com **limites de tempo e relógios aproximados**.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Um colega diz: 'escrevi um algoritmo de eleição e funciona'. O que tu deves perguntar primeiro, segundo o slide 5?",
+     "options": [
+      "Em que linguagem está escrito?",
+      "Para qual modelo de tempo, falhas e topologia ele foi projetado?",
+      "Quantos processos ele usa no máximo?",
+      "Se ele usa RPC ou não."
+     ],
+     "answer": 1,
+     "why": "A correção de um algoritmo distribuído depende do modelo (tempo, falhas, topologia). As outras opções são detalhes menores; a linguagem nem aparece como propriedade."
+    },
+    {
+     "type": "mc",
+     "q": "Qual das alternativas descreve o modelo de tempo 'parcialmente síncrono'?",
+     "options": [
+      "Todos os processos executam o mesmo passo no mesmo instante.",
+      "Sem nenhuma restrição de tempo, velocidades arbitrárias.",
+      "Há limites de tempo e relógios aproximados.",
+      "Só o líder tem relógio."
+     ],
+     "answer": 2,
+     "why": "O slide define parcialmente síncrono como limites de tempo + relógios aproximados. A opção A é síncrono; B é assíncrono."
+    },
+    {
+     "type": "open",
+     "q": "Cite três eixos pelos quais dois algoritmos distribuídos podem diferir e dê um exemplo concreto de cada.",
+     "answer": "Ex.: IPC (memória compartilhada vs. troca de mensagens), modelo de falhas (parada sem aviso vs. falha arbitrária), topologia (anel vs. árvore/hipercubo). Outros válidos: modelo de tempo, problema resolvido, modo de programação."
+    }
+   ]
+  },
+  {
+   "id": "alg1-02",
+   "title": "Notação do modelo e comunicação síncrona (rounds)",
+   "pages": [
+    8,
+    10
+   ],
+   "explain": "Para analisar algoritmos o professor modela a rede como um **grafo G = (V, E)**: V são os nós (processos), E as arestas (canais). Vocabulário que cai em prova:\n\n- **n = |V|**: número de nós.\n- **out-nbrs(i)**: vizinhos para onde o nó i **envia** (setas saindo de i). **in-nbrs(i)**: vizinhos de quem i **recebe**.\n- **distance(i, j)**: comprimento do **menor** caminho de i até j.\n- **dim** (diâmetro): a **maior** distance(i, j) entre todos os pares. É o \"pior caso\" de quão longe uma informação precisa viajar.\n- **M**: alfabeto de mensagens; **null** = ausência de mensagem.\n- **msgs(i)**: gera as mensagens a enviar a partir do estado. **trans(i)**: calcula o novo estado a partir do estado atual e das mensagens recebidas.\n- **channel(i, j)**: o canal sobre a seta (i, j).\n\nNo **modelo síncrono** (teórico), tudo anda em **rounds** atômicos e sincronizados, cada um com 2 passos:\n\n1. **Passo 1:** cada processo gera mensagem para todas as saídas e coloca no canal (via msgs).\n2. **Passo 2:** cada processo faz a transição de estado (trans) usando o estado atual e as mensagens que estão nos canais de entrada, e **remove** essas mensagens.\n\nNo início, todos os estados são arbitrários e todos os canais estão vazios. O modelo é básico e **determinístico**, e pode ter **turnos vazios** (rounds em que ninguém manda nada).",
+   "example": "Execução sobre o grafo do slide 10 (arestas bidirecionais: 1-2, 1-3, 2-4, 2-5, 3-4, 4-5, 5-6).\n\n- **n = 6.**\n- **out-nbrs(2) = in-nbrs(2) = {1, 4, 5}**, ou seja 3 vizinhos (o canal é bidirecional, por isso out = in).\n- **distance(1, 4) = 2**: caminho 1 → 2 → 4 (ou 1 → 3 → 4). Não existe caminho de 1 passo.\n- **dim = 3**: por exemplo distance(1, 6) = 3 (1 → 2 → 5 → 6) e distance(3, 6) = 3 (3 → 4 → 5 → 6). Nenhum par precisa de 4 passos, então dim = 3.\n\nAgora um round: suponha que cada nó envia seu número ao vizinho. No passo 1, o nó 1 coloca \"1\" nos canais para 2 e 3. No passo 2, o nó 2 lê os canais de entrada (de 1, 4 e 5), atualiza seu estado e esvazia esses canais. Só depois começa o round seguinte.",
+   "trap": "**dim não é n.** Diâmetro é a maior distância mínima, não o número de nós. E **distance(i, j) é o menor caminho**, não qualquer caminho. Outra confusão comum: no síncrono, a mensagem enviada no round r é consumida **no mesmo round** (passo 2), por isso \"n rounds\" significa exatamente n voltas de relógio. Não confunda com o assíncrono, onde não há rounds.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "No grafo do slide 10, qual é a distance(3, 5)?",
+     "options": [
+      "1",
+      "2",
+      "3",
+      "4"
+     ],
+     "answer": 1,
+     "why": "3 → 4 → 5 tem 2 arestas, e não existe aresta direta 3-5. Por isso o menor caminho vale 2."
+    },
+    {
+     "type": "mc",
+     "q": "O que acontece no passo 2 de um round síncrono?",
+     "options": [
+      "O processo gera mensagens para as saídas.",
+      "O processo muda de estado usando as mensagens do canal e as remove.",
+      "O líder é anunciado.",
+      "Os canais são preenchidos com null."
+     ],
+     "answer": 1,
+     "why": "O passo 1 gera/coloca mensagens (msgs); o passo 2 aplica trans com estado + mensagens recebidas e remove-as do canal de entrada."
+    },
+    {
+     "type": "open",
+     "q": "Com tuas palavras: por que o diâmetro (dim) é a medida que costuma limitar o tempo de um algoritmo síncrono de propagação?",
+     "answer": "Porque uma informação anda no máximo um salto por round; para chegar ao nó mais distante precisa de tantos rounds quanto a maior distância mínima, que é justamente o diâmetro."
+    }
+   ]
+  },
+  {
+   "id": "alg1-03",
+   "title": "Eleição de líder em anel: o problema e as regras do jogo",
+   "pages": [
+    11,
+    19
+   ],
+   "explain": "Por que eleger um líder? O slide 12 dá o exemplo do **token em anel**: existe um único token que circula e só quem o tem pode enviar mensagens. Se o nó que segurava o token falha, o token **se perde**. Então os nós restantes precisam **eleger um novo líder**, que gera um novo token.\n\nAs regras do problema (Lynch), reveladas uma a uma nos slides 15 a 19:\n\n1. O algoritmo deve escolher **um único** nó como líder.\n2. Os nós recebem uma numeração no sentido horário, **diferente do UID** (a numeração é só para posição; o UID é a identidade usada para comparar).\n3. Cada nó só conhece **o seu próprio ID**, não os vizinhos.\n4. Os nós trocam informação com os vizinhos; o vizinho da direita é distinto do da esquerda.\n5. **Somente um** nó deve se anunciar líder (mudança de estado). O critério pode ser comparação de UIDs, maior tempo ativo na rede, etc.\n\nOs nós não líderes se anunciam como não líderes, a quantidade de nós pode ser conhecida ou não, os nós podem ser idênticos (a única diferença entre eles é o UID), e os IDs crescem ou decrescem numa direção do anel.\n\nA ideia por trás: se todos os nós são iguais e rodam o mesmo código, **o único jeito de quebrar a simetria é o UID**. Por isso a eleição vira \"quem tem o maior (ou menor) UID\".",
+   "example": "Cenário: anel com 4 servidores A, B, C, D (sentido horário), UIDs 7, 3, 9, 5. O token estava com B e B caiu. Os restantes A, C, D precisam eleger quem gera o novo token.\n\nCritério escolhido: maior UID. Resultado esperado: **C (UID 9)** é eleito, gera o novo token e o anel volta a funcionar. Repara que nenhum nó precisou saber o UID dos outros de antemão: a informação se descobre por troca de mensagens (isso é o que o LCR do próximo bloco faz).",
+   "trap": "Dois erros típicos: (1) achar que a **numeração horária** é o UID. Não é: o slide separa \"numeração\" de \"UID\". (2) Achar que todos os nós se anunciam líder e depois se escolhe um. O requisito é que **somente um** se anuncie. Os outros apenas ficam \"não líder\".",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Por que, num anel de nós idênticos, o UID é indispensável?",
+     "options": [
+      "Para saber o endereço IP do vizinho.",
+      "Para quebrar a simetria: sem ele todos os nós fariam exatamente o mesmo e ninguém poderia ser escolhido.",
+      "Para contar quantos nós existem.",
+      "Para medir o tempo ativo na rede."
+     ],
+     "answer": 1,
+     "why": "Nós idênticos com o mesmo código tomam as mesmas decisões; só um identificador distinto permite desempatar. A contagem de nós pode até ser desconhecida no algoritmo."
+    },
+    {
+     "type": "mc",
+     "q": "No problema de eleição do slide, qual condição está CORRETA?",
+     "options": [
+      "Cada nó conhece os UIDs de todos os outros.",
+      "Vários nós podem se anunciar líder simultaneamente.",
+      "Cada nó só conhece o próprio ID e troca informações com os vizinhos.",
+      "O anel precisa ser bidirecional."
+     ],
+     "answer": 2,
+     "why": "Regra 3 e 4 do slide. A A e B contradizem as regras; o anel pode ser unidirecional (como no LCR)."
+    },
+    {
+     "type": "open",
+     "q": "Descreva o cenário que motiva a eleição de líder no slide 12 e o papel do líder eleito.",
+     "answer": "Um token único circula no anel; se o nó que o tem falha, o token se perde. É preciso eleger um novo líder, que gera um novo token e restabelece a circulação."
+    }
+   ]
+  },
+  {
+   "id": "alg1-04",
+   "title": "LCR (Valentão) síncrono em anel",
+   "pages": [
+    20,
+    22
+   ],
+   "explain": "O **LCR** (Le Lann, Chang, Roberts; chamado de \"Valentão\" pelo professor, versão de Tel) é o algoritmo de eleição mais simples para anel **unidirecional** e **síncrono**. Premissas do slide 20: comunicação unidirecional, **número de nós desconhecido**, todos começam no mesmo turno, só o líder se anuncia.\n\nRegra (slide 21), cada nó:\n\n1. **No início**, envia seu próprio UID ao vizinho.\n2. Quando **recebe** um UID u do vizinho e compara com o seu:\n   - se u **menor** que o meu: **descarto** (não repasso; o UID menor \"morre\");\n   - se u **maior** que o meu: **repasso** u adiante;\n   - se u **igual** ao meu: a mensagem deu a volta completa e voltou a mim, então eu sou o **líder**.\n\nPor que funciona? O maior UID nunca é descartado por ninguém (todos os outros UIDs são menores), então ele percorre o anel inteiro e volta ao dono. Todos os demais UIDs são descartados em algum ponto, então ninguém mais recebe o próprio UID de volta. Só um líder.\n\n**Complexidade (slide 22):**\n\n- **Tempo:** **n rounds** (o tempo de o UID máximo dar uma volta completa).\n- **Mensagens:** **O(n²) no pior caso**. O slide anota \"1 melhor caso\"; o que contei à mão para o melhor caso (UIDs crescentes no sentido das mensagens) foi 2n-1 mensagens no total, da ordem de n: cada UID menor morre no primeiro salto e só o maior dá a volta. Lê o \"1\" do slide como \"cada UID menor é descartado logo no primeiro salto\", e confere com o professor se a prova pedir o valor exato.",
+   "example": "Execução à mão. Anel com 5 nós, mensagens andam P1 → P2 → P3 → P4 → P5 → P1. UIDs: P1=3, P2=5, P3=1, P4=4, P5=2.\n\n**Round 1** (todos enviam o próprio UID, 5 mensagens):\n- P1 envia 3 a P2; P2 envia 5 a P3; P3 envia 1 a P4; P4 envia 4 a P5; P5 envia 2 a P1.\n- P2 recebe 3 < 5: descarta. P3 recebe 5 > 1: vai repassar 5. P4 recebe 1 < 4: descarta. P5 recebe 4 > 2: vai repassar 4. P1 recebe 2 < 3: descarta.\n\n**Round 2** (2 mensagens): P3 envia 5 a P4; P5 envia 4 a P1.\n- P4 recebe 5 > 4: repassa. P1 recebe 4 > 3: repassa.\n\n**Round 3** (2 mensagens): P4 envia 5 a P5; P1 envia 4 a P2.\n- P5 recebe 5 > 2: repassa. P2 recebe 4 < 5: **descarta** (o 4 morre aqui).\n\n**Round 4** (1 mensagem): P5 envia 5 a P1. P1 recebe 5 > 3: repassa.\n\n**Round 5** (1 mensagem): P1 envia 5 a P2. P2 recebe 5 = seu UID: **P2 é o líder**.\n\nTotal: 5 + 2 + 2 + 1 + 1 = **11 mensagens em 5 rounds (n rounds)**.\n\nPara ver o pior e o melhor caso com n = 5:\n- UIDs **decrescendo** no sentido das mensagens (5,4,3,2,1): o UID k anda 5-k+1 saltos, total 5+4+3+2+1 = **15 = n(n+1)/2**, ordem n².\n- UIDs **crescendo** (1,2,3,4,5): todo UID menor morre no primeiro salto; só o 5 dá a volta: 5 + 4 = **9 = 2n-1**, ordem n.",
+   "trap": "**O líder não é anunciado por quem tem o maior UID de cara.** Ele só descobre que é líder quando **recebe de volta o próprio UID**, o que só acontece após n rounds. E atenção: a comparação é \"menor descarta, maior repassa\". Inverter isso faz o menor UID virar líder (também funciona, é só uma convenção), mas na prova vale a regra do slide. Outra armadilha: o n² do pior caso é **mensagens**, o tempo continua n.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "No LCR, em que condição um nó se declara líder?",
+     "options": [
+      "Quando seu UID é o maior que ele já viu.",
+      "Quando recebe de volta o seu próprio UID.",
+      "Quando recebe n mensagens.",
+      "Quando seu vizinho confirma."
+     ],
+     "answer": 1,
+     "why": "Só o UID máximo nunca é descartado; ao completar a volta ele chega ao dono, que então se declara líder. O nó não conhece n, então não pode contar n mensagens."
+    },
+    {
+     "type": "mc",
+     "q": "Anel de 4 nós, mensagens P1 → P2 → P3 → P4 → P1, UIDs P1=2, P2=4, P3=1, P4=3. Quem é eleito e em quantos rounds?",
+     "options": [
+      "P1, em 4 rounds",
+      "P2, em 4 rounds",
+      "P2, em 2 rounds",
+      "P3, em 4 rounds"
+     ],
+     "answer": 1,
+     "why": "O maior UID é 4 (P2). Ele sai de P2 e só volta a P2 depois de 4 saltos, ou seja, n = 4 rounds."
+    },
+    {
+     "type": "open",
+     "q": "Prevê: anel de 4 nós, mensagens P1 → P2 → P3 → P4 → P1, UIDs P1=4, P2=3, P3=2, P4=1. Quantas mensagens são enviadas ao todo até o líder aparecer? Esse é o pior ou o melhor caso?",
+     "answer": "O UID 4 (de P1) dá 4 saltos e volta a P1; o 3 (de P2) dá 3 saltos e morre em P1; o 2 (de P3) dá 2 saltos e morre em P1; o 1 (de P4) dá 1 salto e morre em P1. Total 4+3+2+1 = 10 mensagens = n(n+1)/2, em 4 rounds. É o pior caso (UIDs decrescentes no sentido das mensagens), da ordem de n²."
+    }
+   ]
+  },
+  {
+   "id": "alg1-05",
+   "title": "Exclusão mútua distribuída e o token em anel",
+   "pages": [
+    23,
+    27
+   ],
+   "explain": "**Exclusão mútua** é necessária quando mais de um processo acessa um recurso (variável, estrutura, arquivo, dispositivo) e pelo menos um deles escreve. Como leitura e escrita não são atômicas, o estado pode ficar **momentaneamente inconsistente**, então só um processo pode estar na **seção crítica** por vez.\n\nO que uma boa solução precisa (slide 24):\n\n- **Exclusão mútua:** só um processo por vez.\n- **Sem bloqueio perpétuo** (ninguém fica esperando para sempre).\n- **Justa:** todos acabam tendo acesso.\n- **Funciona para n processos** (n > 2).\n\n**Solução com token em anel** (slides 25 a 27): existe um **único token** (uma mensagem) que circula num anel **unidirecional**: o Helper[i] envia ao Helper[i+1]. Quem tem o token pode entrar na seção crítica; quem não tem, espera. Cada nó tem 2 processos: a **Aplicação** P[i] (quem quer o recurso) e o **Helper** (quem implementa o algoritmo).\n\nPropriedades: justa (o token passa por todos), descentralizada, poucas mensagens, simples. Custos: **mensagens = n**, **passos = n** (inclui ou não o tempo da seção crítica) e o número de passos é **proporcional a n**, então se n é grande o processo pode ser lento. **Não tem tolerância a falhas** (falha de rede ou de nó perde o token).",
+   "example": "Anel com 4 nós, token está em H1. Só P3 quer entrar na seção crítica.\n\n1. H1 recebe o token, P1 não quer: H1 passa o token a H2 (1 mensagem).\n2. H2: P2 não quer; passa a H3 (2 mensagens).\n3. H3: P3 quer (já enviou pedido ao seu Helper). H3 segura o token, envia ACK a P3, P3 executa a seção crítica e avisa que terminou.\n4. H3 passa o token a H4 (3 mensagens), que passa a H1 (4 mensagens). Uma volta completa: **n = 4 mensagens** mesmo que só um tenha usado.\n\nRepara a espera: se P1 quisesse entrar logo depois de o token passar por ele, teria que esperar o token dar a volta inteira (até n-1 saltos).",
+   "trap": "O token circula **o tempo todo**, mesmo sem ninguém querendo entrar: o custo \"n mensagens\" é por volta, não por entrada na seção crítica. Também não é tolerante a falhas: se o nó com o token cai, o token some e o sistema trava, exatamente o problema que a eleição de líder (bloco 03) resolve gerando um novo token.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Qual desvantagem do token em anel aparece quando n é grande?",
+     "options": [
+      "Duas aplicações entram juntas na seção crítica.",
+      "O número de passos até o token chegar é proporcional a n, tornando a espera lenta.",
+      "O algoritmo deixa de ser justo.",
+      "Exige um servidor central."
+     ],
+     "answer": 1,
+     "why": "O token anda salto a salto; quem acabou de perder a vez espera até n-1 saltos. A justiça e a descentralização continuam valendo."
+    },
+    {
+     "type": "mc",
+     "q": "Num anel de 5 nós, quantas mensagens de token são enviadas até o token completar uma volta (ninguém usa a seção crítica)?",
+     "options": [
+      "1",
+      "4",
+      "5",
+      "10"
+     ],
+     "answer": 2,
+     "why": "Cada Helper envia ao seguinte uma vez: 5 envios para voltar ao ponto de partida (complexidade de mensagens n)."
+    },
+    {
+     "type": "open",
+     "q": "Por que a solução com token não tolera falhas, e que algoritmo visto antes poderia ajudar a se recuperar?",
+     "answer": "Se o nó que detém o token (ou o canal) falha, o token se perde e ninguém mais entra na seção crítica. A eleição de líder pode escolher um novo nó que gera um novo token."
+    }
+   ]
+  },
+  {
+   "id": "alg1-06",
+   "title": "Token em anel: Aplicação e Helper por dentro",
+   "pages": [
+    28,
+    30
+   ],
+   "explain": "Cada nó tem **dois processos que trocam mensagens localmente**: a **Aplicação** P[i] (quer usar o recurso) e o **Helper** (executa o algoritmo do anel). A figura do slide 30 mostra: o Helper recebe o **Token** do Helper anterior (H-1) e passa ao seguinte (H+1); entre Processo e Helper trafegam três mensagens: **Pedido**, **Atende**, **Libera**.\n\n**Aplicação:**\n```\nWhile true\n  send enter[i]()      // pede (lock)\n  receive go[i]()      // espera o ACK do helper\n  \"seção crítica\"\n  send exit[i]()       // avisa (unlock)\n  \"seção não-crítica\"\n```\n\n**Helper** (loop infinito):\n\n1. Aguarda o token do vizinho.\n2. Verifica se o processo local quer entrar (usa receive **não bloqueante**, ou primitivas especiais, senão travaria o token no nó que não quer).\n3. Se quer: envia **ACK** (go) e **espera o unlock** (exit).\n4. **Passa o token adiante.**\n\nO receive não bloqueante é o detalhe esperto: se o Helper bloqueasse esperando um pedido que nunca vem, o token ficaria preso e todo o anel pararia.",
+   "example": "Execução do nó 2 num anel de 3 (token chega ao H2):\n\n- Caso A, P2 não quer: H2 faz receive não bloqueante de enter[2], não há pedido, então envia o token direto para H3.\n- Caso B, P2 já tinha mandado enter[2]: H2 recebe o pedido, envia go[2] (ACK). P2 sai do receive, executa a seção crítica e manda exit[2]. H2 recebe exit e **só então** passa o token para H3.\n\nSequência de mensagens locais no caso B: Pedido → Atende → Libera, depois o token segue no anel.",
+   "trap": "O Helper **não** passa o token enquanto o processo está na seção crítica: ele espera o unlock. Se passasse antes, dois nós teriam o token e a exclusão mútua seria violada. Outro erro: achar que o Helper usa receive bloqueante para o pedido; isso travaria o anel nos nós que não querem entrar.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Por que o Helper usa um receive não bloqueante para checar o pedido da aplicação?",
+     "options": [
+      "Para permitir várias aplicações por nó.",
+      "Para não segurar o token se a aplicação local não quer entrar.",
+      "Para dispensar o ACK.",
+      "Para tolerar falhas de rede."
+     ],
+     "answer": 1,
+     "why": "Com receive bloqueante, o Helper ficaria preso esperando um pedido inexistente e o token nunca chegaria ao próximo nó."
+    },
+    {
+     "type": "mc",
+     "q": "Qual a ordem correta das mensagens entre Aplicação e Helper num acesso?",
+     "options": [
+      "Libera, Pedido, Atende",
+      "Pedido, Atende, Libera",
+      "Atende, Pedido, Libera",
+      "Pedido, Libera, Atende"
+     ],
+     "answer": 1,
+     "why": "A aplicação pede (enter), o helper atende (go/ACK), a aplicação executa e libera (exit); só então o token segue."
+    },
+    {
+     "type": "open",
+     "q": "O que quebraria se o Helper passasse o token adiante logo após enviar o ACK, sem esperar o exit?",
+     "answer": "O token estaria com o próximo nó enquanto a aplicação ainda está na seção crítica, e esse próximo nó poderia entrar também: duas aplicações simultâneas, violando a exclusão mútua."
+    }
+   ]
+  },
+  {
+   "id": "alg1-07",
+   "title": "Modelo assíncrono e autômato de entrada/saída",
+   "pages": [
+    31,
+    36
+   ],
+   "explain": "No **modelo assíncrono**, não existem rounds nem relógio comum. Processos e canais têm **velocidades relativas arbitrárias**. A única garantia é a **justiça**: todo componente eventualmente tem turno, ninguém pode ser \"indefinidamente adiado\" nem \"travar de avançar\". O modelo é geral: poucas limitações de estrutura (topologia, arquitetura, camadas), vira memória compartilhada via rede e se aplica a muitos sistemas.\n\nPara descrever um componente, usa-se o **autômato de entrada/saída** (I/O automaton): parecido com uma máquina de estados, com **ações nomeadas**. As transições são:\n\n- **Input:** vem do ambiente; o autômato **não controla** quando ocorre (em outros modelos seria o receive bloqueante).\n- **Output:** vai para o ambiente; o controle é especificado pelo autômato.\n- **Internas:** visíveis só dentro do autômato; também controladas por ele.\n\nTipos de autômato: **Processo** (obrigatório nos algoritmos) e **Canal de comunicação** (implícito; liga dois processos).\n\nAções do slide 35:\n\n- **Init(v)i:** o processo i recebe a entrada v do mundo externo.\n- **Decide(v)i:** o processo i entrega a decisão v ao mundo externo.\n- **send(m)i,j:** Pi envia m a Pj. **receive(m)i,j:** Pj recebe m vindo de Pi.\n\nPegadinha de vocabulário do slide 36: no **canal**, send(m)i,j é uma ação de **entrada** (o canal recebe a mensagem do processo) e receive(m)i,j é uma ação de **saída** (o canal entrega ao processo). A direção i,j é a mesma nos dois nomes. Várias ações habilitadas são escalonadas **uma de cada vez, em ordem não definida** (sem concorrência real, mas qualquer ordem).",
+   "example": "Autômato de um processo i que recebe um valor e o repassa:\n\n- **Init(v)i** (input do ambiente): guarda v no estado.\n- **send(v)i,j** (output do processo, que é input do canal i,j): só pode ser disparada se o estado tem v pendente.\n- Depois do send, o canal tem v. O canal executa **receive(v)i,j** (output do canal, input do processo j) quando \"quiser\", respeitando a justiça.\n- **Decide(v)j** é a saída de j para o mundo externo.\n\nObserva quem controla o quê: o processo i controla **quando** envia (output); o processo j **não** controla quando a mensagem chega (input), só reage depois.",
+   "trap": "Input vs. output é pelo ponto de vista do **autômato**, não da rede. Um send é output do processo e input do canal. Outro erro: confundir \"assíncrono\" com \"sem garantia nenhuma\". Há justiça: o componente que tem ação habilitada acaba executando; o que se perde é qualquer garantia sobre **quanto tempo** demora.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Qual é a diferença essencial entre input e output num autômato de E/S?",
+     "options": [
+      "Input é interno, output é externo.",
+      "O autômato não controla quando um input ocorre, mas controla seus outputs e ações internas.",
+      "Input só ocorre em canais.",
+      "Output não muda o estado."
+     ],
+     "answer": 1,
+     "why": "É a definição do slide 34: input vem do ambiente sem controle do autômato; output e internas têm controle especificado."
+    },
+    {
+     "type": "mc",
+     "q": "Do ponto de vista do canal entre Pi e Pj, send(m)i,j e receive(m)i,j são, respectivamente:",
+     "options": [
+      "output e input",
+      "input e output",
+      "ambas internas",
+      "ambas input"
+     ],
+     "answer": 1,
+     "why": "O canal recebe a mensagem (input) quando Pi envia e a entrega (output) a Pj. É o que diz o slide 36."
+    },
+    {
+     "type": "open",
+     "q": "O que significa a propriedade de 'justiça' no modelo assíncrono e por que ela é necessária?",
+     "answer": "Todo componente que tem ação habilitada eventualmente recebe turno; nenhum fica para sempre sem avançar. Sem isso, nenhum algoritmo poderia garantir progresso, pois um processo ou canal poderia ser ignorado indefinidamente."
+    }
+   ]
+  },
+  {
+   "id": "alg1-08",
+   "title": "Rede assíncrona e LCR assíncrono",
+   "pages": [
+    37,
+    41
+   ],
+   "explain": "**Modelo de rede assíncrona (slides 37 a 39):**\n\n- Comunicação: send/receive ponto a ponto, **broadcast** (difusão total), **multicast** (difusão parcial) e combinações.\n- Falhas de rede possíveis: mensagens **perdidas ou duplicadas**.\n- Nós = processos, grafo G = (V, E), com conjuntos out_nbrs(i) e in_nbrs(i), distance, **diâmetro (Diam)**. Canais são **unidirecionais** (pode haver mais de um em paralelo).\n- Os canais são **FIFO confiáveis** (o slide também cita canais sem ordem, com reordenamento possível, como variação).\n- Topologia variável; send/receive e ações internas são concorrentes por definição, mas **atômicos**, então não é necessário sincronizar variáveis compartilhadas.\n\n**Eleição de líder em anel, assíncrono (slides 40 e 41):** processos P1 a Pn, \"mod n\" (índice 0 é outro nome de Pn), anel uni ou bidirecional, UIDs desconhecidos a priori, canais FIFO confiáveis. Problema: escolher o Pi com **UID mais alto**.\n\n**LCR assíncrono:** cada Pi envia seu UID. Cada Pj, ao receber UIDi:\n\n- UIDi > UIDj: faz **forward(UIDi)**;\n- UIDi < UIDj: **descarta**;\n- UIDi = UIDj: Pj é o **líder**.\n\nIdeia: processos com UID menor que o UIDmax são \"mortos\" pelos maiores; o UIDmax não é morto por ninguém. Diferença para o síncrono: como não há rounds, **pode se formar uma pilha de UIDs** num processo (se o vizinho anterior é mais rápido ou se há bufferização de mensagens). O resultado é o mesmo, mas a ordem e o tempo de chegada variam.",
+   "example": "Anel de 3 processos, mensagens P1 → P2 → P3 → P1, UIDs P1=10, P2=30, P3=20, canais FIFO. Cada processo envia seu UID quando tem turno (ordem arbitrária).\n\nUma execução possível:\n1. P1 envia 10; P3 envia 20; P2 envia 30 (as três ações podem ocorrer em qualquer ordem).\n2. P3 recebe 30 (vindo de P2): 30 > 20, faz forward(30) a P1.\n3. P2 recebe 10 de P1: 10 < 30, descarta. P1 recebe 20 de P3: 20 > 10, forward(20) a P2.\n4. P1 recebe 30: 30 > 10, forward(30) a P2. P2 recebe 20: 20 < 30, descarta.\n5. P2 recebe 30 = seu UID: **P2 é líder**.\n\nSe o P3 fosse muito mais rápido que o P2 em consumir, o canal de P2 a P3 poderia acumular mensagens (a \"pilha de UIDs\"). O líder é o mesmo (30) em qualquer escalonamento justo.",
+   "trap": "No assíncrono **não existe \"n rounds\"**: não é possível medir tempo em rounds. A complexidade é medida em número de mensagens e em tempo com limites nos atrasos. Cuidado também: \"FIFO confiável\" significa que **não há perda nem reordenamento no mesmo canal**; já o slide cita perda/duplicação como falhas possíveis do modelo geral. Em prova diga qual premissa estás adotando.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "No LCR assíncrono, por que um processo pode acumular uma pilha de UIDs?",
+     "options": [
+      "Porque o algoritmo usa pilhas por definição.",
+      "Porque o vizinho anterior pode ser mais rápido, ou há bufferização das mensagens.",
+      "Porque os UIDs são iguais.",
+      "Porque o anel é bidirecional."
+     ],
+     "answer": 1,
+     "why": "Sem sincronização por rounds, um emissor mais rápido pode enfileirar mensagens no canal do receptor, que as processa uma de cada vez."
+    },
+    {
+     "type": "mc",
+     "q": "O que acontece com o UIDmax no LCR assíncrono?",
+     "options": [
+      "É descartado por quem tem UID menor.",
+      "Nunca é descartado e, ao dar a volta, elege seu dono.",
+      "É duplicado em cada nó.",
+      "Só vale se o anel for bidirecional."
+     ],
+     "answer": 1,
+     "why": "Ninguém tem UID maior que ele para descartá-lo; todos fazem forward até voltar ao dono, que se declara líder."
+    },
+    {
+     "type": "open",
+     "q": "Cite duas diferenças entre o LCR síncrono e o assíncrono.",
+     "answer": "No síncrono há rounds e o líder aparece em n rounds, tudo em ordem previsível; no assíncrono não há rounds, as velocidades são arbitrárias, a ordem de chegada varia e pode haver pilha de mensagens num processo. O resultado (eleger o UID máximo) é o mesmo."
+    }
+   ]
+  },
+  {
+   "id": "alg1-09",
+   "title": "Difusão da informação e spanning tree",
+   "pages": [
+    42,
+    45
+   ],
+   "explain": "**Problema da difusão:** um nó i quer enviar uma informação D a **todos** os nós da rede. Requisitos (slide 43): todo nó tem ao menos um vizinho; os arcos são **bidirecionais**; o grafo **não é partido** (existe caminho entre i e qualquer outro nó).\n\nDois métodos:\n\n- **A. Spanning Tree (ST):** o nó i conhece a topologia toda e gera uma árvore geradora.\n- **B. Conjunto de vizinhos:** usa só o conceito de vizinhança do grafo (próximos blocos).\n\n**Spanning tree** (slide 44): uma árvore construída sobre o grafo em que um nó é a **raiz**, **todos** os nós do grafo estão na árvore, os **ciclos são eliminados** e alguns arcos são removidos. Pode ser construída por algoritmo sequencial/local (requer que o nó conheça o grafo) ou por algoritmo distribuído (sem precisar conhecer o grafo).\n\n**Algoritmo (slide 45):**\n\n1. i calcula a ST com i como raiz (algoritmo sequencial).\n2. i envia a mensagem com D, **incluindo a ST**, aos seus filhos.\n3. Cada nó receptor lê a ST, descobre seus **filhos** e repassa a mensagem a eles.\n4. As **folhas** não têm filhos, então nada enviam; isso encerra o algoritmo.\n5. Como é árvore, **não há ciclos**: cada nó recebe a mensagem **uma única vez**.",
+   "example": "Grafo do slide 47: nó i no topo e mais 5 nós (arestas: i com 3 vizinhos, e arestas entre os de baixo). Uma ST possível com raiz i (slide 54): filhos de i são 2, 3 e 4; o 2 tem filho 5; o 4 tem filho 6; o 3 é folha.\n\nExecução:\n- i envia (D, ST) para 2, 3 e 4: 3 mensagens.\n- 2 lê a ST, vê o filho 5 e envia a ele. 4 lê a ST, vê o filho 6 e envia a ele: 2 mensagens.\n- 3, 5 e 6 são folhas: nada enviam. Fim.\n\nTotal: 5 mensagens = **N-1** (N = 6 nós). Cada nó, exceto a raiz, recebeu uma única mensagem. O tempo foi 2 passos = **altura da árvore**.",
+   "trap": "A ST **não** tem todas as arestas do grafo: arestas que formariam ciclo são descartadas, e por isso a distância de um nó até a raiz na ST pode ser **maior** do que no grafo (isso volta na limitação do bloco 12). Também: o método A exige que i **conheça a topologia** para montar a ST.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Um grafo com 8 nós. Qual o número de mensagens para difundir D por uma spanning tree?",
+     "options": [
+      "8",
+      "7",
+      "14",
+      "28"
+     ],
+     "answer": 1,
+     "why": "A ST tem N-1 arestas e cada nó (exceto a raiz) recebe uma mensagem: 8-1 = 7."
+    },
+    {
+     "type": "mc",
+     "q": "O que determina o fim do algoritmo de difusão por ST?",
+     "options": [
+      "Um ACK de todos os nós.",
+      "As folhas, que não têm filhos e nada enviam.",
+      "Um timer.",
+      "O diâmetro do grafo."
+     ],
+     "answer": 1,
+     "why": "Slide 45: as folhas provocam o fim do algoritmo, pois não repassam a ninguém."
+    },
+    {
+     "type": "open",
+     "q": "Por que numa árvore cada nó recebe a mensagem apenas uma vez? Isso seria verdade num grafo com ciclos?",
+     "answer": "Numa árvore há um único caminho da raiz até cada nó, então só um nó (o pai) pode enviar a ele. Em grafo com ciclos há caminhos múltiplos, e um nó pode receber a mesma mensagem por vizinhos diferentes."
+    }
+   ]
+  },
+  {
+   "id": "alg1-10",
+   "title": "Passo a passo da construção da spanning tree (animação)",
+   "pages": [
+    46,
+    54
+   ],
+   "explain": "Os slides 46 a 54 são uma **animação de uma só figura**: o título é o mesmo (\"Método A: Difusão com Spanning Tree\") e o desenho vai mudando. Leia como uma história em quadrinhos:\n\n1. Grafo de 6 nós com o nó **i** (azul claro) como origem.\n2. i, que conhece a topologia, **escolhe uma spanning tree** com i na raiz: marca arestas que ficam e esconde as que formam ciclo.\n3. A mensagem sai de i e **os nós vão ficando coloridos** (azul claro) à medida que recebem D: primeiro os filhos de i, depois os netos.\n4. No último quadro (slide 54) todos os nós estão coloridos e só restam as arestas da árvore: i na raiz, filhos 2, 3, 4; netos 5 (filho de 2) e 6 (filho de 4).\n\nA lição visual: os \"arcos eliminados\" não são usados na difusão, mesmo existindo fisicamente.",
+   "example": "Leitura do último quadro (slide 54):\n\n- Raiz: i. Nível 1: 2, 3, 4. Nível 2: 5 (sob 2) e 6 (sob 4).\n- Altura da árvore = 2, então o tempo de difusão = 2 passos.\n- Arestas na árvore: i-2, i-3, i-4, 2-5, 4-6 = 5 = N-1 (N = 6).\n- Se o grafo original tinha, por exemplo, a aresta 2-3 ou 5-6, ela existe na rede mas **não é usada** na difusão.",
+   "trap": "Não leia a figura como \"a rede mudou\". A rede continua com todas as arestas; a ST é só **um subconjunto escolhido** para a difusão. Uma ST não é única: o mesmo grafo admite várias árvores geradoras, e a altura delas pode diferir (e com ela o tempo).",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Na árvore final do slide 54, qual a altura (profundidade máxima a partir da raiz i)?",
+     "options": [
+      "1",
+      "2",
+      "3",
+      "5"
+     ],
+     "answer": 1,
+     "why": "Os nós mais distantes (5 e 6) estão a 2 arestas de i, então altura 2."
+    },
+    {
+     "type": "mc",
+     "q": "As arestas do grafo que não estão na spanning tree...",
+     "options": [
+      "deixam de existir na rede.",
+      "continuam existindo, mas não são usadas na difusão.",
+      "são usadas só para ACK.",
+      "viram arestas da árvore no segundo round."
+     ],
+     "answer": 1,
+     "why": "A ST é uma escolha lógica de caminhos; a topologia física permanece."
+    },
+    {
+     "type": "open",
+     "q": "Por que a altura da ST define o tempo da difusão, e como mudar o tempo escolhendo outra árvore?",
+     "answer": "A mensagem desce um nível por passo, então o tempo é a altura. Uma ST mais baixa (por exemplo, mais próxima de uma estrela a partir de i) difunde mais rápido que uma ST alta e comprida, ambas com N-1 mensagens."
+    }
+   ]
+  },
+  {
+   "id": "alg1-11",
+   "title": "Difusão sobre árvore e sobre grafo com ciclos",
+   "pages": [
+    55,
+    58
+   ],
+   "explain": "**Método B: difusão por vizinhos.** Não usa uma ST calculada antes; usa apenas quem é vizinho de quem.\n\n**B1. Difusão sobre árvore (DA, slides 55 e 56)** quando a **topologia da rede já é uma árvore**:\n\n- O nó i envia D a **todos os seus vizinhos** (que são seus filhos).\n- Cada nó k diferente de i recebe a mensagem de algum vizinho (o **pai**) e a envia aos **outros** vizinhos (filhos). Se for folha, não envia nada.\n\nPropriedades: cada nó recebe **uma única vez**; **qualquer nó** pode ser o difusor; **não permite difusões simultâneas**; **não tolera falhas** em geral (tolera algumas, como um nó parar depois de repassar D a todos os outros vizinhos).\n\n**B2. Difusão sobre grafo com ciclos (slides 57 e 58):** o problema é que **mais de uma mensagem pode chegar ao mesmo nó**. Se não forem lidas, ficam nos canais e podem ser lidas por engano numa etapa posterior (por exemplo, numa nova execução da difusão).\n\nSolução do professor: **receber todas as mensagens imediatamente**. O nó recebe de um vizinho qualquer e **envia a todos os vizinhos, inclusive de quem recebeu** (isso não ocorre no DA). Depois, o nó recebe **V-1 mensagens** (V = número de vizinhos), consumindo as cópias que ainda vão chegar. É o passo novo sobre o DA.",
+   "example": "Triângulo com nós a, b, c (cada um vizinho dos outros dois); a difunde D.\n\n- a envia D a b e c (2 mensagens).\n- b recebe de a e, pela regra do grafo, envia a **todos** os vizinhos, inclusive a: envia a a e a c. Idem c envia a a e a b.\n- Agora cada nó tem V = 2 vizinhos. Cada um já recebeu 1 mensagem e consome as outras **V-1 = 1** (as cópias que vêm do outro vizinho). Assim, nenhuma mensagem sobra nos canais.\n\nTotal de mensagens: 2 (de a) + 2 (de b) + 2 (de c) = 6 = **N(N-1) = 2E** para o triângulo (N=3, E=3). Na árvore equivalente (a-b, a-c), seriam só 2 mensagens.",
+   "trap": "Na difusão sobre grafo, enviar também **de volta para quem enviou** parece desperdício, mas é proposital: é o que garante que todo canal tenha o mesmo número de mensagens a consumir, e portanto que nada sobre para a próxima execução. Outro engano: dizer que o DA tolera falhas. Só tolera casos especiais; em geral não.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Qual a mudança do algoritmo de grafo em relação ao DA (árvore)?",
+     "options": [
+      "Só o nó raiz envia.",
+      "O nó envia a todos os vizinhos, inclusive o que lhe enviou, e depois recebe V-1 mensagens.",
+      "O nó descarta mensagens repetidas sem lê-las.",
+      "Usa relógio lógico."
+     ],
+     "answer": 1,
+     "why": "É o 'passo novo' do slide 58: reenviar também ao remetente e consumir as V-1 mensagens restantes para esvaziar os canais."
+    },
+    {
+     "type": "mc",
+     "q": "Qual propriedade o DA (difusão em árvore) NÃO tem?",
+     "options": [
+      "Qualquer nó pode ser iniciador.",
+      "Cada nó recebe uma única vez.",
+      "Permite difusões simultâneas.",
+      "Folhas nada enviam."
+     ],
+     "answer": 2,
+     "why": "Slide 56: o DA não permite difusões simultâneas. As outras três propriedades são válidas."
+    },
+    {
+     "type": "open",
+     "q": "O que acontece com as mensagens extras num grafo com ciclos se nenhum nó as consumir?",
+     "answer": "Elas ficam paradas nos canais e podem ser lidas por engano numa etapa posterior ou numa nova execução da difusão, causando comportamento incorreto."
+    }
+   ]
+  },
+  {
+   "id": "alg1-12",
+   "title": "Complexidade das difusões e limitações",
+   "pages": [
+    59,
+    61
+   ],
+   "explain": "Duas métricas (slide 59): **M** = quantidade de mensagens; **T** = quantidade de mensagens **encadeadas** (tempo, a cadeia mais longa). Parâmetros: **N** nós, **E** arcos não direcionados (bidirecionais), **diam** (diâmetro). O slide anota diam < N < E.\n\nTabela do slide 60:\n\n- **Spanning Tree:** M = **N-1**; tempo = **altura da ST**.\n- **Algoritmo de árvore (topologia já é árvore):** M = **N-1**; tempo = **altura da árvore**.\n- **Algoritmo de vizinhos (grafo):** depende da topologia.\n  - Grafo completo: **N(N-1)**.\n  - Grafo qualquer: **2E**.\n  - Grafo que é árvore: **2N** (o slide mostra 2N; com E = N-1 o valor exato de 2E seria 2(N-1)). Tempo: no pior caso, N mensagens encadeadas.\n\nPor que 2E? Cada aresta bidirecional carrega uma mensagem em cada sentido, ou seja, 2 por aresta. Num grafo completo, E = N(N-1)/2, então 2E = N(N-1).\n\n**Limitações (slide 61):** nenhum dos dois algoritmos suporta falhas (nós ou links), redes dinâmicas (entrada de nós durante a difusão) ou várias difusões simultâneas. E o algoritmo por grafo pode não ser eficiente para **usos futuros da ST**, pois a distância à raiz na ST pode ser maior do que no grafo.",
+   "example": "Rede com N = 5 nós e E = 7 arestas.\n\n- Por ST (ou árvore): **N-1 = 4 mensagens**.\n- Por vizinhos (grafo qualquer): **2E = 14 mensagens**.\n- Se a mesma rede fosse completa (E = 10): N(N-1) = **20** = 2E, confere.\n\nConclusão para a prova: se já tens uma árvore (ou a constróis uma), a difusão custa menos de um terço do que custaria por vizinhos neste exemplo (4 contra 14). Em contrapartida, a ST exige conhecer a topologia e montar a árvore antes.",
+   "trap": "A tabela pode enganar: \"2N\" aparece para o caso grafo = árvore, mas a fórmula geral é **2E**. Não decore números soltos, derive: 2 mensagens (uma por sentido) por aresta. E lembra que \"N-1\" da ST **não conta** o custo de construir a árvore.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Grafo qualquer com 6 nós e 9 arestas. Quantas mensagens a difusão por vizinhos usa, segundo o slide?",
+     "options": [
+      "5",
+      "9",
+      "18",
+      "30"
+     ],
+     "answer": 2,
+     "why": "Grafo qualquer: 2E = 2 x 9 = 18. N-1 = 5 seria a ST, 30 seria N(N-1) do grafo completo."
+    },
+    {
+     "type": "mc",
+     "q": "Qual das alternativas é uma limitação listada para ambos os algoritmos?",
+     "options": [
+      "Só funcionam em anel.",
+      "Não suportam falhas de nós e links, nem difusões simultâneas.",
+      "Exigem relógio lógico.",
+      "Só difundem inteiros."
+     ],
+     "answer": 1,
+     "why": "Slide 61: sem tolerância a falhas, sem redes dinâmicas, sem várias difusões simultâneas."
+    },
+    {
+     "type": "open",
+     "q": "Por que um grafo completo de N nós gasta N(N-1) mensagens na difusão por vizinhos? Mostra a conta.",
+     "answer": "Um grafo completo tem E = N(N-1)/2 arestas. Cada aresta carrega uma mensagem em cada sentido (2E), logo 2 x N(N-1)/2 = N(N-1)."
+    }
+   ]
+  },
+  {
+   "id": "alg1-13",
+   "title": "Coleta de dados: Probe e Echo",
+   "pages": [
+    62,
+    64
+   ],
+   "explain": "A **coleta de dados** é o inverso da difusão: um processo quer **recolher informação parcial de todos os nós**. Ele solicita a coleta (isso é uma difusão) e recebe as informações parciais de volta. Restrição: nós **não falam com não vizinhos**.\n\nTopologias (Andrews): **árvore** (mais simples) e **grafo** (precisa tratar vários caminhos e evitar ciclos). Requisitos: um **processo iniciador único**, e o código do nó origem fica parecido com o dos outros.\n\nDuas mensagens:\n\n- **Probe:** pedido de coleta, desce na rede.\n- **Echo:** resposta com a informação solicitada, sobe.\n\n**Coleta em árvore (slide 64):**\n\n1. O nó que recebe o **primeiro Probe** de um vizinho o torna seu **pai**.\n2. Repassa Probes a **todos os vizinhos, menos o pai**.\n3. Espera **Echos de todos os vizinhos, menos o pai**.\n4. **Acumula** o que recebeu mais a sua própria informação.\n5. Envia o acumulado ao pai.\n6. Subindo a árvore, a informação total chega ao iniciador.",
+   "example": "Árvore: i é raiz; filhos 2, 3, 4; 2 tem filho 5; 4 tem filho 6. Cada nó tem como dado o seu número (i = 0).\n\n**Descida (Probes):** i envia Probe a 2, 3, 4. 2 envia a 5; 4 envia a 6. Isso dá 5 Probes (N-1, N=6).\n\n**Subida (Echos):**\n- 5 e 6 e 3 são folhas: respondem logo. 5 envia Echo{5} a 2; 6 envia Echo{6} a 4; 3 envia Echo{3} a i.\n- 2 recebe Echo{5}, acumula com o seu: envia Echo{2,5} a i. 4 faz o mesmo: Echo{4,6} a i.\n- i recebe {3}, {2,5}, {4,6} e junta com o seu: tem {0,2,3,4,5,6}. Coleta completa.\n\nTotal: 5 Probes + 5 Echos = **10 mensagens**. Contagem minha (o slide não numera), seguindo a regra padrão de um Probe e um Echo por aresta da árvore.",
+   "trap": "O nó **não** envia Probe de volta ao pai nem espera Echo dele. E **ninguém envia o seu Echo antes de receber os Echos de todos os filhos**: se enviasse antes, a informação dos descendentes ficaria de fora. Por isso o iniciador só sabe que terminou quando todos os Echos chegaram.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Quando um nó interno da árvore envia seu Echo ao pai?",
+     "options": [
+      "Assim que recebe o Probe.",
+      "Depois de receber os Echos de todos os filhos e somar o seu dado.",
+      "Quando o pai pede de novo.",
+      "Quando é folha."
+     ],
+     "answer": 1,
+     "why": "O nó acumula a informação dos filhos mais a própria e só então responde ao pai."
+    },
+    {
+     "type": "mc",
+     "q": "Qual dessas é a função do primeiro Probe que um nó recebe?",
+     "options": [
+      "Define o líder.",
+      "Define quem será o pai do nó.",
+      "Pede um ACK.",
+      "Remove ciclos globalmente."
+     ],
+     "answer": 1,
+     "why": "Quem mandou o primeiro Probe vira pai; Probes posteriores (em grafo) já não alteram o pai."
+    },
+    {
+     "type": "open",
+     "q": "Árvore com 7 nós (um iniciador). Quantas mensagens a coleta usa (Probe mais Echo)? Justifica.",
+     "answer": "6 arestas na árvore (N-1). Cada aresta carrega um Probe descendo e um Echo subindo: 6 + 6 = 12 mensagens."
+    }
+   ]
+  },
+  {
+   "id": "alg1-14",
+   "title": "Exclusão mútua distribuída: requisitos e famílias de solução",
+   "pages": [
+    65,
+    68
+   ],
+   "explain": "Problema (slide 66): n processos compartilham **um único recurso** (ex.: uma área de gravação em disco) e **só um usa por vez**. Controle por mutex (begin/end) ou lock/unlock.\n\nPremissas:\n\n- **Não preemptivo:** quem tem o recurso deve liberá-lo antes que outro use.\n- **Justa:** os processos em espera são atendidos na **ordem das requisições**.\n- **Programação correta:** todo processo libera o recurso, para que ao menos a próxima requisição seja atendida.\n\nAs soluções devem independer da velocidade/ordem dos processos e funcionar para **qualquer n**. Famílias:\n\n- **Anel** (token): simples, mas exige comunicação em anel e o tempo depende do diâmetro, que pode ser enorme com n grande.\n- **Grafo completo (all-to-all):** **Ricart/Agrawala**, soluções mais complexas.\n- **Centralizada** (cliente/servidor): **gargalo no servidor** e menor tolerância a falhas.\n- **Distribuída:** o problema é que processos podem receber requisições em ordens diferentes (um broadcast chega em momentos distintos a receptores distintos). É preciso uma **ordem única** de atendimento, definida por \"⇒\", o que leva ao **relógio lógico** (Tel 2000).",
+   "example": "Por que a ordem importa? Três processos A, B, C. A e B pedem o recurso quase juntos, cada um com broadcast.\n\n- C recebe primeiro o pedido de A, depois o de B.\n- Outro processo (ou o próprio B) pode receber primeiro o de B, depois o de A.\n\nSe cada um decidir pela ordem de chegada **local**, cada um acha uma ordem diferente e podem dar permissão a pessoas diferentes. Se, em vez disso, os pedidos têm um **carimbo do relógio lógico** (ex.: A=(4), B=(3)), todos concordam que B vem antes de A, independente de quando as mensagens chegaram.",
+   "trap": "\"Distribuída\" não é \"melhor\" automaticamente. A solução centralizada é fácil e correta, mas tem **gargalo e ponto único de falha**; a em anel é simples mas lenta; a distribuída em grafo é mais complexa. Cada família é um compromisso. E note: justiça aqui significa **ordem das requisições**, não \"todo mundo tem o mesmo número de acessos\".",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Qual o problema central das soluções distribuídas que leva ao uso de relógio lógico?",
+     "options": [
+      "Falta de memória.",
+      "Receptores podem receber as requisições em ordens diferentes, sendo preciso uma ordem única.",
+      "O token se perde.",
+      "Broadcast não existe."
+     ],
+     "answer": 1,
+     "why": "Slide 68: um broadcast chega em momentos distintos; para todos concordarem na ordem de atendimento é preciso ordenação (relógio lógico)."
+    },
+    {
+     "type": "mc",
+     "q": "Qual é o ponto fraco principal da exclusão mútua centralizada?",
+     "options": [
+      "Não garante exclusão.",
+      "Gargalo no servidor e menor tolerância a falhas.",
+      "Exige relógio lógico.",
+      "Só serve para 2 processos."
+     ],
+     "answer": 1,
+     "why": "Todos os pedidos passam por um único nó, que vira gargalo e ponto único de falha."
+    },
+    {
+     "type": "open",
+     "q": "Compara o token em anel e a solução distribuída all-to-all quanto a simplicidade e latência.",
+     "answer": "O anel é simples, mas o tempo depende de n (o token pode ter de dar quase uma volta). O all-to-all (Ricart/Agrawala) evita esperar o token circular, mas é mais complexo e usa mais mensagens por entrada e precisa de relógio lógico."
+    }
+   ]
+  },
+  {
+   "id": "alg1-15",
+   "title": "Algoritmo de Ricart & Agrawala",
+   "pages": [
+    69,
+    73
+   ],
+   "explain": "Ideia (slide 69): quem quer entrar na seção crítica **envia o pedido a todos os outros** (um loop de sends, parecido com broadcast), **espera a permissão (ACK) de cada um** e entra quando tiver recebido de **todos**.\n\nRequisitos: cada processo conhece todos os outros, mensagens sempre entregues, cada processo mantém **relógio lógico**. O pedido tem a forma **<t, pi, conteúdo>** (timestamp do pedido, id do processo, tipo: \"lock\", \"quero entrar\"). Por simplicidade, uma só seção crítica.\n\n**Estados:** **RELEASED** (não quer / devolveu), **WANTED** (pediu, esperando), **HELD** (está na seção crítica).\n\nPseudocódigo (slide 72):\n\n- **Pedir:** estado := WANTED; multicast(rl, p, R); ts := rl; espera N-1 ACKs; estado := HELD.\n- **Ao receber um pedido de pi (em pj):** se pj está HELD, **ou** está WANTED e seu pedido é **anterior** ao de pi ((tsj, pj) < (tsi, pi)), **guarda** o pedido sem responder; caso contrário, envia ACK a pi.\n- **Liberar:** estado := RELEASED; envia ACK a todos os pedidos que estavam guardados.\n\nA regra de desempate: compara timestamp; se empata, o **id do processo** decide. Isso dá uma ordem total dos pedidos.\n\n**Complexidade (slide 73):**\n- Multicast **sem** suporte de hardware: pedido N-1 + respostas N-1 = **2(N-1)**.\n- Multicast **com** suporte de hardware: pedido 1 + respostas N-1 = **N**.",
+   "example": "N = 3 processos P1, P2, P3. P1 e P2 pedem ao mesmo tempo: P1 com ts=4, P2 com ts=3. P3 está RELEASED.\n\n1. P1 envia (4, P1) a P2 e P3. P2 envia (3, P2) a P1 e P3. São 4 mensagens de pedido.\n2. **P3 (RELEASED)** responde ACK a P1 e a P2 imediatamente: 2 ACKs.\n3. **P1** recebe (3, P2): P1 está WANTED e seu (4, P1) é **posterior** a (3, P2), então P1 envia ACK a P2. 1 ACK.\n4. **P2** recebe (4, P1): P2 está WANTED com (3, P2) **anterior**, então **guarda** o pedido de P1 sem responder.\n5. P2 tem ACKs de P1 e P3 (N-1 = 2): estado = **HELD**, entra na seção crítica. P1 só tem 1 ACK (de P3) e espera.\n6. P2 sai: RELEASED e envia o ACK guardado a P1. 1 ACK.\n7. P1 tem 2 ACKs: HELD, entra.\n\nMensagens: 4 pedidos + 4 ACKs = 8 para 2 entradas = **4 por entrada = 2(N-1)**, confere com o slide. Ordem de entrada: P2 depois P1, a ordem dos timestamps.",
+   "trap": "**Quem guarda o pedido é quem tem o timestamp menor** (prioridade maior): se eu estou HELD ou meu pedido é anterior ao do outro, eu seguro o ACK. Se meu pedido é posterior, eu libero o ACK logo. O erro clássico é inverter e deixar o pedido mais antigo esperando. Também: precisa de **N-1 ACKs**, não N (não se pede a si mesmo). E se os timestamps empatam, o id do processo desempata.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "P1 está WANTED com pedido (5, P1). Recebe o pedido (7, P2). O que P1 faz?",
+     "options": [
+      "Envia ACK imediatamente.",
+      "Guarda o pedido e só responde ao sair da seção crítica.",
+      "Ignora para sempre.",
+      "Entra na seção crítica sem ACKs."
+     ],
+     "answer": 1,
+     "why": "O pedido de P1 (5) é anterior ao de P2 (7), então P1 tem prioridade e segura o ACK até liberar."
+    },
+    {
+     "type": "mc",
+     "q": "Com N = 6 e multicast sem suporte de hardware, quantas mensagens uma entrada na seção crítica custa?",
+     "options": [
+      "6",
+      "10",
+      "12",
+      "36"
+     ],
+     "answer": 1,
+     "why": "2(N-1) = 2 x 5 = 10: 5 pedidos e 5 ACKs."
+    },
+    {
+     "type": "open",
+     "q": "Prevê: P1 pediu com ts=2 e P2 pediu com ts=2 também, ambos WANTED, P3 RELEASED. Quem entra primeiro e por quê?",
+     "answer": "Empate de timestamp: desempata o id do processo. Como (2, P1) < (2, P2), P1 tem prioridade: P1 guarda o pedido de P2, e P2 (cujo pedido é posterior) responde ACK a P1. P3 também responde ACK a ambos. P1 junta N-1 = 2 ACKs e entra primeiro; ao sair, envia o ACK guardado a P2, que então entra."
+    }
+   ]
+  },
+  {
+   "id": "alg1-16",
+   "title": "Semáforo distribuído",
+   "pages": [
+    74,
+    77
+   ],
+   "explain": "Ideia do slide 75: **replicar a variável semáforo S em cada nó**. As operações **P(S)** e **V(S)** são enviadas por **broadcast** a todos, e todos os nós atualizam o seu S.\n\n**Operação P:**\n- **Emissor:** broadcast P; **WHILE S <= 0 DO nothing** (espera); S = S - 1.\n- **Receptor:** receive P; S = S - 1.\n\n**Operação V** (slide 76):\n- **Emissor:** broadcast V; S = S + 1.\n- **Receptor:** receive V; S = S + 1.\n\nProblema prático (slide 77): o **receive é bloqueante**; onde colocar o receive no código da aplicação? Solução: criar um **processo (thread) auxiliar \"Semáforo\"** em cada nó que guarda a cópia de S e só recebe mensagens:\n\n```\nLOOP\n  Receive\n  CASE P: S = S - 1\n  CASE V: S = S + 1\nENDLOOP\n```\n\nO processo de **usuário bloqueia em P(S)** esperando, via mensagem, a permissão do seu auxiliar.",
+   "example": "3 nós A, B, C, todos com S = 1 (réplica). A faz P(S):\n\n1. A envia broadcast P a B e C.\n2. A: S = 1, que não é <= 0, então decrementa: S = 0. B e C recebem P: S = 0 em ambos. Todos os S coincidem: 0.\n3. Mais tarde, B faz P(S): olha o seu S = 0, então **espera** (WHILE S <= 0).\n4. A termina e faz V(S): broadcast V; A: S = 1. B e C recebem V: S = 1.\n5. B agora vê S = 1 e prossegue, repetindo o ciclo: broadcast P, S = 0 em todos.\n\nNote: o broadcast é o que mantém as cópias alinhadas.",
+   "trap": "O slide não resolve a **concorrência**: se dois nós fazem P ao mesmo tempo com S = 1, ambos veem S = 1 e passam, e S vira -1. Isso é uma limitação do esquema como mostrado e é o motivo de, na prática, a ordem dos broadcasts precisar ser garantida (ordem total, relógios lógicos, como no bloco anterior). Esta observação é complemento meu, não está no slide. Dentro do slide, cuidado para não confundir os papéis: **emissor** espera S > 0, **receptor** apenas decrementa.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Num semáforo distribuído, por que se cria um processo auxiliar por nó?",
+     "options": [
+      "Para acelerar a rede.",
+      "Porque o receive é bloqueante; o auxiliar fica recebendo P e V e mantendo a cópia de S, sem travar a aplicação.",
+      "Para eleger um líder.",
+      "Para guardar o token."
+     ],
+     "answer": 1,
+     "why": "Slide 77: o receive bloqueia; o auxiliar isola essa espera e mantém S. A aplicação só bloqueia no P(S)."
+    },
+    {
+     "type": "mc",
+     "q": "Três nós, S = 0 em todos. Um deles chama P(S). O que acontece com ele?",
+     "options": [
+      "Decrementa para -1 e segue.",
+      "Fica no WHILE S <= 0 até receber um V.",
+      "Eleição de líder.",
+      "O broadcast é cancelado."
+     ],
+     "answer": 1,
+     "why": "O emissor só passa quando S > 0; com S = 0 espera até que algum V incremente S."
+    },
+    {
+     "type": "open",
+     "q": "Descreve o que cada nó faz ao receber um broadcast V e por que isso mantém as réplicas consistentes.",
+     "answer": "O receptor executa S = S + 1, igual ao emissor. Como todos aplicam as mesmas operações, as cópias de S ficam iguais (desde que a ordem das operações seja a mesma em todos)."
+    }
+   ]
+  },
+  {
+   "id": "alg1-17",
+   "title": "Deadlock: conceito, modelo e condições",
+   "pages": [
+    78,
+    82
+   ],
+   "explain": "**Deadlock** (slide 79): um processo espera por um evento que **nunca ocorrerá**, por exemplo um recurso alocado a outro processo que jamais o liberará. O sistema tem recursos finitos (CPU, memória, disco, rede) e uma quantidade qualquer de processos. Recursos infinitos não geram deadlock em princípio (mas locks e semáforos não são infinitos).\n\n**Modelo (slide 80):** um processo requisita quantos recursos precisar (até o limite de instâncias do tipo), e o pedido pode ser maior do que o livre agora. A sequência é **Requisição → Uso → Liberação**. Se o pedido não é atendido na hora, o processo **bloqueia** e (no modelo inicial) não pode liberar o que tem nem pedir outros.\n\n**Bloqueio perpétuo (slide 81):** cada processo espera um evento que só outro processo, também em espera, poderia produzir. Condições:\n\n- Ao menos **2 processos** e **2 recursos**.\n- **Uso exclusivo** de cada instância.\n- **Ocupação e espera** (segura recursos e pede mais, bloqueando).\n- **Sem preempção** (só quem detém libera).\n- **Alocação e requisição cruzadas** = **espera circular** (ciclo no grafo).\n\nSão as **4 condições** de deadlock, que o slide 88 lista de novo: exclusão mútua, ocupação e espera, requisição sem preempção, espera circular.",
+   "example": "Dois locks R1 e R2, processos P1 e P2:\n\n1. P1 trava R1; P2 trava R2.\n2. P1 pede R2 e bloqueia (R2 está com P2). P2 pede R1 e bloqueia (R1 está com P1).\n3. Ninguém libera o que tem, pois ambos estão bloqueados. Deadlock.\n\nChecando as 4 condições: exclusão mútua (cada lock com um dono), ocupação e espera (cada um tem um e quer outro), sem preempção (ninguém tira o lock do outro), espera circular (P1 espera P2 que espera P1). Remova **qualquer uma** e o deadlock some. Por exemplo, se ambos pedissem R1 antes de R2 (ordem fixa), P2 bloquearia em R1 sem ter travado R2, e não haveria ciclo.",
+   "trap": "Deadlock exige **as quatro condições juntas**. Quem só vê \"esperar\" erra: processos podem estar bloqueados temporariamente e depois seguir. O que caracteriza o bloqueio **perpétuo** é o ciclo de dependências sem ninguém ativo para liberar. Ainda: 2 processos e 2 recursos é o **mínimo**, não a regra.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "P1 tem R1 e quer R2; P2 tem R2 e quer R1. Qual condição é a 'espera circular'?",
+     "options": [
+      "Cada recurso tem um só dono.",
+      "P1 espera P2 que espera P1.",
+      "Ninguém pode tomar o recurso do outro.",
+      "Cada processo pediu mais de um recurso."
+     ],
+     "answer": 1,
+     "why": "A espera circular é o ciclo de esperas: P1 → P2 → P1. As demais são exclusão mútua, não preempção e ocupação e espera."
+    },
+    {
+     "type": "mc",
+     "q": "Qual das alternativas NÃO é condição necessária de deadlock?",
+     "options": [
+      "Exclusão mútua",
+      "Ocupação e espera",
+      "Preempção do recurso",
+      "Espera circular"
+     ],
+     "answer": 2,
+     "why": "A condição é a **ausência** de preempção. Se o recurso pudesse ser tomado, o deadlock se desfaria."
+    },
+    {
+     "type": "open",
+     "q": "Dá um exemplo em que dois processos estão bloqueados mas NÃO há deadlock.",
+     "answer": "Ex.: P2 espera um recurso que P1 tem, e P1 está executando normalmente (não bloqueado) e vai liberar. A espera é temporária; só há deadlock quando as esperas formam um ciclo e ninguém ativo pode liberar nada."
+    }
+   ]
+  },
+  {
+   "id": "alg1-18",
+   "title": "Detecção de deadlock e métodos de tratamento",
+   "pages": [
+    83,
+    87
+   ],
+   "explain": "**Detecção (slides 83 e 84) pelo grafo de recursos:**\n\n- **Sem ciclo = sem deadlock.** Nenhum processo está preso; todos poderão liberar recursos depois de usar.\n- **Com ciclo e todo recurso com 1 instância = deadlock**, envolvendo os processos do ciclo.\n- **Com recursos de mais de 1 instância:** o ciclo é **necessário, mas não suficiente**. Pode haver ou não deadlock. É preciso checar se algum processo **não bloqueado** pode liberar recursos para os bloqueados do ciclo.\n\nExemplos do slide 84: **bloqueio** em P1 → R1 → P2 → R3 → P3 → R2 → P1; **não bloqueio** em P1 → R1 → P3 → R2 → P1 quando R1 → P2 e R2 → P4 (P2 e P4 estão fora do ciclo e podem liberar instâncias).\n\n**Quatro formas de tratar deadlock (slides 85 a 87):**\n\n1. **Prevenção:** garantir que ele não ocorra, eliminando uma das 4 condições. Políticas quase sempre muito restritivas.\n2. **Evitar (avoidance):** exige conhecer antecipadamente pedidos e liberações; se um pedido violar um critério especial, ele é **adiado** mesmo havendo recurso livre (desperdício e bloqueios temporários). Custo por requisição proporcional a processos e recursos, e pode ser alto.\n3. **Detecção e correção:** detecta e corrige, normalmente **matando um processo** (custo: CPU perdida, estado inconsistente em arquivos/BDs).\n4. **Ignorar:** adotado pela maioria dos SOs (Unix): deadlocks são raros e os outros métodos são caros; o tratamento fica com usuários e operadores.",
+   "example": "Duas situações com o mesmo ciclo:\n\n- **Recursos de 1 instância:** P1 tem R1 e quer R2; P2 tem R2 e quer R1. Ciclo P1 → R2 → P2 → R1 → P1 com instância única: **deadlock** certo.\n- **R2 com 2 instâncias:** P1 tem R1 e pede R2; R2 tem uma instância com P2 e outra com P4; P2 (também no ciclo) quer R1, mas P4 **não está bloqueado** e vai liberar sua instância de R2. Então P1 consegue R2, termina, libera R1 e P2 segue. **Sem deadlock**, apesar do ciclo.\n\nRegra para prova: ciclo + instância única = deadlock. Ciclo + várias instâncias = analisar se alguém fora do bloqueio pode liberar.",
+   "trap": "\"Há ciclo, logo há deadlock\" só vale com **1 instância por recurso**. Com várias instâncias o ciclo é necessário mas **não suficiente**. Outra: \"ignorar\" não é descuido, é uma escolha de custo-benefício dos SOs (Unix). E **evitar** não é **prevenir**: prevenir ataca as condições; evitar decide pedido a pedido com conhecimento do futuro e pode adiar um pedido que poderia ser atendido.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Grafo de recursos com um ciclo, onde todo recurso tem exatamente uma instância. Conclusão?",
+     "options": [
+      "Pode ou não haver deadlock.",
+      "Há deadlock entre os processos do ciclo.",
+      "Não há deadlock, pois ciclo é só necessário.",
+      "Depende do número de processos."
+     ],
+     "answer": 1,
+     "why": "Com instância única, o ciclo é condição suficiente: ninguém do ciclo pode liberar o que o outro espera."
+    },
+    {
+     "type": "mc",
+     "q": "Qual método de tratamento adia pedidos mesmo havendo recurso livre?",
+     "options": [
+      "Prevenção",
+      "Evitar deadlocks",
+      "Detecção e correção",
+      "Ignorar"
+     ],
+     "answer": 1,
+     "why": "Evitar usa um critério especial com conhecimento antecipado e adia pedidos arriscados, causando desperdício e bloqueios temporários."
+    },
+    {
+     "type": "open",
+     "q": "Por que a maioria dos SOs (Unix) ignora o deadlock?",
+     "answer": "Porque a ocorrência é rara e os outros métodos (prevenção restritiva, evitar com custo alto, detectar e matar processos) são caros ou deixam o estado inconsistente; deixam o tratamento para programadores e operadores."
+    }
+   ]
+  },
+  {
+   "id": "alg1-19",
+   "title": "Prevenção de deadlock: atacando as 4 condições",
+   "pages": [
+    88,
+    93
+   ],
+   "explain": "Prevenir = **eliminar uma das 4 condições**:\n\n1. **Exclusão mútua:** em geral **não dá para evitar**: impressoras e fitas são de uso exclusivo por natureza.\n2. **Ocupação e espera:** o processo, ao pedir mais, **não pode possuir nada**. Duas estratégias: **alocação única** (pede tudo antes de começar; equivale a aumentar a seção crítica) ou **alocações múltiplas** (por fases: antes de cada fase **libera tudo** e pede o novo subconjunto de uma vez). Desvantagens (slide 91): recursos **subutilizados**, só funciona se for possível liberar entre fases, possível **espera eterna** (starvation) enquanto outros avançam.\n3. **Requisição sem preempção:** introduz preempção: o processo bloqueado **libera os recursos que tem** se alguém precisar deles (como ele está bloqueado, não os usa mesmo).\n4. **Espera circular:** **protocolo de ordem total**: cada **tipo** de recurso tem um identificador, e os processos devem requisitar **em ordem crescente**. Vários do mesmo tipo vão numa única requisição. Sem ciclo possível, porque o ciclo exigiria alguém pedir um recurso de id menor.",
+   "example": "Recursos com identificadores: R1 = 1 (disco), R2 = 2 (impressora). Regra: pedir sempre em ordem crescente.\n\n- P1 pede R1, depois R2. P2 também pede R1 depois R2.\n- P1 trava R1. P2 tenta R1 e **bloqueia** (sem ter pegado R2). P1 pede R2 e consegue, usa, libera tudo. P2 então segue.\n\nSem ciclo: para P2 esperar P1 e P1 esperar P2, P1 teria que pedir R1 *depois* de ter R2, quebrando a ordem. A regra proíbe isso.\n\nExemplo de ocupação e espera (condição 2), alocação única: o processo pede {disco, impressora} no início. Se só um estiver livre, não pega nenhum e espera (não fica \"segurando um e esperando o outro\"), mas fica com os dois mesmo se só usar a impressora ao final: **subutilização**.",
+   "trap": "A ordem total é por **tipo** de recurso, não por processo nem por instante. E a regra vale para a **ordem das requisições**, não para a ordem de uso. Outro erro: querer prevenir **exclusão mútua**; o slide diz que em geral não dá. Por isso as estratégias práticas atacam as outras três, sobretudo ocupação e espera e espera circular.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Por que o protocolo de requisição em ordem crescente impede a espera circular?",
+     "options": [
+      "Porque todos têm o mesmo número de recursos.",
+      "Porque um ciclo exigiria alguém pedir um recurso de identificador menor do que já possui, o que a regra proíbe.",
+      "Porque preempta recursos.",
+      "Porque elimina a exclusão mútua."
+     ],
+     "answer": 1,
+     "why": "Num ciclo P1 → ... → P1, em algum ponto um processo teria de ir 'para trás' na ordem dos ids, o que o protocolo não permite."
+    },
+    {
+     "type": "mc",
+     "q": "Qual condição de deadlock o slide diz que, de modo geral, não pode ser evitada e por quê?",
+     "options": [
+      "Espera circular: depende dos ids.",
+      "Exclusão mútua: certos recursos, como impressoras e fitas, são intrinsecamente de uso exclusivo.",
+      "Preempção: todo recurso é preemptável.",
+      "Ocupação e espera: é obrigatória."
+     ],
+     "answer": 1,
+     "why": "Slide 89: a exclusão mútua não pode ser removida para recursos que não admitem uso compartilhado."
+    },
+    {
+     "type": "open",
+     "q": "Cite duas desvantagens de prevenir 'ocupação e espera' pedindo todos os recursos antes de começar.",
+     "answer": "Recursos ficam subutilizados (reservados por mais tempo que o necessário) e há risco de espera eterna (starvation) de quem precisa de muitos recursos, enquanto outros processos avançam."
+    }
+   ]
+  },
+  {
+   "id": "alg1-20",
+   "title": "Revisão e bibliografia",
+   "pages": [
+    94,
+    96
+   ],
+   "explain": "Os slides 94 a 96 fecham o deck com a **revisão da agenda** e a bibliografia: Andrews (1991), *Concurrent Programming*; Lynch (1997), *Distributed Algorithms*; Tel (2000), *Introduction to Distributed Algorithms*.\n\nMapa do que estudar (ligando os blocos):\n\n- **Modelo:** grafo, rounds síncronos, autômatos de E/S assíncronos.\n- **Eleição:** LCR, tempo n, mensagens O(n²) no pior caso.\n- **Exclusão mútua:** token em anel (n mensagens, sem falhas), Ricart/Agrawala (2(N-1) ou N mensagens; relógio lógico; estados RELEASED/WANTED/HELD).\n- **Difusão e coleta:** ST (N-1), árvore (N-1), grafo (2E), Probe/Echo.\n- **Semáforo distribuído:** S replicado + broadcast de P e V.\n- **Deadlock:** 4 condições, grafo de recursos, 4 métodos, prevenção.\n\nA linha comum: quase tudo se resume a \"quantas mensagens e quantos passos, sob quais premissas\".",
+   "example": "Autoteste rápido de 1 minuto: pega um anel de 6 nós, UIDs aleatórios. Responde sem olhar: (a) em quantos rounds o LCR elege? (6) (b) mensagens no pior caso? (n(n+1)/2 = 21). (c) mensagens do token em anel numa volta? (6). (d) mensagens de uma entrada em Ricart/Agrawala sem multicast de hardware? (2(N-1) = 10). Se acertou todas, está bem.",
+   "trap": "Na prova, o erro mais comum é **misturar premissas**: citar \"n rounds\" no assíncrono, \"2(N-1)\" sem dizer se há suporte de hardware a multicast, ou \"ciclo = deadlock\" sem checar instâncias. Sempre escreva a premissa junto com a complexidade.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Qual par (problema, custo de mensagens) está CORRETO segundo o deck?",
+     "options": [
+      "Difusão por ST: 2E",
+      "Ricart/Agrawala sem hardware: 2(N-1)",
+      "Token em anel por volta: N(N-1)",
+      "Coleta em árvore: N"
+     ],
+     "answer": 1,
+     "why": "ST usa N-1; token usa n por volta; coleta em árvore usa Probe e Echo por aresta (2(N-1)). Ricart/Agrawala sem multicast de hardware: 2(N-1)."
+    },
+    {
+     "type": "open",
+     "q": "Escolhe três algoritmos do deck e diz, para cada um, a premissa de tempo/falhas em que ele foi apresentado.",
+     "answer": "Ex.: LCR síncrono (rounds, sem falhas, anel unidirecional); difusão por ST (grafo conexo, bidirecional, sem falhas); Ricart/Agrawala (mensagens sempre entregues, relógio lógico, todos conhecem todos)."
+    }
+   ]
+  }
+ ],
+ "final": [
+  {
+   "q": "Explica o algoritmo LCR (Valentão) de eleição de líder em anel síncrono: regras, por que elege um só líder e complexidades (tempo e mensagens, pior e melhor caso).",
+   "answer": "Cada nó envia seu UID ao vizinho; ao receber um UID u compara com o seu: u menor, descarta; u maior, repassa; u igual, o nó é líder. O UID máximo nunca é descartado e volta ao dono após n rounds, enquanto todos os outros morrem no caminho, então só um nó se declara líder. Tempo: n rounds. Mensagens: O(n²) no pior caso (UIDs decrescentes no sentido das mensagens: n(n+1)/2) e da ordem de n no melhor (UIDs crescentes: cada UID menor morre no primeiro salto; ~2n-1); o slide anota apenas o melhor caso de forma mínima."
+  },
+  {
+   "q": "Executa à mão o LCR em um anel de 4 nós P1 → P2 → P3 → P4 → P1 com UIDs P1=8, P2=2, P3=6, P4=4. Indica as mensagens por round, quem é eleito e o total de mensagens.",
+   "answer": "Round 1 (4 msgs): P1 envia 8 a P2, P2 envia 2 a P3, P3 envia 6 a P4, P4 envia 4 a P1. P2: 8>2 vai repassar; P3: 2<6 descarta; P4: 6>4 vai repassar; P1: 4<8 descarta. Round 2 (2 msgs): P2 envia 8 a P3, P4 envia 6 a P1. P3: 8>6 repassa; P1: 6<8 descarta. Round 3 (1 msg): P3 envia 8 a P4; P4 repassa. Round 4 (1 msg): P4 envia 8 a P1; P1 recebe 8 = seu UID: P1 é líder. Total 4+2+1+1 = 8 mensagens em 4 rounds."
+  },
+  {
+   "q": "Compara a exclusão mútua com token em anel e o algoritmo de Ricart & Agrawala: mensagens, justiça, tolerância a falhas e requisitos.",
+   "answer": "Token em anel: n mensagens por volta, n passos, justa, descentralizada, simples, sem tolerância a falhas (o token se perde), espera proporcional a n. Ricart & Agrawala: pedido a todos e espera de N-1 ACKs; custo 2(N-1) sem multicast de hardware e N com; exige relógio lógico, conhecimento de todos os processos e mensagens sempre entregues; ordem total dos pedidos por (timestamp, id); estados RELEASED, WANTED, HELD."
+  },
+  {
+   "q": "No Ricart & Agrawala com N = 3, P1 pede com ts=6 e P2 com ts=5; P3 está RELEASED. Descreve a execução, quem entra primeiro e quantas mensagens são trocadas até os dois terem entrado.",
+   "answer": "Pedidos: P1 envia a P2 e P3; P2 envia a P1 e P3 (4 mensagens). P3 responde ACK a ambos (2). P1 recebe (5,P2), que é anterior ao seu (6,P1): responde ACK (1). P2 recebe (6,P1), posterior ao seu: guarda. P2 tem 2 ACKs e entra (HELD); ao sair responde o ACK guardado a P1 (1) e P1 entra. Total 8 mensagens = 4 por entrada = 2(N-1) cada. Ordem: P2, depois P1."
+  },
+  {
+   "q": "Descreve a difusão por spanning tree e a difusão por vizinhos (grafo). Para cada uma dê o número de mensagens e o tempo, e as limitações dos dois métodos.",
+   "answer": "ST: i calcula a ST com raiz i e envia D com a árvore aos filhos, que repassam; folhas encerram; cada nó recebe uma vez. Mensagens N-1, tempo = altura da ST. Por vizinhos/árvore: N-1 e altura; em grafo, cada nó reenvia a todos os vizinhos (inclusive o remetente) e recebe V-1 mensagens para esvaziar os canais; mensagens: 2E em grafo qualquer, N(N-1) em grafo completo. Limitações: sem falhas de nós/links, sem redes dinâmicas, sem difusões simultâneas; o método por grafo pode ser ineficiente para usos futuros da ST (distância à raiz maior que no grafo)."
+  },
+  {
+   "q": "Explica a coleta de dados em árvore com mensagens Probe e Echo, e conta as mensagens numa árvore de 6 nós.",
+   "answer": "O iniciador envia Probe aos vizinhos; o primeiro Probe recebido define o pai; o nó repassa Probes a todos menos o pai, espera Echos de todos menos o pai, acumula com a sua informação e envia ao pai. A informação total chega ao iniciador. Numa árvore de 6 nós há 5 arestas, cada uma com um Probe e um Echo: 10 mensagens."
+  },
+  {
+   "q": "Descreve o semáforo distribuído (P, V, broadcast) e explica o papel do processo auxiliar. Que problema surge se dois nós fazem P ao mesmo tempo?",
+   "answer": "S é replicado em cada nó. P: broadcast P, espera S > 0, S = S-1; receptores fazem S = S-1. V: broadcast V, S = S+1; receptores S = S+1. Um processo/thread auxiliar por nó guarda a cópia de S e fica no receive (que é bloqueante), enquanto a aplicação bloqueia em P(S) esperando seu auxiliar. Se dois nós fazem P simultaneamente com S = 1, ambos podem ver S = 1 e passar, quebrando a exclusão (S vira -1): é preciso garantir ordem única dos broadcasts (relógio lógico)."
+  },
+  {
+   "q": "Define deadlock, enumera as 4 condições e explica o que a presença de ciclo no grafo de recursos indica com 1 e com várias instâncias por recurso. Cita 4 métodos de tratamento e como prevenir a espera circular.",
+   "answer": "Deadlock: processos esperam eventos que nunca ocorrerão (recurso preso por quem também espera). Condições: exclusão mútua, ocupação e espera, ausência de preempção, espera circular. Ciclo com recursos de 1 instância: deadlock; com várias instâncias, ciclo é necessário mas não suficiente (é preciso ver se algum processo não bloqueado libera recursos). Métodos: prevenção, evitar, detecção e correção (mata processos), ignorar (Unix). Espera circular se previne com protocolo de ordem total: cada tipo de recurso tem um id e as requisições são feitas em ordem crescente."
+  }
+ ]
+}

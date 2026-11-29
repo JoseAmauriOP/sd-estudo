@@ -1,0 +1,470 @@
+{
+ "sections": [
+  {
+   "id": "bigdata-01",
+   "title": "Contexto: dado, informação, conhecimento e os 5 Vs",
+   "pages": [
+    1,
+    6
+   ],
+   "explain": "A aula é \"Modelo do MapReduce e a arquitetura do Hadoop\", dentro de Fundamentos de Big Data. Antes das máquinas, o slide arruma o vocabulário:\n\n- **Dado**: um registro que, sozinho, não carrega informação. O número `37` solto não diz nada.\n- **Valor**: uma propriedade que agrega relevância ao dado.\n- **Informação**: o dado ganha um **significado** (adição de valor). `37` vira \"temperatura do paciente = 37 graus\".\n- **Conhecimento**: resultado do **cruzamento de várias informações**, sobre as quais se fazem inferências, gerando uma informação nova.\n\nO slide 5 traz a imagem do **iceberg** (Jim Gray, 2007): os dados que a gente vê e analisa são só a ponta de cima; a maior parte fica submersa, ainda sem ser tratada. É a motivação de Big Data: tem muito mais dado do que a gente consegue processar com ferramentas comuns.\n\nO slide 6 mostra as **dimensões de Big Data, os 5 Vs**:\n- **Volume**: petabytes, históricos, transações.\n- **Velocidade**: batch, near/real-time, stream, desempenho.\n- **Variedade**: dados estruturados, semi-estruturados e não estruturados.\n- **Veracidade**: autenticidade, reputação, disponibilidade, responsabilidade (dá pra confiar no dado?).\n- **Valor**: estatística, correlações, eventos, hipóteses (o que se extrai de útil).",
+   "example": "Cadeia dado, informação, conhecimento com um exemplo de farmácia:\n\n- Dado: `38.5`.\n- Informação: \"o paciente João está com 38.5 graus de febre\" (significado atribuído).\n- Conhecimento: cruzando as informações de 500 pacientes (febre + tosse + bairro + semana), tu infere que há um **surto de gripe naquele bairro**. É uma informação nova, que nenhum registro isolado continha.\n\nOs 5 Vs num caso concreto, o Walmart (slide 26): **Volume** = 8 PB por ano; **Variedade** = vendas, cadastros, textos de redes sociais; **Velocidade** = vendas chegando o tempo todo; **Veracidade** = avaliações falsas atrapalham; **Valor** = usar tudo isso em marketing.",
+   "trap": "- Não diga \"dado é a mesma coisa que informação\". A distinção cobrada é: dado sozinho **não** carrega informação; vira informação quando se atribui **significado**; conhecimento vem do **cruzamento** de informações.\n- Big Data **não** é só volume. São 5 dimensões, e a prova pode pedir para nomear e explicar pelo menos algumas. Lembre que **Veracidade** é a de confiabilidade do dado e **Valor** é o que se extrai dele.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Um sistema registra apenas o número 1211524407.906. Em que ponto isso vira informação?",
+     "options": [
+      "Quando é gravado em disco",
+      "Quando se sabe que é o instante de início de um evento de ligar a máquina 100416828",
+      "Quando é copiado em três réplicas",
+      "Quando é cruzado com outros 10 bilhões de números sem rótulo"
+     ],
+     "answer": 1,
+     "why": "Informação nasce quando se atribui significado ao dado. Gravar ou replicar não muda o significado, e cruzar números sem rótulo não gera conhecimento."
+    },
+    {
+     "type": "mc",
+     "q": "Uma empresa recebe tuítes (texto livre), planilhas e logs de sensores, tudo ao mesmo tempo, e precisa decidir se os tuítes são de contas falsas. Quais dimensões estão em jogo?",
+     "options": [
+      "Só Volume",
+      "Variedade e Velocidade, e a Veracidade ao checar contas falsas",
+      "Só Valor",
+      "Nenhuma, isso não é Big Data"
+     ],
+     "answer": 1,
+     "why": "Tipos diferentes de dado = Variedade; chegada contínua = Velocidade; desconfiar de contas falsas = Veracidade (autenticidade, reputação). Volume e Valor também existem, mas \"só\" uma dimensão não descreve o caso."
+    },
+    {
+     "type": "open",
+     "q": "Explica com tuas palavras a diferença entre dado, informação e conhecimento, e o que o iceberg do slide 5 quer dizer.",
+     "answer": "Dado é um registro isolado sem significado. Informação é o dado com significado atribuído. Conhecimento surge do cruzamento de várias informações e de inferências, gerando uma informação nova. O iceberg diz que os dados que vemos e analisamos são só a ponta; a maior parte ainda está sem tratamento, o que justifica Big Data."
+    }
+   ]
+  },
+  {
+   "id": "bigdata-02",
+   "title": "O modelo MapReduce e o fluxo split, map, shuffle, reduce",
+   "pages": [
+    7,
+    10
+   ],
+   "explain": "**MapReduce** é um framework de programação paralela. A ideia central do slide 8: ele **abstrai** os problemas de paralelização, particionamento de dados, sincronização e comunicação. Quem programa define **só duas funções**, **Map** e **Reduce**. Os dados viram **tuplas (chave, valor)** e ficam num **sistema de arquivos distribuído**.\n\nHistória (slide 9): o MapReduce foi criado pelo **Google em 2004**, implementação **proprietária**. O **Apache Hadoop** é a implementação **open source** que segue o modelo, a mais próxima da do Google, formada por vários subprojetos.\n\nO fluxo do slide 10, da esquerda para a direita:\n1. **Dados de entrada** ficam num sistema de arquivos distribuído e são cortados em pedaços (**Split**).\n2. Cada split vai para uma tarefa **Map**, que produz pares intermediários (chave, valor).\n3. **Shuffle**: primeiro **Hash** (cada par é associado a uma partição pela chave), depois **Merge + Envio** (todos os valores da mesma chave são juntados e enviados ao mesmo Reduce). O **nº de partições é definido pelo nº de Reduces**.\n4. Cada **Reduce** processa as suas chaves e grava a saída de volta no sistema de arquivos distribuído.\n\nO slide ainda avisa: no modelo real tem **+ tratamento de falhas + mecanismos de controle/desempenho** (os próximos blocos).",
+   "example": "**WordCount resolvido passo a passo** (3 linhas de entrada, 3 mappers, 2 reducers).\n\nEntrada, uma linha por split:\n- L1: `o gato viu o rato`\n- L2: `o rato fugiu`\n- L3: `o gato dormiu`\n\n**Passo 1: saída do Map** (para cada palavra, emite `(palavra, 1)`):\n- Map1: (o,1) (gato,1) (viu,1) (o,1) (rato,1)\n- Map2: (o,1) (rato,1) (fugiu,1)\n- Map3: (o,1) (gato,1) (dormiu,1)\n\n**Passo 2: Shuffle**. O hash da chave decide para qual Reduce vai. Suponha que (o, gato, viu) caem no Reduce A e (rato, fugiu, dormiu) no Reduce B. O sistema **agrupa por chave**:\n- Reduce A recebe: `o -> [1,1,1,1]`, `gato -> [1,1]`, `viu -> [1]`\n- Reduce B recebe: `rato -> [1,1]`, `fugiu -> [1]`, `dormiu -> [1]`\n\n**Passo 3: saída do Reduce** (soma a lista de cada chave):\n- A: (o,4) (gato,2) (viu,1)\n- B: (rato,2) (fugiu,1) (dormiu,1)\n\nRepara: **todos** os (o,1) foram para o **mesmo** reducer. Se não fossem, nenhum reducer teria a contagem completa de `o`. É esse o papel do shuffle.",
+   "trap": "- **Shuffle não é uma função do programador**: ele é feito pelo framework (hash + merge + envio). O programador escreve Map e Reduce.\n- O nº de partições do shuffle é definido pelo **nº de Reduces**, não pelo nº de Maps nem pelo tamanho do arquivo.\n- Não confunda **MapReduce** (modelo, Google 2004, proprietário) com **Hadoop** (implementação open source do modelo).\n- A saída do Map é **intermediária**: é par (chave, valor) que nem sempre tem o mesmo tipo da entrada.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "No WordCount acima, o que o shuffle garante antes do Reduce rodar?",
+     "options": [
+      "Que as palavras estão em ordem de frequência",
+      "Que todos os pares (o,1) de todos os mappers chegam ao mesmo reducer, agrupados em o -> [1,1,1,1]",
+      "Que cada reducer recebe o mesmo número de palavras",
+      "Que cada mapper some as suas próprias palavras"
+     ],
+     "answer": 1,
+     "why": "O shuffle (hash + merge + envio) leva todos os valores de uma mesma chave a um único reducer, que assim vê a contagem completa. Ordem por frequência e balanceamento perfeito não são garantidos; somar localmente é o combiner, que é opcional e outra coisa."
+    },
+    {
+     "type": "mc",
+     "q": "Tu quer que o job use 5 partições na fase de shuffle. O que tu ajusta?",
+     "options": [
+      "O número de Maps para 5",
+      "O número de Reduces para 5",
+      "O número de réplicas do HDFS para 5",
+      "O tamanho do split para 5 MB"
+     ],
+     "answer": 1,
+     "why": "O slide diz: nº de partições definido pelo nº de Reduces. Maps dependem dos splits, e réplicas são um assunto do HDFS."
+    },
+    {
+     "type": "open",
+     "q": "Faz o WordCount à mão para as linhas `a b a` e `b c`: mostra a saída do Map, o agrupamento por chave e a saída do Reduce.",
+     "answer": "Map: linha 1 gera (a,1) (b,1) (a,1); linha 2 gera (b,1) (c,1). Agrupamento por chave: a -> [1,1], b -> [1,1], c -> [1]. Reduce: (a,2) (b,2) (c,1)."
+    }
+   ]
+  },
+  {
+   "id": "bigdata-03",
+   "title": "Arquitetura do Hadoop (YARN) e mecanismos de controle",
+   "pages": [
+    11,
+    14
+   ],
+   "explain": "O slide 12 mostra a arquitetura do Hadoop com **YARN** (*Yet Another Resource Negotiator*), dividida em **Masters** e **Slaves**:\n\n**Masters**\n- **HDFS**: **NameNode** (guarda os metadados: quais blocos de cada arquivo estão em quais máquinas) e um **Standby NameNode** (reserva).\n- **MapReduce / Resource Manager**: contém o **Scheduler** (escalonador) e o **Application Manager** (no slide, também chamado **JobTracker**).\n\n**Slaves** (cada máquina trabalhadora)\n- **DataNode**: guarda os blocos de dados do HDFS.\n- **Node Manager**: agente do Application Manager; **lança e gerencia os Containers**.\n- **Application Master** (no slide, **TaskTracker**): acompanha as tarefas daquele job.\n- **Container**: onde a tarefa realmente roda (recursos reservados).\n\nOs slides 13 e 14 listam os **mecanismos de controle e desempenho**:\n- **Mestre/escravo**: o master controla a execução do job e gerencia recursos.\n- **Escalonamento que observa a localidade dos dados**: o Map é colocado **onde o dado já está** (a seta \"Localidade\" no slide 14).\n- **Barreira computacional**: o Reduce só pode começar de verdade depois que os Maps terminam, pois só então todos os valores de cada chave existem (é o shuffle).\n- **Execução em ondas**: se há mais tarefas que slots, elas rodam em lotes.\n- **Heartbeat**: sinal periódico dos slaves dizendo \"estou vivo e a tarefa está neste estado\". É assim que o master sabe o status e detecta falhas.\n- **Tarefa remota** transfere dados pelo HDFS; **dados intermediários** (saída do Map) ficam no **disco local**, não no HDFS.",
+   "example": "Um job com 100 blocos de entrada e um cluster com 10 slots de Map.\n\n- **Ondas**: o escalonador lança 10 Maps de cada vez; 10 ondas para fechar os 100 Maps.\n- **Localidade**: o bloco 17 tem réplicas nas máquinas M3, M8 e M9. Quando M3 libera um slot, o scheduler manda o Map do bloco 17 para M3. Nada de rede para ler o bloco, a computação foi **levada ao dado**.\n- **Heartbeat**: M5 para de enviar heartbeat por alguns minutos. O master a considera morta e **re-executa** as tarefas dela em outras máquinas.\n- **Barreira**: mesmo que o Reduce 1 esteja pronto, ele só faz a soma final depois que o último Map entrega os dados da sua partição.",
+   "trap": "- **Por que levar a computação ao dado?** Porque mover terabytes pela rede é caro; mover um programa de poucos KB é barato. Se o aluno só disser \"é mais rápido\" sem esse porquê, perde ponto.\n- Os nomes se misturam: no slide, Application Manager = (JobTracker) e Application Master = (TaskTracker) são os nomes equivalentes da versão antiga do Hadoop. Na prova, associe cada um à função, não só ao nome.\n- Os **dados intermediários do Map ficam no disco local** do slave, não no HDFS (não precisam de replicação, podem ser recalculados se a máquina cair).\n- Barreira computacional **não** significa que os Reduces ficam parados sem fazer nada útil: ver prefetch no próximo bloco.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Por que o escalonador do Hadoop tenta colocar cada Map na máquina que já tem o bloco de entrada?",
+     "options": [
+      "Para que o Map use menos CPU",
+      "Para evitar transferir o bloco grande pela rede, pois é mais barato mover o código que os dados",
+      "Para garantir que haja exatamente 3 réplicas",
+      "Porque o Map só consegue ler blocos do disco local"
+     ],
+     "answer": 1,
+     "why": "A localidade reduz tráfego de rede, o gargalo clássico em clusters. O Map consegue, sim, ler de máquina remota (tarefa remota via HDFS), mas custa mais. O nº de réplicas é uma questão do HDFS."
+    },
+    {
+     "type": "mc",
+     "q": "O que acontece quando um slave para de mandar heartbeat?",
+     "options": [
+      "Nada, o heartbeat é só estatística",
+      "O master assume que o nó falhou e reexecuta as tarefas dele em outros nós",
+      "O NameNode apaga o arquivo de entrada",
+      "O job é cancelado imediatamente"
+     ],
+     "answer": 1,
+     "why": "O heartbeat é o mecanismo de status e de detecção de falhas. A falha de um nó não cancela o job: a tolerância a falhas está justamente em reexecutar o trabalho perdido."
+    },
+    {
+     "type": "open",
+     "q": "Explica com tuas palavras o que é a barreira computacional e por que ela existe entre Map e Reduce.",
+     "answer": "É o ponto de sincronização do shuffle: o Reduce só pode processar uma chave quando todos os Maps terminaram e entregaram os valores dessa chave. Existe porque o resultado do Reduce depende de TODOS os valores da chave (ex.: soma total); começar antes daria resultado incompleto."
+    }
+   ]
+  },
+  {
+   "id": "bigdata-04",
+   "title": "Stragglers, tarefas especulativas, prefetch e ecossistema",
+   "pages": [
+    15,
+    17
+   ],
+   "explain": "O slide 15 continua os mecanismos de desempenho, agora do lado do **Resource Manager**:\n\n- **Controle do progresso** das tarefas.\n- **Straggler** (\"retardatário\"): uma tarefa cujo **tempo de execução é maior que o tempo médio** das outras. Normalmente é uma máquina lenta (disco ruim, CPU ocupada, rede ruim).\n- **Tarefas especulativas**: o master lança uma **cópia** da tarefa lenta em outra máquina; vale o resultado de quem terminar **primeiro**. No slide, elas executam **após a última onda**.\n- A **máquina straggler não recebe mais dados** para processar.\n- **Prefetch de dados intermediários**: quando a quantidade de Maps concluídos passa de **5%**, já começa a buscar (Map para Reduce) os dados intermediários, em vez de esperar todos terminarem. Isso adianta o shuffle.\n- **Slaves trocam dados entre si (P2P)**.\n- O **NameNode** controla a **quantidade de réplicas** dos chunks no HDFS. O slide 16 mostra que o **nº de réplicas influencia o Map** (mais réplicas, mais máquinas com o dado, mais chance de achar um Map local).\n\nPor que stragglers importam? Por causa da **barreira**: o job só avança quando o **último** Map termina. Um único Map lento atrasa o job inteiro.\n\nO slide 17 mostra o **ecossistema Apache Hadoop**: na base **HDFS** (armazenamento) e **YARN MapReduce v2** (processamento); acima, ferramentas como **Tez** (dataflow), **Pig** (scripting), **Mahout** (machine learning), **R Connectors** (estatística), **Hive** (consulta SQL), **HBase** (armazenamento colunar), **Zookeeper** (coordenação) e **Ambari** (provisionamento e monitoramento do cluster).",
+   "example": "Um job com 20 Maps; 19 terminam em ~1 min. O Map 20 caiu numa máquina com disco defeituoso e já levou 5 min.\n\n**Sem mecanismo**: por causa da barreira, o job fica esperando esse Map. Tempo total é ~5 min ou mais.\n\n**Com especulação**: o Resource Manager vê que o Map 20 está bem acima da média e lança uma cópia dele numa máquina saudável. A cópia termina em ~1 min; o resultado dela é usado e a tarefa original é descartada. Tempo total cai para ~2 min. E a máquina lenta **para de receber trabalho novo**.\n\nPrefetch: quando 1 dos 20 Maps (5%) conclui, os reducers já começam a puxar os dados intermediários dele, e na hora em que o último Map terminar boa parte do shuffle já foi feita.",
+   "trap": "- O straggler é definido **em relação à média das outras tarefas**, não por um limite fixo de tempo.\n- A tarefa especulativa **não** mata a original de cara: **as duas competem** e vale quem terminar primeiro.\n- A especulação existe porque o problema é **lentidão**, e não falha. Falha (nó morreu) é tratada por heartbeat + reexecução. Straggler (nó vivo, mas lento) é tratado por especulação.\n- Prefetch **não** remove a barreira: ele só adianta a **transferência**; o Reduce ainda espera todos os Maps para processar.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Num job de 50 Maps, 49 terminam em 2 min e 1 está há 10 min rodando. Qual a reação esperada do Hadoop?",
+     "options": [
+      "Cancelar o job inteiro",
+      "Esperar sem fazer nada, pois a barreira obriga",
+      "Lançar uma cópia especulativa dessa tarefa em outra máquina e usar o resultado de quem terminar primeiro",
+      "Reduzir o número de réplicas no HDFS"
+     ],
+     "answer": 2,
+     "why": "Essa é a definição de straggler (bem acima do tempo médio) e a resposta é a tarefa especulativa. Esperar sem fazer nada é justamente o problema que o mecanismo resolve."
+    },
+    {
+     "type": "mc",
+     "q": "Por que um único straggler pode atrasar o job inteiro?",
+     "options": [
+      "Porque o NameNode trava quando há uma tarefa lenta",
+      "Porque os Reduces só concluem depois que todos os Maps entregam seus dados (barreira computacional)",
+      "Porque o straggler consome toda a banda da rede",
+      "Porque o HDFS apaga os blocos da máquina lenta"
+     ],
+     "answer": 1,
+     "why": "A barreira computacional exige todos os Maps prontos antes do Reduce poder produzir o resultado final; o mais lento define o fim da fase de Map."
+    },
+    {
+     "type": "open",
+     "q": "Diferencia uma máquina que falhou de uma máquina straggler e diz como o Hadoop trata cada caso.",
+     "answer": "Máquina que falhou para de responder: o master percebe pela ausência de heartbeat e reexecuta as tarefas dela em outro nó. Straggler está viva, só lenta (tempo de execução maior que a média): o master lança tarefa especulativa em outra máquina, aproveita quem terminar primeiro e não manda mais dados para a máquina lenta."
+    }
+   ]
+  },
+  {
+   "id": "bigdata-05",
+   "title": "HDFS: blocos, NameNode, DataNodes e replicação por rack",
+   "pages": [
+    18,
+    20
+   ],
+   "explain": "O **HDFS** (Hadoop Distributed File System) guarda arquivos enormes dividindo-os em **blocos** (chunks) espalhados pelas máquinas. O slide 18 mostra os papéis:\n\n- **NameNode**: guarda os **metadados** (nome do arquivo, nº de réplicas, onde estão os blocos; no slide: `/home/foo/data, 3, ...`). **Não guarda os dados em si**.\n- **DataNodes**: guardam os **blocos**. Ficam organizados em **racks** (Rack 1, Rack 2). \n- **Client**: primeiro faz *metadata ops* no NameNode (onde está/onde escrever), depois **lê e escreve direto nos DataNodes**.\n- **Replication**: os DataNodes replicam blocos entre si, comandados pelo NameNode (*block ops*).\n\nSlide 19, **replicação**: o bloco original está numa máquina; uma cópia (**R1**) vai para **outro rack**, e a segunda cópia (**R2**) vai para **outra máquina do mesmo rack de R1**.\n- **Vantagens**: maior **disponibilidade** e maior **largura de banda de leitura/escrita** (várias máquinas podem servir o mesmo bloco).\n- **Custos de R/W** (distância): **mesmo rack = 2**, **racks diferentes = 4**, **entre data centers = 6**. O slide diz que a distância é medida por algoritmo k-means.\n\nSlide 20, **tolerância a falhas**: se um DataNode cai, o sistema **inicia a cópia de dados** a partir de uma réplica sobrevivente para outra máquina (**R3**), restaurando o **número de réplicas** configurado.",
+   "example": "Arquivo de 3 blocos, fator de replicação 3, cluster com 2 racks.\n\nBloco B1: original em M1 (Rack 1). R1 em M5 (Rack 2). R2 em M6 (Rack 2).\n\n**Custo da escrita em cadeia**: M1 para M5 cruza racks (custo 4); M5 para M6 é no mesmo rack (custo 2). Total = 6. Se tivesse mandado as duas cópias para racks diferentes, seria mais caro. Por isso a 2ª cópia fica perto da 1ª.\n\n**Falha de M1**: sobram R1 e R2 (2 réplicas, quando deveriam ser 3). O NameNode percebe e manda copiar de R2 (M6) para outra máquina saudável, R3, por exemplo em M2. Voltou a ter 3.\n\n**Leitura**: um Map em M6 lê o bloco de graça (custo 0, local). Outro Map no Rack 1 lê de M2 (R3).",
+   "trap": "- O NameNode **não** armazena os blocos e **não** é por onde passa o fluxo de dados. Ele só diz *onde*; o cliente fala direto com o DataNode.\n- Pergunta clássica: **por que não colocar todas as réplicas no mesmo rack?** Mais barato (custo 2), mas se o rack inteiro cair (switch ou energia), perde tudo. A cópia em outro rack troca um pouco de custo por **disponibilidade**.\n- E por que não todas em racks diferentes? Escrita mais cara (custo 4 ou mais por cada cópia). O esquema (1 em um rack, 2 no outro) é um **compromisso entre custo e disponibilidade**.\n- Guarda os custos do slide: **2, 4, 6**.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Uma escrita copia um bloco do rack A para o rack B (R1) e depois de R1 para outra máquina do rack B (R2). Qual o custo total de transferência, usando os números do slide?",
+     "options": [
+      "4",
+      "6",
+      "8",
+      "12"
+     ],
+     "answer": 1,
+     "why": "A para B cruza racks: 4. R1 para R2 no mesmo rack: 2. Total 6. Se R2 fosse noutro rack seria 4+4=8."
+    },
+    {
+     "type": "mc",
+     "q": "Por que o HDFS não coloca as 3 réplicas no mesmo rack, apesar de custar menos?",
+     "options": [
+      "Porque um rack só aceita uma réplica",
+      "Porque, se o rack inteiro falhar, todas as cópias se perdem; réplica em outro rack aumenta a disponibilidade",
+      "Porque o NameNode só enxerga um rack por vez",
+      "Porque o custo no mesmo rack é maior (6)"
+     ],
+     "answer": 1,
+     "why": "O custo no mesmo rack é o menor (2), então a primeira opção seria mais barata. O ganho de ter cópia em outro rack é sobreviver à queda de um rack inteiro."
+    },
+    {
+     "type": "mc",
+     "q": "O DataNode que guardava R3 de um bloco cai. O que o HDFS faz?",
+     "options": [
+      "Nada: com 2 réplicas está seguro",
+      "O sistema copia o bloco de uma réplica sobrevivente para outra máquina, restaurando o nº de réplicas",
+      "O job que usa o bloco é cancelado",
+      "O NameNode apaga o arquivo"
+     ],
+     "answer": 1,
+     "why": "O slide 20 diz que, em falha, inicia-se a cópia para manter o número de réplicas. Ficar com menos réplicas do que o configurado deixa os dados mais vulneráveis a uma segunda falha."
+    },
+    {
+     "type": "open",
+     "q": "Descreve o que acontece, passo a passo, quando um cliente lê um arquivo do HDFS. Quem fala com quem?",
+     "answer": "O cliente consulta o NameNode (metadata ops) para saber em quais DataNodes estão os blocos do arquivo. O NameNode responde só com a localização, sem enviar dados. Em seguida o cliente lê diretamente dos DataNodes, preferindo o mais próximo (mesmo rack). O NameNode não fica no caminho dos dados."
+    }
+   ]
+  },
+  {
+   "id": "bigdata-06",
+   "title": "Outras implementações e onde aplicar o MapReduce",
+   "pages": [
+    21,
+    26
+   ],
+   "explain": "**Outras implementações do modelo** (slide 22): o MapReduce não vive só em clusters Hadoop:\n- **Memória compartilhada com threads**: ex. **Phoenix** (roda em uma máquina multicore).\n- **GPUs**: ex. **MARS**.\n- **Simuladores**: ex. **MRperf**, **MRSG** (para estudar desempenho sem montar o cluster).\n\n**Onde aplicar** (slides 24 e 25):\n1. **Multiplicação matriz-matriz ou matriz-vetor** (ex.: **PageRank**). Fórmula: `x_i = soma sobre j de (m_ij * v_j)`. **Map**: cada elemento `m_ij` da matriz (um chunk dela) é multiplicado pelo elemento `v_j` do vetor, emitindo `(i, m_ij * v_j)`. **Reduce**: soma todos os termos com o mesmo `i` e emite `(i, x_i)`.\n2. **Operações da álgebra relacional**: seleção, projeção, união, interseção e diferença, **join**, agrupamento e agregação.\n\n**Exemplos reais de Hadoop para Big Data Analytics** (slide 26): **Walmart** (8 PB/ano, machine learning, marketing); **LSST**, telescópio (30 TB/noite, reconhecimento de padrões, busca de vida no universo); **LHC**, acelerador do CERN (3 PB/mês, reconhecimento de padrões, explicar a origem do universo).",
+   "example": "Matriz-vetor com M = [[1,2],[3,4]] e v = [10,100].\n\n**Map** (para cada m_ij emite (i, m_ij * v_j)):\n- m11=1, v1=10 emite (1, 10)\n- m12=2, v2=100 emite (1, 200)\n- m21=3, v1=10 emite (2, 30)\n- m22=4, v2=100 emite (2, 400)\n\n**Shuffle** agrupa por linha i: 1 -> [10, 200], 2 -> [30, 400].\n\n**Reduce** soma: (1, 210) e (2, 430). Esse é o vetor x = M*v.\n\nA chave `i` é a linha de saída: todos os termos que compõem x_i têm de chegar ao mesmo reducer. É o mesmo desenho do WordCount.",
+   "trap": "- A chave do Map no produto matriz-vetor é a **linha `i`**, não o `j`. Se a chave fosse `j`, os termos de uma mesma soma iriam para reducers diferentes.\n- Agregação do slide 33 (WordCount) e \"agrupamento e agregação\" do slide 25 são a **mesma coisa**: o WordCount é uma operação de álgebra relacional de agregação (`GROUP BY palavra, COUNT`).\n- Não confunda: Phoenix, MARS, MRperf e MRSG são **outras implementações do modelo**, não componentes do Hadoop.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "No produto matriz-vetor com MapReduce, o que o Reduce recebe para a chave i = 2?",
+     "options": [
+      "Todos os elementos da coluna 2 da matriz",
+      "Todos os termos m_2j * v_j, que ele soma para produzir x_2",
+      "O vetor v inteiro",
+      "A matriz inteira"
+     ],
+     "answer": 1,
+     "why": "O Map emite (i, m_ij*v_j); o shuffle agrupa por i; o Reduce soma os termos da linha 2 e emite (2, x_2)."
+    },
+    {
+     "type": "mc",
+     "q": "O WordCount corresponde a qual operação da álgebra relacional?",
+     "options": [
+      "Seleção",
+      "Junção (join)",
+      "Agrupamento e agregação",
+      "Diferença"
+     ],
+     "answer": 2,
+     "why": "Agrupa por palavra (a chave) e agrega com soma (contagem). O slide 33 diz isso explicitamente."
+    },
+    {
+     "type": "open",
+     "q": "Por que o MapReduce serve para os dados do LHC e do LSST (volumes enormes), e não seria necessário um supercomputador único?",
+     "answer": "Porque o MapReduce divide o dado em splits processados em paralelo por muitas máquinas comuns, levando a computação aos dados e escalando horizontalmente. Com 3 PB/mês ou 30 TB/noite, não cabe numa máquina; ao adicionar nós, a capacidade e o desempenho crescem, e o framework cuida de paralelização, falhas e comunicação."
+    }
+   ]
+  },
+  {
+   "id": "bigdata-07",
+   "title": "Programando MapReduce: o pseudo-código do WordCount",
+   "pages": [
+    27,
+    33
+   ],
+   "explain": "A parte final da aula passa de teoria a programação. O problema do slide 28:\n- **Entrada**: um conjunto de textos.\n- **Objetivo**: saber a quantidade de cada palavra.\n- **Saída**: uma lista de palavras com suas incidências.\n\nO **pseudo-código** (slides 29 a 33):\n\n```\nmap (line_number, text):\n  for each word in word_list: do\n    emit (word, 1)\n\nreduce (word, values[]):\n  word_count = 0\n  for each v in values: do\n    word_count += v\n  emit (word, word_count)\n```\n\n- **Map** recebe (número da linha, texto da linha); para **cada palavra** emite a chave intermediária `(palavra, 1)`.\n- **Reduce** recebe uma palavra e a **lista de valores** `values[]` (já agrupada pelo shuffle); **soma** e emite `(palavra, total)`.\n\nOs slides 30 a 33 repetem o mesmo código destacando um trecho de cada vez (Map, depois Reduce, depois a observação de que o Reduce é uma **agregação** da álgebra relacional).\n\nNote que o programador **não escreve** nada de divisão de dados, rede, agrupamento ou falhas: só estas duas funções.",
+   "example": "Executando o pseudo-código à mão para a linha 7: `\"sol sol chuva\"`.\n\n`map(7, \"sol sol chuva\")` emite: `(sol,1)`, `(sol,1)`, `(chuva,1)`.\n\nO framework agrupa e entrega, em algum reducer: `reduce(\"sol\", [1,1])` e, noutro ou no mesmo, `reduce(\"chuva\", [1])`.\n\n`reduce(\"sol\", [1,1])`: word_count = 0, depois 1, depois 2, e emite `(sol, 2)`.\n`reduce(\"chuva\", [1])`: emite `(chuva, 1)`.\n\nA chave de entrada do map (`line_number`) é **ignorada** no WordCount: só o texto importa.",
+   "trap": "- O Map **não soma**: emite `(palavra, 1)` para **cada ocorrência**. Quem soma é o Reduce. Se alguém escrever que o Map retorna a contagem final, errou.\n- O `values[]` que o Reduce recebe vem **agrupado por chave**: o Reduce é chamado uma vez por chave, não por cada par.\n- Como o `emit` do Map gera muitos pares `(palavra, 1)` que atravessam a rede, existe o **combiner** opcional (slide 34), que soma localmente no mapper antes do shuffle, reduzindo tráfego.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Para o texto \"a b a a\", quantas vezes o Map emite pares e qual a chamada resultante do Reduce para a chave a?",
+     "options": [
+      "4 pares; reduce(a, [3])",
+      "4 pares; reduce(a, [1,1,1])",
+      "2 pares; reduce(a, [1,1,1])",
+      "3 pares; reduce(a, [1,1,1])"
+     ],
+     "answer": 1,
+     "why": "O Map emite um par por palavra: (a,1) (b,1) (a,1) (a,1) = 4 pares. O shuffle agrupa os três (a,1) em [1,1,1]; quem calcula 3 é o Reduce."
+    },
+    {
+     "type": "mc",
+     "q": "Qual vantagem de um combiner no WordCount?",
+     "options": [
+      "Ele elimina a necessidade do Reduce",
+      "Ele soma pares do mesmo mapper antes do shuffle, reduzindo o volume enviado pela rede",
+      "Ele aumenta o número de reducers",
+      "Ele troca a chave da palavra"
+     ],
+     "answer": 1,
+     "why": "O combiner é uma pré-agregação local. O Reduce continua necessário, pois combina os resultados de mappers diferentes."
+    },
+    {
+     "type": "open",
+     "q": "Escreve com tuas palavras o que Map e Reduce fazem no WordCount e o que o framework faz entre os dois.",
+     "answer": "Map: para cada palavra de cada linha emite (palavra, 1). Entre os dois, o framework faz o shuffle: particiona por hash da chave, junta e envia todos os valores de uma mesma chave ao mesmo reducer. Reduce: recebe (palavra, lista de 1s), soma e emite (palavra, total)."
+    }
+   ]
+  },
+  {
+   "id": "bigdata-08",
+   "title": "Entrada e saída de dados e o programa Java do WordCount",
+   "pages": [
+    34,
+    41
+   ],
+   "explain": "**Modelo de tipos** (slide 34):\n\n```\nmap:     (k1, v1) -> list(k2, v2)\ncombine: (k2, list(v2)) -> ...\nreduce:  (k2, list(v2)) -> list(k3, v3)\n```\n\nLeia assim: o Map recebe (k1,v1) e gera **uma lista** de pares (k2,v2); o shuffle junta por k2; o Reduce recebe (k2, lista de v2) e gera pares (k3,v3). Em Java isso vira as classes **`Mapper<KEYin,VALUEin,KEYout,VALUEout>`** e **`Reducer<KEYin,VALUEin,KEYout,VALUEout>`**. Há dois pacotes: `mapreduce` e `mapred` (a API antiga).\n\n**Tipos do Hadoop** (slide 35): em vez de `int`, `long`, `String`, o Hadoop usa tipos **Writable** (serializáveis para trafegar na rede e ir para disco): `IntWritable` (int), `LongWritable` (long), `FloatWritable`, `DoubleWritable`, `BooleanWritable`, `Text` (String) etc. Existem também as versões de tamanho variável `VIntWritable` e `VLongWritable`.\n\n**Estrutura do programa** (slide 36): uma classe `WordCount` com três partes: classe **Mapper**, classe **Reducer** e o método **main**.\n\n- **Mapper** (slide 38): `TokenizerMapper extends Mapper<Object, Text, Text, IntWritable>`. Tem `one = new IntWritable(1)` e `word = new Text()`. No `map`, um `StringTokenizer` quebra a linha; para cada token faz `word.set(token)` e `context.write(word, one)`.\n- **Reducer** (slide 39): `IntSumReducer extends Reducer<Text, IntWritable, Text, IntWritable>`. No `reduce`, soma os `val.get()` do `Iterable` em `sum`, faz `result.set(sum)` e `context.write(key, result)`.\n- **main** (slides 40 e 41): cria `Configuration`, lê os argumentos (exige pelo menos entrada e saída, senão imprime `Usage: wordcount <in> [<in>...] <out>`), cria o `Job`, e configura `setJarByClass`, `setMapperClass` e as demais classes (reducer, tipos de saída, caminhos de entrada e saída).",
+   "example": "Lendo os genéricos do WordCount e checando que \"fecha\":\n\n- `Mapper<Object, Text, Text, IntWritable>`: entra (offset/linha, texto da linha); sai (palavra, 1).\n- `Reducer<Text, IntWritable, Text, IntWritable>`: entra (palavra, lista de 1s) = **mesmo tipo** que saiu do Mapper; sai (palavra, total).\n\nRegra de ouro: **os tipos de saída do Mapper (KEYout, VALUEout) têm de ser os tipos de entrada do Reducer (KEYin, VALUEin)**. Aqui os dois são `Text, IntWritable`.\n\nTrecho essencial:\n\n```\n// Mapper\nwhile (itr.hasMoreTokens()) {\n  word.set(itr.nextToken());\n  context.write(word, one);   // emite (palavra, 1)\n}\n// Reducer\nint sum = 0;\nfor (IntWritable val : values) sum += val.get();\nresult.set(sum);\ncontext.write(key, result);   // emite (palavra, total)\n```",
+   "trap": "- Tipos **Writable**, não tipos primitivos: `int` e `String` do Java não funcionam direto como chave/valor, porque o Hadoop precisa serializá-los.\n- Se os tipos de saída do Mapper não batem com a entrada do Reducer, o job falha ou dá erro de tipo.\n- No `main`, é a configuração do `Job` que **liga** as classes ao job (`setMapperClass` etc.); sem isso o Hadoop não sabe o que executar.\n- Reaproveitar o objeto `word` e `one` (em vez de criar um novo a cada token) é uma otimização comum no código: reduz alocações em milhões de chamadas.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Num Mapper<LongWritable, Text, Text, IntWritable>, qual deve ser a assinatura do Reducer que consome sua saída e devolve (Text, LongWritable)?",
+     "options": [
+      "Reducer<LongWritable, Text, Text, LongWritable>",
+      "Reducer<Text, IntWritable, Text, LongWritable>",
+      "Reducer<Text, Text, Text, LongWritable>",
+      "Reducer<Text, LongWritable, IntWritable, Text>"
+     ],
+     "answer": 1,
+     "why": "A entrada do Reducer (KEYin, VALUEin) = saída do Mapper (Text, IntWritable). A saída é a que o programador quiser: (Text, LongWritable)."
+    },
+    {
+     "type": "mc",
+     "q": "Por que o Hadoop usa IntWritable e Text em vez de int e String?",
+     "options": [
+      "Para que o código fique mais curto",
+      "Porque os dados são serializados para trafegar pela rede e gravar em disco, e o Hadoop exige tipos serializáveis próprios",
+      "Porque Java não tem int",
+      "Porque Text é mais rápido que qualquer String em qualquer caso"
+     ],
+     "answer": 1,
+     "why": "As chaves e valores intermediários passam pelo shuffle e pelo disco; por isso precisam de uma representação serializável. O código fica, na verdade, mais longo."
+    },
+    {
+     "type": "open",
+     "q": "Interpreta a notação map: (k1,v1) -> list(k2,v2) e reduce: (k2, list(v2)) -> list(k3,v3). O que cada k e v representa no WordCount?",
+     "answer": "No WordCount: k1 = posição/número da linha, v1 = texto da linha; o Map gera a lista de (k2,v2) = (palavra, 1). O shuffle agrupa por k2 e o Reduce recebe (palavra, lista de 1s) e gera (k3,v3) = (palavra, total)."
+    }
+   ]
+  },
+  {
+   "id": "bigdata-09",
+   "title": "Exercício 1: tempo ligado de cada máquina",
+   "pages": [
+    42,
+    51
+   ],
+   "explain": "O exercício (slides 42 a 44): um arquivo de **9 GB** com linhas assim: `# node_name event_type event_start_time event_end_time`. Cada linha diz que a máquina `node_name` ficou **ligada (1)** ou **desligada (0)** (campo `event_type`) entre `start_time` e `end_time` (timestamps).\n\nPerguntas: **(1)** quanto tempo cada máquina fica ligada? **(2)** se a máquina está ativa por 300 dias, quais têm tempo médio **maior ou igual a 1 hora por dia** (informar nome, tempo médio, início e fim)?\n\nA resposta do 1 (slide 44): **usar a estrutura básica do WordCount**. A mesma ideia: a chave é a máquina, e o Reduce soma.\n\n**Map** (slide 47): usa a API antiga (`MapReduceBase`, `Mapper<LongWritable, Text, LongWritable, Text>`). Quebra a linha com `split(\"\\\\s\")` em `tokens`. Se `tokens[0]` **não começa com `#`** (ignora o cabeçalho) e `tokens[2]` (`event_type`) é **\"1\"** (máquina ligada), faz `k = tokens[1]` (a máquina, como Long) e `v = tokens[3] + \":\" + tokens[4]` (início:fim), e emite `(k, v)`.\n\n**Reduce** (slides 49 e 50): `Reducer<LongWritable, Text, LongWritable, Text>`, recebe (máquina, lista de \"início:fim\") e usa variáveis `sum`, `traceStart`, `traceEnd`, `start`, `end`. Pelo nome, ele percorre os valores, calcula `fim - início` de cada um, acumula em `sum` e guarda o menor início e o maior fim (a parte do corpo do laço está cortada no slide, então isto é a leitura mais natural do que as variáveis fazem). O `main` (slide 51) monta o job.\n\nSaída (slide 57): arquivos `part-00000`, `part-00001`... no HDFS (um por reducer), com linhas `máquina total`.",
+   "example": "Calculando à mão com 5 linhas do slide (só as de event_type = 1 entram):\n\n- máquina 100416828: início 1211524407.906 fim 1211524417.922 = **10,016 s**\n- máquina 100416828: início 1211524440.312 fim 1211615915.156 = **91474,844 s**\n- máquina 100416861: início 1211616057.031 fim 1211837707.998 = **221650,967 s**\n- máquina 100416828: início 1211837740.186 fim 1211849805.748 = **12065,562 s**\n- máquina 100416861: início 1211867762.312 fim 1212269739.859 = **401977,547 s**\n\n**Map** emite (100416828, \"...\"), (100416861, \"...\"), etc. **Shuffle** agrupa por máquina. **Reduce**:\n- 100416828: 10,016 + 91474,844 + 12065,562 = **103550,4 s** (~28,8 horas)\n- 100416861: 221650,967 + 401977,547 = **623628,5 s** (~173 horas)\n\nPara o **exercício 2**: o corte é média diária >= 1 hora, ou seja, total >= 300 x 3600 = **1.080.000 s**. A ideia: reaproveitar o mesmo job e, no Reduce, só emitir as máquinas que passarem do limite, junto com o menor início e o maior fim.",
+   "trap": "- A linha de cabeçalho começa com `#`: se o Map não a ignorar, tentar converter `tokens[1]` em número **lança exceção**.\n- Só linhas com **event_type = 1** contam; as de 0 (desligada) não entram no tempo ligado. Esquecer o filtro soma o tempo errado.\n- A **chave** é a máquina (`node_name`), não o timestamp. Se a chave fosse o tempo, o agrupamento perderia o sentido.\n- A saída tem **um arquivo por reducer** (`part-0000N`), não um arquivo único.\n- Dica de prova: dizer que o exercício 1 é \"WordCount trocando a palavra pela máquina e o 1 pelo tempo\" mostra que entendeu o modelo.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "No exercício 1, qual deve ser a chave emitida pelo Map?",
+     "options": [
+      "O event_start_time",
+      "O node_name (a máquina)",
+      "O event_type",
+      "O número da linha"
+     ],
+     "answer": 1,
+     "why": "Queremos o total por máquina, então todos os eventos da mesma máquina precisam chegar ao mesmo reducer: a chave é node_name. Com os outros, o agrupamento não reúne o que queremos somar."
+    },
+    {
+     "type": "mc",
+     "q": "Uma linha com event_type = 0 chega ao Map do exercício 1. O que ele faz?",
+     "options": [
+      "Emite (máquina, tempo) normalmente",
+      "Não emite nada, pois só eventos com máquina ligada (1) contam",
+      "Lança erro",
+      "Emite o valor negativo"
+     ],
+     "answer": 1,
+     "why": "O código só entra no bloco de emissão se tokens[2] for \"1\"; linha de desligada é ignorada. Linha com # é ignorada antes disso."
+    },
+    {
+     "type": "mc",
+     "q": "Para o exercício 2, com 300 dias ativos, qual o total mínimo de segundos ligado para uma máquina atender a média de 1 h/dia?",
+     "options": [
+      "3.600",
+      "86.400",
+      "1.080.000",
+      "25.920.000"
+     ],
+     "answer": 2,
+     "why": "300 dias x 3600 s = 1.080.000 s. A segunda é 1 dia; a quarta seria 300 dias x 24 h (ligada o tempo todo)."
+    },
+    {
+     "type": "open",
+     "q": "Resolve o exercício 1 para as linhas: (A,1,0,10), (A,0,10,15), (B,1,0,4), (A,1,15,20). Mostra Map, agrupamento e Reduce.",
+     "answer": "Map (só event_type=1): (A, 0:10), (B, 0:4), (A, 15:20); a linha (A,0,...) é ignorada. Agrupamento: A -> [0:10, 15:20]; B -> [0:4]. Reduce: A = (10-0)+(20-15) = 15; B = 4-0 = 4. Saída: (A,15) e (B,4)."
+    }
+   ]
+  },
+  {
+   "id": "bigdata-10",
+   "title": "Atividade de laboratório e execução do job",
+   "pages": [
+    52,
+    59
+   ],
+   "explain": "O slide 52 é a **atividade de laboratório**: (a) executar o Hadoop no cluster fornecido; (b) baixar o arquivo `filtered_event_trace.txt-8GB.gz` e descompactar (9 GB); (d) rodar o exercício 1 e ver os resultados; (e) **propor uma solução para o exercício 2**, postar o código no SIGAA e apresentar a execução na aula de laboratório.\n\nOs slides 53 a 55 são capturas da pasta do Google Drive com o material (só imagem, sem conteúdo teórico).\n\nOs slides 56 e 57 mostram a **execução do job**: no HDFS a saída aparece como uma pasta com arquivos **`part-00000`, `part-00001`, `part-00002`** (um por reducer), e o formato é uma linha por chave: `máquina  valor`.\n\nOs slides 58 e 59 são a **bibliografia** (Dean e Ghemawat 2004 e 2010 sobre MapReduce; White 2012, *Hadoop: The Definitive Guide*; Leskovec, Rajaraman e Ullman, *Mining of Massive Datasets*; Stonebraker et al. sobre os Vs; entre outros). Não tem conteúdo cobrável além de saber que o artigo original do MapReduce é de Dean e Ghemawat (Google, 2004).",
+   "example": "Roteiro mental para o lab:\n\n1. Subir o cluster Hadoop (HDFS + YARN).\n2. Copiar o arquivo de 9 GB para o HDFS: ele é cortado em blocos e replicado.\n3. Submeter o jar do exercício 1: o YARN cria os Maps (um por bloco, preferindo máquinas que já têm o bloco) e os Reduces.\n4. Esperar: Maps, shuffle, Reduces.\n5. Ler `part-0000N` na pasta de saída: cada linha é `máquina  tempo_total`.\n6. Para o exercício 2, alterar o Reduce para filtrar as máquinas com total >= 1.080.000 s e emitir também início e fim.\n\nCada etapa liga a um conceito da aula: blocos e réplicas (HDFS), localidade (escalonador), shuffle (barreira), `part-*` (um arquivo por reducer).",
+   "trap": "- A pasta de saída tem **vários `part-*`**, não um arquivo: se o job tem 3 reducers, são 3 arquivos. Para um único arquivo, seria preciso 1 reducer (ou juntar depois).\n- O diretório de saída **não pode existir** antes de rodar o job no Hadoop (ele recusa para não sobrescrever). Detalhe prático de lab, vale saber.\n- Slides de bibliografia e de Google Drive não caem em prova.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Um job roda com 3 reducers. O que aparece na pasta de saída do HDFS?",
+     "options": [
+      "Um único arquivo com tudo",
+      "Três arquivos part-00000, part-00001, part-00002, um por reducer",
+      "Um arquivo por Map",
+      "Um arquivo por réplica"
+     ],
+     "answer": 1,
+     "why": "Cada reducer grava a sua própria saída. A quantidade de arquivos acompanha o nº de reducers (o nº de partições do shuffle)."
+    },
+    {
+     "type": "open",
+     "q": "Liga as etapas do lab (copiar o arquivo para o HDFS, rodar o job, ler a saída) aos conceitos da aula: onde entram blocos, réplicas, localidade e shuffle?",
+     "answer": "Ao copiar para o HDFS o arquivo é dividido em blocos e cada bloco é replicado (por rack). Ao rodar, o YARN cria um Map por bloco, preferindo a máquina que já tem o bloco (localidade). Entre Map e Reduce ocorre o shuffle com a barreira. A saída é gravada no HDFS em part-* (um por reducer)."
+    }
+   ]
+  }
+ ],
+ "final": [
+  {
+   "q": "Explique o modelo MapReduce: o que o programador define, o que o framework faz, e descreva o fluxo split, map, shuffle (hash + merge/envio), reduce. De que depende o número de partições?",
+   "answer": "MapReduce é um framework de programação paralela que abstrai paralelização, particionamento, sincronização e comunicação; o programador define apenas Map e Reduce, trabalhando com tuplas (chave, valor) sobre um sistema de arquivos distribuído. Fluxo: os dados de entrada são divididos em splits; cada split é processado por um Map, que emite pares intermediários; no shuffle os pares são particionados por hash da chave e depois mesclados e enviados, de modo que todos os valores de uma chave cheguem ao mesmo Reduce; o Reduce processa cada chave e grava a saída no sistema de arquivos distribuído. O número de partições é definido pelo número de Reduces."
+  },
+  {
+   "q": "Resolva o WordCount para as linhas \"a b a\", \"b c\" e \"a c\": mostre a saída dos Maps, o agrupamento por chave e a saída do Reduce. Em que ponto atua o shuffle e por que ele é necessário?",
+   "answer": "Map: (a,1)(b,1)(a,1); (b,1)(c,1); (a,1)(c,1). Agrupamento: a -> [1,1,1], b -> [1,1], c -> [1,1]. Reduce: (a,3)(b,2)(c,2). O shuffle atua entre Map e Reduce: particiona por hash da chave e envia todos os valores de uma mesma chave ao mesmo reducer. É necessário porque o Reduce precisa ver todos os valores da chave (de todos os Maps) para calcular o total correto."
+  },
+  {
+   "q": "Descreva a arquitetura do Hadoop com YARN: papéis de NameNode, DataNode, Resource Manager (Scheduler e Application Manager), Node Manager, Application Master e Container. Quem fica no master e quem fica no slave?",
+   "answer": "Masters: NameNode (metadados do HDFS, com um Standby NameNode) e Resource Manager (Scheduler que aloca recursos e Application Manager/JobTracker que gerencia a execução do job). Slaves: DataNode (armazena blocos), Node Manager (agente que lança e gerencia os containers), Application Master/TaskTracker (acompanha as tarefas do job) e Container (onde a tarefa executa). O master controla e escalona; os slaves executam e reportam o status por heartbeat."
+  },
+  {
+   "q": "Por que o Hadoop procura executar o Map onde o dado já está (localidade)? Que outros mecanismos de controle e desempenho o slide apresenta (barreira, heartbeat, ondas, prefetch)?",
+   "answer": "Porque mover grandes volumes de dados pela rede é caro; é mais barato levar a computação (o código) até o dado, então o escalonador coloca o Map em um nó que já tem o bloco. Outros mecanismos: barreira computacional (o Reduce só conclui após os Maps terminarem); heartbeat (status das tarefas e detecção de falhas); execução em ondas (lotes de tarefas quando há mais tarefas que slots); prefetch de dados intermediários (quando mais de 5% dos Maps concluem, já se adianta a transferência Map para Reduce); dados intermediários em disco local e tarefas remotas lendo pelo HDFS."
+  },
+  {
+   "q": "O que é um straggler, por que ele prejudica o job e como o Hadoop reage? Diferencie de uma falha de nó.",
+   "answer": "Straggler é uma tarefa cujo tempo de execução excede o tempo médio das demais, geralmente por máquina lenta. Por causa da barreira computacional, o job só avança quando o último Map termina, então um único straggler atrasa tudo. O Resource Manager detecta pelo controle de progresso, lança tarefas especulativas (cópias em outras máquinas, valendo quem terminar primeiro) e para de enviar dados à máquina lenta. Falha de nó é diferente: o nó para de responder, detectado pela ausência de heartbeat, e suas tarefas são reexecutadas em outros nós."
+  },
+  {
+   "q": "Explique o HDFS: papel do NameNode e dos DataNodes, o esquema de replicação com racks e os custos de leitura/escrita (2, 4, 6). Por que não colocar todas as réplicas no mesmo rack e o que ocorre quando um DataNode falha?",
+   "answer": "O NameNode guarda os metadados (nome do arquivo, nº de réplicas, localização dos blocos); os DataNodes guardam os blocos, em racks; o cliente consulta o NameNode e lê/escreve direto nos DataNodes. A replicação coloca uma cópia em outro rack e outra em máquina do mesmo rack dessa cópia, dando maior disponibilidade e maior largura de banda de leitura/escrita. Custos: mesmo rack 2, racks diferentes 4, entre data centers 6. Não se colocam todas as réplicas no mesmo rack porque a queda do rack inteiro perderia todas as cópias; o esquema é um compromisso entre custo de escrita e disponibilidade. Se um DataNode falha, o sistema copia os blocos de réplicas sobreviventes para outras máquinas para restaurar o número de réplicas."
+  },
+  {
+   "q": "Dado um arquivo com linhas (máquina, event_type, início, fim), projete um job MapReduce para calcular o tempo total ligado de cada máquina. Diga o que o Map emite (chave e valor), o que o Reduce faz e como adaptar para listar só as máquinas com média diária maior ou igual a 1 hora em 300 dias.",
+   "answer": "Map: ignora linhas de cabeçalho (começando com #) e linhas com event_type diferente de 1; para cada evento de máquina ligada, emite chave = nome da máquina e valor = início e fim (ou fim - início). Shuffle agrupa por máquina. Reduce: para cada máquina, soma (fim - início) de todos os eventos (e opcionalmente guarda o menor início e o maior fim) e emite (máquina, total). É a estrutura do WordCount, trocando a palavra pela máquina e o 1 pelo tempo. Para o exercício 2, o limite é 300 x 3600 = 1.080.000 s; no Reduce só se emitem as máquinas com total >= esse valor, junto com média diária, início e fim."
+  },
+  {
+   "q": "Diferencie dado, informação e conhecimento e descreva os 5 Vs de Big Data, dando um exemplo de aplicação real citado na aula (Walmart, LSST ou LHC).",
+   "answer": "Dado é um registro que sozinho não carrega informação; vira informação quando se atribui significado; conhecimento resulta do cruzamento de informações e de inferências que geram uma nova informação. Os 5 Vs: Volume (petabytes, históricos), Velocidade (batch, near real-time, stream), Variedade (estruturados, semi e não estruturados), Veracidade (autenticidade, reputação, disponibilidade) e Valor (estatística, correlações, hipóteses). Exemplos: Walmart (8 PB/ano, machine learning para marketing), LSST (30 TB por noite, reconhecimento de padrões na busca de vida no universo), LHC (3 PB por mês, origem do universo)."
+  }
+ ]
+}

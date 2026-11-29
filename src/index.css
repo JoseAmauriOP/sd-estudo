@@ -179,3 +179,25 @@ button.perigo { background: var(--vermelho); color: #fff; border-color: var(--ve
 footer p { margin: .2rem 0; }
 .footer-links a { color: var(--muted); font-weight: 500; }
 .footer-links a:hover { color: var(--verde); }
+/* Aprender */
+.aprender .secao { margin: 1.2rem 0 .6rem; }
+.decks { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: .75rem; }
+.card.deck { display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; text-align: left; margin: 0; }
+.card.deck .bar { width: 100%; display: block; }
+.card.deck .bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--verde), var(--erva)); }
+.blocos summary { cursor: pointer; font-weight: 600; }
+.blocos ol { padding-left: 1.4rem; margin: .5rem 0 0; }
+.blocos li { margin: .2rem 0; } .blocos li.on { background: var(--amarelo-claro); border-radius: 6px; }
+.card.exemplo { border-left: 5px solid var(--erva); }
+.card.pegadinha { border-left: 5px solid var(--vermelho); }
+.md pre { background: #2a2117; color: #f6f1e4; padding: .7rem .9rem; border-radius: 8px; overflow-x: auto; font-size: .86rem; }
+.md code { background: #efe6d1; padding: 0 .25rem; border-radius: 4px; font-size: .9em; }
+.md pre code { background: none; padding: 0; }
+.md ul, .md ol { padding-left: 1.2rem; }
+.check .prompt { font-size: 1.02rem; }
+.opcoes { display: grid; gap: .4rem; }
+.opcoes button { text-align: left; }
+.opcoes button.certa { background: var(--verde-claro); border-color: #9cc99a; opacity: 1; }
+.opcoes button.errada { background: var(--vermelho-claro); border-color: #e7a59f; opacity: 1; }
+.slides img { width: 100%; border-radius: 8px; border: 1px solid var(--line); }
+.slides .row { justify-content: center; }

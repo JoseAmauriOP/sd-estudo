@@ -46,7 +46,7 @@ export default function Home({ user, go }) {
       <div className="card destaque">
         <h2>O que fazer agora</h2>
         <ol className="plan">
-          <li><b>Entender:</b> lê um tópico com calma na aba <Link to='estudar' go={go}>Estudar</Link> (ou nos slides do professor).</li>
+          <li><b>Entender:</b> segue o próximo bloco do roteiro na aba <Link to='aprender' go={go}>Aprender</Link>, slide por slide.</li>
           <li><b>Treinar:</b> {due > 0 ? <>começa pelas <Link to='praticar' go={go}>{due} revisões de hoje</Link></> : <>pega umas <Link to='praticar' go={go}>questões novas</Link> (ainda tem {fresh})</>}, respondendo de cabeça, sem olhar nada.</li>
           <li><b>Junto com a galera:</b> corrige a resposta dos colegas e explica um tópico pra eles na aba <Link to='grupo' go={go}>Grupo</Link>.</li>
         </ol>

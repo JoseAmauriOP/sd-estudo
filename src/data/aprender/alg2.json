@@ -1,0 +1,441 @@
+{
+ "sections": [
+  {
+   "id": "alg2-01",
+   "title": "O problema da exclusão mútua distribuída",
+   "pages": [
+    1,
+    6
+   ],
+   "explain": "Na aula de threads, a exclusão mútua era resolvida com um semáforo na memória compartilhada. Aqui o cenário muda: são **n processos** em máquinas diferentes, **sem memória comum**, disputando **um único recurso** (o slide dá o exemplo de uma área de gravação em disco). **Só um processo usa o recurso por vez.** Como eles só se falam por mensagens, não dá para \"olhar a variável\" do outro.\n\nO slide fixa três **premissas** (o controle é um `mutex begin/end` ou `lock/unlock`):\n- **Não preemptivo**: quem domina o recurso tem que liberar por conta própria; ninguém tira dele.\n- **Justa**: o recurso vai para os que esperam **na ordem das requisições**.\n- **Programação correta**: todo processo libera o recurso de modo que pelo menos a próxima requisição seja atendida.\n\nE dois **requisitos** do algoritmo: não pode depender da velocidade nem da ordem de execução dos processos, e tem que funcionar para **qualquer n**.\n\nAs soluções comparadas no slide:\n- **Anel**: processos em anel passam a permissão adiante. Simples, mas exige a topologia em anel e o tempo depende do diâmetro, que pode ser enorme com n alto.\n- **Centralizada** (cliente/servidor): um coordenador decide. Simples, mas é **gargalo** e **ponto único de falha** (menor tolerância a falhas).\n- **Distribuída em grafo completo (all-to-all)**: todos falam com todos, como Ricart/Agrawala. Mais complexa.\n\nPor que a distribuída é difícil? Porque cada processo pode receber **requisições diferentes em ordens diferentes** (um broadcast chega em momentos distintos a receptores distintos). Para todo mundo concordar em **uma única ordem de atendimento**, precisa-se de uma ordem total entre eventos, e é aí que entra o **relógio lógico** (a relação \"⇒\", happens-before, de Lamport).",
+   "example": "Três processos P1, P2, P3 querem gravar no mesmo disco. Comparando as três ideias:\n- **Centralizada**: todos mandam \"posso?\" para um coordenador C. Se C cair, ninguém grava mais. Se são 1000 processos, C recebe tudo.\n- **Anel**: um bastão (token) circula P1 → P2 → P3 → P1. Quem tem o bastão grava. Se P3 acabou de passar o bastão e P2 quer gravar, espera a volta inteira.\n- **All-to-all**: P2 pergunta a P1 e P3 e só grava quando ambos concordarem. Sem coordenador, mas custa mensagens (bloco seguinte).\n\nProblema de ordem: P1 e P2 pedem ao mesmo tempo. P3 recebe primeiro o pedido de P1; P1 recebe primeiro o de P2. Se cada um atender \"quem chegou primeiro\" localmente, não há ordem única. Com timestamps de relógio lógico, todos ordenam os dois pedidos do mesmo jeito.",
+   "trap": "Não escreva \"exclusão mútua distribuída é igual à de threads, só que com mensagens\". A diferença central é que **não há memória compartilhada nem relógio global**, então a ordem das requisições precisa ser construída (relógio lógico).\n\nOutra confusão: a solução **centralizada** não deixa de ser \"uma solução\"; o slide a lista, com o defeito (gargalo + pouca tolerância a falhas). A pergunta de prova costuma pedir **vantagem e desvantagem** de cada uma.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Qual é a principal desvantagem da solução centralizada (cliente/servidor) para exclusão mútua?",
+     "options": [
+      "Permite dois processos na seção crítica ao mesmo tempo",
+      "O servidor é gargalo e ponto único de falha",
+      "Exige relógio físico sincronizado",
+      "Só funciona com 2 processos"
+     ],
+     "answer": 1,
+     "why": "A exclusão mútua é garantida pelo coordenador, mas todo o tráfego passa por ele (gargalo) e, se ele cai, o sistema para (tolerância a falhas baixa). Relógios sincronizados não são exigidos."
+    },
+    {
+     "type": "mc",
+     "q": "Por que algoritmos distribuídos de exclusão mútua acabam usando relógio lógico?",
+     "options": [
+      "Para economizar mensagens",
+      "Para substituir o semáforo por uma variável global",
+      "Para que todos os processos concordem numa única ordem de atendimento das requisições, mesmo recebendo-as em ordens diferentes",
+      "Porque a rede é lenta"
+     ],
+     "answer": 2,
+     "why": "Broadcasts chegam em momentos distintos a receptores distintos. Sem uma ordem total comum (dada pelos timestamps), cada um poderia decidir uma ordem diferente e a premissa de justiça/exclusão cairia."
+    },
+    {
+     "type": "open",
+     "q": "Compare a solução em anel com a solução distribuída em grafo completo.",
+     "answer": "No anel a topologia é simples (cada processo só fala com o vizinho), mas exige comunicação em anel e o tempo depende do diâmetro do grafo, que cresce com n. No grafo completo (all-to-all, ex. Ricart/Agrawala) todos se comunicam com todos, sem coordenador, mas o algoritmo é mais complexo e usa mais mensagens."
+    }
+   ]
+  },
+  {
+   "id": "alg2-02",
+   "title": "Ricart & Agrawala: ideia, estados e variáveis",
+   "pages": [
+    7,
+    9
+   ],
+   "explain": "A ideia do **Ricart & Agrawala** é simples: para entrar na seção crítica (SC), o processo **pede permissão a todos os outros** e só entra quando **todos** responderem OK (ACK).\n\nPasso a passo, conforme o slide:\n- Para pedir o \"token\" (começo do `mutex`/`lock`), manda mensagem a **todos** os processos concorrentes (parece um broadcast, mas é feito com um laço de sends diretos).\n- **Bloqueia em receives** esperando a permissão de cada um.\n- Prossegue quando tiver recebido permissão de **todos** (N-1 respostas).\n\n**Requisitos**: cada processo conhece todos os outros; as mensagens **sempre são entregues**; cada processo mantém um **relógio lógico**. A mensagem de pedido é `<t, pi, conteúdo>`: `t` = timestamp do evento de requisição, `pi` = id do processo, conteúdo = tipo (\"quero entrar na SC\", \"lock\"). Considera-se uma só seção crítica, por simplicidade.\n\nCada processo está sempre em **um de três estados**:\n- **RELEASED**: não quer nem tem a SC (devolveu o token).\n- **WANTED**: pediu e está esperando as respostas.\n- **HELD**: está com o token, dentro da SC.\n\nVariáveis: `rl` (relógio lógico), `ts` (timestamp do pedido), `p` (id do processo), `N` (quantidade de processos), `estado`.",
+   "example": "N = 3. P1 quer entrar na SC com o relógio lógico em 3.\n- Estado de P1: RELEASED → **WANTED**; `ts = 3`.\n- P1 envia `<3, P1, lock>` para P2 e P3 (2 mensagens = N-1).\n- P1 bloqueia no receive esperando 2 ACKs (N-1 = 2).\n- Chegaram os 2 ACKs → estado **HELD**, P1 entra na SC.\n- Ao sair, volta a **RELEASED**.\n\nRepara que o número 2 de ACKs não é fixo: é sempre **N-1**, \"todos menos eu\".",
+   "trap": "Dois erros comuns:\n- Achar que basta **a maioria** responder. Aqui é **unanimidade**: N-1 ACKs. Um único processo calado já bloqueia o pedido.\n- Confundir WANTED com HELD. **WANTED** = \"pedi e espero\"; **HELD** = \"já tenho\". É a diferença entre os dois que decide se o processo adia ou concede ACK (bloco seguinte).\n\nO slide chama a SC de \"token\", mas **não é um token que circula** como no anel: é uma permissão obtida por consenso de ACKs.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Em um sistema com N = 5 processos, quantos ACKs um processo precisa receber para entrar na SC?",
+     "options": [
+      "1",
+      "4",
+      "5",
+      "3 (maioria)"
+     ],
+     "answer": 1,
+     "why": "Precisa da permissão de todos os outros, isto é, N-1 = 4. Não conta a si mesmo e não basta a maioria."
+    },
+    {
+     "type": "mc",
+     "q": "Um processo mandou o pedido e ainda não recebeu todos os ACKs. Em qual estado ele está?",
+     "options": [
+      "RELEASED",
+      "HELD",
+      "WANTED",
+      "Depende do relógio lógico"
+     ],
+     "answer": 2,
+     "why": "WANTED é o estado de quem pediu o token e aguarda. HELD só começa quando todos os N-1 ACKs chegaram; RELEASED é quem não quer nem tem a SC."
+    },
+    {
+     "type": "open",
+     "q": "O que carrega uma mensagem de pedido no Ricart & Agrawala e para que serve cada campo?",
+     "answer": "A tripla <t, pi, conteúdo>: t é o timestamp (relógio lógico) do evento de requisição, usado para ordenar pedidos; pi é o id do processo, usado para desempatar timestamps iguais e saber a quem responder; conteúdo é o tipo da mensagem (ex.: 'quero entrar na SC' ou 'lock')."
+    }
+   ]
+  },
+  {
+   "id": "alg2-03",
+   "title": "Ricart & Agrawala: o pseudocódigo, execução à mão e custo",
+   "pages": [
+    10,
+    11
+   ],
+   "explain": "O algoritmo tem **três partes** (slide 10):\n\n**1. Pedir o token** (chamada da aplicação, `mutexbegin`/`lock`):\n```\nestado := WANTED\nts := rl\nmulticast(rl, p, R)          // pedido a todos\nespera N-1 respostas ACK     // receive(any, ACK)\nestado := HELD\n```\n\n**2. Receber um pedido** de pi (tratado por uma **thread auxiliar**, pois o processo principal pode estar bloqueado esperando ACK):\n```\nse estado = HELD  ou  (estado = WANTED e (ts_j, p_j) < (ts_i, p_i)):\n    guarda o pedido de pi, sem responder\nsenão:\n    send(pi, ACK)\n```\n\n**3. Liberar** (`mutexend`):\n```\nestado := RELEASED\npara todo pedido guardado: send(pi, ACK)\n```\n\nO coração é a regra 2. Quem **recebe** um pedido compara **o seu próprio pedido (ts_j, p_j) com o do outro (ts_i, p_i)**. Se o dele é **menor** (veio antes na ordem total), ele tem prioridade e **adia** a resposta. Se o outro tem prioridade (ou ele nem quer a SC), responde ACK na hora. A comparação é lexicográfica: primeiro o timestamp; se **empatar**, vence o **menor id**.\n\nPor que funciona? Dois processos que querem a SC ao mesmo tempo trocam pedidos. Para os dois, a ordem entre os pedidos é a mesma (mesma regra e mesmos números), então **exatamente um deles** (o de menor par) recebe ACK do outro e o outro fica esperando. Ninguém entra junto.\n\n**Complexidade** (slide 11):\n- Multicast **sem** suporte de hardware: pedido = N-1 mensagens, respostas = N-1, **total 2(N-1)**.\n- Multicast **com** suporte de hardware: pedido = 1, respostas = N-1, **total N**.",
+   "example": "**Execução à mão, N = 3.** P1 e P2 pedem ao mesmo tempo, os dois com `ts = 3`. P3 não quer a SC (RELEASED). Os pares são (3,1) e (3,2).\n\n1. P1 vira WANTED e envia `<3,P1>` a P2 e P3. P2 vira WANTED e envia `<3,P2>` a P1 e P3.\n2. **P3** recebe os dois pedidos. Está RELEASED, então responde **ACK a P1 e ACK a P2**.\n3. **P1** recebe o pedido de P2. Está WANTED e compara o seu (3,1) com (3,2): como (3,1) < (3,2), **P1 guarda** o pedido de P2 sem responder.\n4. **P2** recebe o pedido de P1. Está WANTED e compara o seu (3,2) com (3,1): (3,2) **não** é menor que (3,1), então **P2 responde ACK a P1**.\n5. P1 tem ACK de P3 e de P2 = 2 = N-1. **P1 passa a HELD** e entra na SC.\n6. P2 tem só o ACK de P3 (1 de 2). Continua WANTED, bloqueado.\n7. P1 sai: estado RELEASED e envia ACK ao pedido guardado de P2.\n8. P2 completa os 2 ACKs, vira HELD e entra na SC. Depois sai e libera.\n\n**Quem entrou primeiro?** P1, pelo desempate de id (timestamps iguais, 1 < 2).\n\n**Contagem de mensagens:** cada processo que entrou na SC enviou 2 pedidos e recebeu 2 ACKs. Para P1 + P2: 4 pedidos + 4 ACKs = **8** = 2 entradas × 2(N-1)=4. Se o hardware tivesse multicast, cada pedido seria 1 mensagem: 2 + 4 = 6 = 2 entradas × N=3.\n\nVariante: se P1 tivesse `ts = 5` e P2 `ts = 3`, P2 entraria primeiro (3 < 5): P1 compara (5,1) com (3,2), não é menor, e responde ACK; P2 guarda o pedido de P1 até sair.",
+   "trap": "- **O sentido do \"<\"** confunde. A condição de **adiar** é \"o MEU pedido é menor que o dele\" (eu tenho prioridade). Quem tem o menor par entra primeiro; quem tem o maior responde ACK. Se inverteres, quebras a lógica.\n- **HELD adia sempre**, independente de timestamps: quem está dentro da SC só responde ao sair.\n- Quem **não quer** a SC (RELEASED) **sempre responde ACK** imediatamente.\n- Na contagem: **2(N-1)** é sem suporte de hardware e **N** é com suporte. Não troque os cenários. Em N = 10: 18 mensagens contra 10.\n- O desempate por **id** só vale quando os timestamps são **iguais**; senão decide o timestamp.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "N = 3. P2 (ts=4) e P3 (ts=4) pedem a SC ao mesmo tempo; P1 está RELEASED. Quem entra primeiro e o que P3 faz ao receber o pedido de P2?",
+     "options": [
+      "P3 entra primeiro; P2 responde ACK",
+      "P2 entra primeiro; P3 guarda o pedido de P2 sem responder... e fica esperando para sempre",
+      "P2 entra primeiro; P3 responde ACK imediatamente porque (4,3) não é menor que (4,2)",
+      "Os dois entram juntos porque os timestamps são iguais"
+     ],
+     "answer": 2,
+     "why": "Empate de timestamp: vence o menor id, então P2 (4,2) tem prioridade. P3 compara o seu (4,3) com (4,2): não é menor, logo responde ACK. P2, ao receber o pedido de P3, guarda-o até sair da SC e depois manda o ACK, então P3 não espera para sempre."
+    },
+    {
+     "type": "mc",
+     "q": "Um sistema com N = 8 processos e SEM multicast de hardware. Quantas mensagens gasta UMA entrada na SC?",
+     "options": [
+      "8",
+      "7",
+      "14",
+      "16"
+     ],
+     "answer": 2,
+     "why": "Pedidos: N-1 = 7; ACKs: N-1 = 7; total 2(N-1) = 14. Com multicast de hardware seriam 1 + 7 = 8 (= N)."
+    },
+    {
+     "type": "mc",
+     "q": "Um processo em estado HELD recebe o pedido de outro. O que faz?",
+     "options": [
+      "Responde ACK, pois o outro tem timestamp menor",
+      "Guarda o pedido sem responder e só envia ACK ao liberar a SC",
+      "Descarta o pedido",
+      "Cancela a própria SC"
+     ],
+     "answer": 1,
+     "why": "Na regra, estado=HELD sempre adia, independentemente de timestamps. Os pedidos guardados recebem ACK no mutexend (liberação). Se respondesse na hora, dois processos estariam na SC."
+    },
+    {
+     "type": "open",
+     "q": "Faça a execução: N = 3, P1 pede com ts=7 e P2 pede com ts=5, P3 RELEASED. Diga quem entra primeiro, quem adia quem, e quantas mensagens foram trocadas até ambos terem entrado e saído (sem multicast de hardware).",
+     "answer": "P2 (ts 5) tem o menor par, então entra primeiro. P3 responde ACK a ambos. P1 compara seu (7,1) com (5,2): não é menor, responde ACK a P2. P2 compara seu (5,2) com (7,1): é menor, guarda o pedido de P1. P2 recebe 2 ACKs (P3, P1), vira HELD, entra, sai e envia ACK a P1. P1 recebe 2 ACKs (P3, P2), entra e sai. Mensagens: 4 pedidos + 4 ACKs = 8 (2 entradas x 2(N-1) = 4)."
+    }
+   ]
+  },
+  {
+   "id": "alg2-04",
+   "title": "Semáforo distribuído",
+   "pages": [
+    12,
+    15
+   ],
+   "explain": "Ideia do slide: **replicar a variável semáforo `S` em cada nodo**. As operações `P(S)` e `V(S)` são **enviadas por broadcast a todos**, e **todos os nodos atualizam** o seu `S`. Assim, cada nodo tem uma cópia, e todas deveriam ter o mesmo valor.\n\n**Operação P** (decremento):\n- **Emissor**: faz broadcast de P; fica em `WHILE S <= 0 DO nothing` (espera ocupada até S > 0); depois `S = S - 1`.\n- **Receptor**: recebe P e faz `S = S - 1`.\n\n**Operação V** (incremento):\n- **Emissor**: faz broadcast de V e `S = S + 1`.\n- **Receptor**: recebe V e faz `S = S + 1`.\n\n**Como os receptores recebem?** `receive` é bloqueante; se o processo da aplicação ficasse num receive, não faria mais nada. Solução do slide: criar um **processo (thread) auxiliar \"semáforo\"** em cada nodo, que fica num laço:\n```\nLOOP\n  receive\n  CASE P: S = S - 1\n  CASE V: S = S + 1\nENDLOOP\n```\nO auxiliar **guarda a cópia de S**. O processo de usuário (aplicação) **bloqueia em P(S)** esperando uma mensagem do seu auxiliar.\n\n**Complemento (conhecimento padrão, não está no slide):** como P é só um broadcast sem acordo, dois nodos podem testar `S > 0` **ao mesmo tempo** e ambos passarem. Também a ordem em que P e V chegam pode diferir entre nodos. Por isso, na prática, essa ideia precisa de ordem total de mensagens (ex.: relógios lógicos / difusão atômica) ou de exclusão mútua para as operações, como o Ricart & Agrawala.",
+   "example": "Três nodos A, B, C, cada um com cópia `S = 1` (semáforo de exclusão mútua).\n\n1. A executa **P**: faz broadcast de P. Para o teste: S em A é 1, então passa e faz `S = 0`.\n2. B e C, por seus auxiliares, recebem P e fazem `S = S - 1`: ficam com `S = 0`.\n3. Agora, se B tentar P: em B, `S = 0` → o `WHILE S <= 0` faz B esperar.\n4. A termina a SC e executa **V**: broadcast de V e `S = S + 1` → `S = 1` em A.\n5. B e C recebem V e fazem `S = 1`. Em B, o laço sai (S > 0), B faz seu broadcast de P e `S = 0`.\n\nEstado final coerente: todas as cópias em 0, B é o dono.\n\n**O defeito (complemento):** se A e B fizerem P **ao mesmo tempo** com S = 1 nos dois, ambos veem S > 0 e passam; quando as mensagens se cruzam, todos terminam com S = -1 e os dois estão na SC.",
+   "trap": "- O **emissor** de P espera `S > 0` com o seu valor **local**; o **receptor** não espera nada, só decrementa. Não confunda os dois papéis.\n- No **V**, o emissor também incrementa a si mesmo (`S = S + 1`), além do broadcast.\n- Por que um **auxiliar**? Porque `receive` bloqueia. Sem ele, o nodo só atenderia mensagens quando a aplicação resolvesse chamar receive.\n- Não escreva que o semáforo distribuído \"é um semáforo no servidor\". Aqui é **replicado**, uma cópia em cada nodo.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Por que cada nodo tem um processo/thread auxiliar de semáforo?",
+     "options": [
+      "Para calcular o relógio lógico",
+      "Porque receive é bloqueante e alguém precisa ficar ouvindo P e V enquanto a aplicação faz outras coisas",
+      "Para evitar o uso de broadcast",
+      "Para detectar deadlock"
+     ],
+     "answer": 1,
+     "why": "O auxiliar fica num LOOP de receive tratando P (S = S-1) e V (S = S+1) e guardando a cópia de S; a aplicação só bloqueia em P(S) esperando o auxiliar."
+    },
+    {
+     "type": "mc",
+     "q": "Num semáforo distribuído, S vale 0 em todos os nodos. O nodo X chama P(S). O que acontece com X?",
+     "options": [
+      "Passa e S vira -1",
+      "Fica no WHILE S <= 0 até receber V de alguém que aumente S",
+      "Recebe erro",
+      "Faz broadcast de V automaticamente"
+     ],
+     "answer": 1,
+     "why": "O emissor de P executa `WHILE S <= 0 DO nothing` e só segue quando S > 0, o que só ocorre depois de algum nodo fazer V e a mensagem chegar."
+    },
+    {
+     "type": "open",
+     "q": "Descreva o que cada nodo (emissor e receptores) faz numa operação V.",
+     "answer": "O emissor faz broadcast de V e executa S = S + 1. Cada receptor, por seu processo auxiliar, recebe V e executa S = S + 1. Assim todas as cópias replicadas de S continuam iguais."
+    },
+    {
+     "type": "open",
+     "q": "(Raciocínio) Dado só o esquema do slide, que problema pode ocorrer se dois nodos fizerem P ao mesmo tempo com S = 1?",
+     "answer": "Ambos testam S > 0 localmente, passam e decrementam; quando os broadcasts chegam, S fica -1 e dois processos estão na seção crítica, violando a exclusão mútua. Falta uma ordem total/consenso entre as operações (por exemplo relógio lógico, como no Ricart & Agrawala)."
+    }
+   ]
+  },
+  {
+   "id": "alg2-05",
+   "title": "Deadlock: conceito, modelo e bloqueio perpétuo",
+   "pages": [
+    16,
+    20
+   ],
+   "explain": "**Deadlock** (bloqueio perpétuo): cada processo espera por um evento que **só pode ser produzido por outro processo que também está esperando**. Logo, **nenhum processo ativo** poderá gerar o evento (por exemplo, liberar o recurso desejado). O slide deixa uma pergunta em aberto: por que \"nunca\" e \"jamais\"? Porque quem poderia liberar também está parado, esperando.\n\n**Modelo** (slide 17-18): o sistema tem uma quantidade **finita** de recursos (processador, memória, disco, rede...) e qualquer quantidade de processos. Com recursos **infinitos** não haveria deadlock, mas **não é o caso de semáforos e locks**. Um processo pode pedir quantos recursos precisar, até o limite de instâncias do tipo, mesmo que seja mais do que há livre agora.\n\nSequência de uso de um recurso: **Requisição → Uso → Liberação**. Se o pedido não pode ser atendido, o processo **fica bloqueado** e, ao menos no modelo inicial, não pode nem liberar o que já tem, nem pedir outros.\n\n**Condições para o bloqueio perpétuo** (todas ao mesmo tempo):\n- ao menos **2 processos** e ao menos **2 recursos**;\n- **Exclusão mútua**: uso exclusivo de cada instância;\n- **Ocupação e espera**: aloca recursos e pede mais, com bloqueio condicional (bloqueia quando o pedido não pode ser atendido);\n- **Sem preempção**: só quem detém o recurso o libera, quando não precisa mais;\n- **Alocação e requisição cruzadas** = **espera circular**: gera um **ciclo no grafo**.\n\nEssas são as **4 condições**, que o slide 26 usará para prevenção: exclusão mútua, ocupação e espera, requisição sem preempção, espera circular.",
+   "example": "O exemplo do slide 20 com dois locks R1 e R2:\n- P1 aloca R1; P2 aloca R2.\n- P1 requisita R2 (ocupado por P2): **bloqueia**, segurando R1.\n- P2 requisita R1 (no slide aparece \"P1\", mas é R1): **bloqueia**, segurando R2.\n\nResultado: P1 espera R2 (de P2), P2 espera R1 (de P1). Ninguém libera ninguém: ciclo P1 → R2 → P2 → R1 → P1.\n\nEm código, duas threads com dois semáforos/locks:\n```\nThread 1: lock(R1); lock(R2); ... ; unlock(R2); unlock(R1)\nThread 2: lock(R2); lock(R1); ... ; unlock(R1); unlock(R2)\n```\nSe cada uma executa seu primeiro `lock` antes de a outra executar o segundo, trava. Se T1 fizer os dois antes de T2 começar, não trava: o deadlock depende do **intercalamento**, por isso é difícil de reproduzir.",
+   "trap": "- Faltar **uma** das condições basta para **não haver** deadlock. Em prova: \"quais as condições necessárias?\" Liste as quatro.\n- Deadlock **não** é \"processo lento\" nem \"fila grande\": é espera **sem fim** porque quem liberaria também está bloqueado. Esperas temporárias não são deadlock.\n- Não confunda deadlock com **inanição** (starvation): na inanição outros avançam e o processo só nunca é atendido; no deadlock os processos envolvidos estão todos parados em ciclo.\n- Um processo sozinho com um recurso não faz deadlock: precisa de **ao menos 2** processos e 2 recursos.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Qual destas situações NÃO caracteriza deadlock?",
+     "options": [
+      "P1 segura R1 e espera R2; P2 segura R2 e espera R1",
+      "P1 espera um recurso que P2 vai liberar daqui a 5 segundos, quando terminar",
+      "Duas threads esperando uma pela outra num join circular",
+      "P1 espera um lock que só P2 liberaria, e P2 espera um lock que só P1 liberaria"
+     ],
+     "answer": 1,
+     "why": "Em B, P2 está ativo e vai liberar: a espera é temporária. Deadlock exige que nenhum processo ativo possa gerar o evento esperado."
+    },
+    {
+     "type": "mc",
+     "q": "Qual condição NÃO faz parte das necessárias ao deadlock?",
+     "options": [
+      "Exclusão mútua",
+      "Ocupação e espera",
+      "Preempção de recursos",
+      "Espera circular"
+     ],
+     "answer": 2,
+     "why": "O que é necessário é a ausência de preempção (o recurso só é liberado por quem o detém). Se houvesse preempção, o sistema poderia tomar o recurso e quebrar o impasse."
+    },
+    {
+     "type": "open",
+     "q": "Explique, com dois processos e dois locks, como surge um deadlock e por que depende da ordem de execução.",
+     "answer": "P1 faz lock(R1) e depois lock(R2); P2 faz lock(R2) e depois lock(R1). Se P1 pega R1 e P2 pega R2 antes de cada um pedir o segundo, P1 espera R2 (com P2) e P2 espera R1 (com P1): ocupação e espera, sem preempção, espera circular. Se um deles conseguir os dois antes do outro começar, não há deadlock; por isso depende do intercalamento."
+    }
+   ]
+  },
+  {
+   "id": "alg2-06",
+   "title": "Detecção de deadlock pelo grafo",
+   "pages": [
+    21,
+    22
+   ],
+   "explain": "Representa-se o sistema como um **grafo de alocação de recursos**: nós de processos (P) e de recursos (R). Uma aresta **P → R** é **requisição** (P quer R) e **R → P** é **alocação** (R está com P). Lendo o ciclo, vê-se quem espera quem.\n\n**Regras do slide:**\n- **Sem ciclo** no grafo = **sem deadlock**. Ninguém está bloqueado para sempre e os processos acabam liberando seus recursos.\n- **Com ciclo e todo recurso com 1 única instância** = **há deadlock**, envolvendo os processos do ciclo. O ciclo é condição necessária **e suficiente**.\n- **Com ciclo e algum recurso com mais de 1 instância** = **pode ou não haver deadlock**. Aqui o ciclo é condição **necessária mas não suficiente**. É preciso verificar se algum processo **não bloqueado** (fora do ciclo) pode liberar instâncias para algum bloqueado do ciclo.\n\nPor que o ciclo não basta com várias instâncias? Porque a instância que o processo do ciclo espera pode estar com um processo **fora** do ciclo, que **não está bloqueado** e vai terminar e liberar. Então a espera acaba.",
+   "example": "**Exemplo do slide, com deadlock:**\n- ciclo 1: P1 → R1 → P2 → R3 → P3 → R2 → P1\n- ciclo 2: P2 → R3 → P3 → R2 → P2\n\nLeitura: P1 pede R1, que está com P2; P2 pede R3, que está com P3; P3 pede R2, que está com P1 (e com P2 no 2.º ciclo). Todos os envolvidos estão bloqueados e os recursos de que dependem estão presos dentro do próprio ciclo. Ninguém fora do ciclo pode liberar: **deadlock**.\n\n**Exemplo do slide, sem deadlock (apesar do ciclo):**\n- ciclo: P1 → R1 → P3 → R2 → P1\n- além dele: R1 → P2 e R2 → P4\n\nR1 e R2 têm mais de uma instância: uma instância de R1 está com P3 (fecha o ciclo) e outra com P2; uma de R2 está com P1 e outra com P4. P2 e P4 **não estão bloqueados** e vão terminar, liberando uma instância de R1 (que atende P1) e uma de R2 (que atende P3). P1 e P3 desbloqueiam: **não há deadlock**.\n\n**Roteiro de prova:** (1) tem ciclo? Se não, sem deadlock. (2) Todo recurso do ciclo tem 1 instância? Se sim, deadlock. (3) Se não, procura processos fora do ciclo e não bloqueados que possam liberar instâncias para o ciclo.",
+   "trap": "**\"Tem ciclo, logo tem deadlock\"** só vale com **instância única**. Com várias instâncias, pode ser falso, e é a pegadinha preferida: o ciclo é necessário mas **não suficiente**.\n\nO contrário vale sempre: **sem ciclo, não há deadlock**, com qualquer número de instâncias.\n\nAtenção também à direção das arestas: P → R é pedido, R → P é posse. Inverter muda quem espera quem.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Grafo com ciclo P1 → R1 → P2 → R2 → P1, onde R1 e R2 têm uma única instância cada. O que se conclui?",
+     "options": [
+      "Nada, é preciso mais informação",
+      "Não há deadlock porque há ciclos",
+      "Há deadlock envolvendo P1 e P2",
+      "Há deadlock só se houver um terceiro processo"
+     ],
+     "answer": 2,
+     "why": "Com instância única, ciclo é condição necessária e suficiente. P1 e P2 se esperam mutuamente para sempre."
+    },
+    {
+     "type": "mc",
+     "q": "Um grafo tem ciclo, mas R1 tem 2 instâncias e a outra está com P5, que está ativo e fora do ciclo. O que se pode dizer?",
+     "options": [
+      "Há deadlock, pois há ciclo",
+      "Não há ciclo, então não há deadlock",
+      "Pode não haver deadlock: P5, não bloqueado, pode liberar a instância e desbloquear o ciclo",
+      "Há deadlock porque P5 está ativo"
+     ],
+     "answer": 2,
+     "why": "Com várias instâncias, o ciclo não é suficiente. P5 vai terminar e liberar a instância; se ela atender quem está no ciclo, o ciclo se desfaz."
+    },
+    {
+     "type": "open",
+     "q": "Por que o ciclo é necessário mas não suficiente quando os recursos têm várias instâncias?",
+     "answer": "Necessário porque sem ciclo ninguém espera em círculo e todos acabam liberando recursos. Não suficiente porque uma das instâncias pedidas por um processo do ciclo pode estar com um processo fora do ciclo e não bloqueado, que vai terminar e liberar a instância, desfazendo a espera. Por isso é preciso checar se algum processo não bloqueado pode liberar recursos para os bloqueados do ciclo."
+    }
+   ]
+  },
+  {
+   "id": "alg2-07",
+   "title": "Quatro métodos para tratar deadlock",
+   "pages": [
+    23,
+    25
+   ],
+   "explain": "O slide apresenta **quatro estratégias**, da mais restritiva à mais \"preguiçosa\":\n\n**1. Prevenção**: garantir que o deadlock **nunca aconteça**, eliminando uma das 4 condições. Impõe **políticas** a aplicações e programadores, quase sempre **muito restritivas**.\n\n**2. Evitar (avoidance)**: exige **conhecimento antecipado** das requisições e liberações de cada processo (frequentemente inviável). Se um pedido não passa em um critério especial do mecanismo, ele é **adiado** mesmo que haja instância livre. Custo: **desperdício** de recursos e mais bloqueios temporários (não perpétuos). O sistema mantém o estado de recursos, alocações e futuras requisições, e roda um algoritmo **a cada requisição**, com custo proporcional a processos e recursos, podendo ser alto.\n\n**3. Verificação e correção (detectar e recuperar)**: deixa acontecer, detecta (ex.: ciclo no grafo) e corrige, normalmente **matando algum processo**. Custos: perda de tempo de CPU e **estado inconsistente** da aplicação (arquivos, BDs...).\n\n**4. Ignorar**: é o que a **maioria dos SOs (Unix em particular)** faz. Deadlock é raro em muitos sistemas e os outros métodos são caros; o tratamento fica a cargo dos usuários (programadores, gerentes, operadores).\n\nSe não se usar nenhum dos métodos acima, o deadlock pode ocorrer.",
+   "example": "Mesmo problema (P1 e P2, locks R1 e R2) tratado de quatro jeitos:\n- **Prevenção**: obriga todo processo a pegar R1 antes de R2 (quebra a espera circular).\n- **Evitar**: P2 pede R2 quando R2 está livre, mas o sistema sabe (declaração antecipada) que isso levaria a um estado inseguro e **adia** o pedido, com R2 livre. Isso é o desperdício citado no slide.\n- **Detectar e corrigir**: deixa travar; um detector acha o ciclo e mata P2 (que pode ter deixado um arquivo pela metade).\n- **Ignorar**: se travar, o usuário percebe o programa parado e faz `kill`.",
+   "trap": "- **Prevenção ≠ Evitar.** Prevenção elimina estruturalmente uma condição (política fixa). Evitar decide **a cada pedido**, com informação futura, e pode negar/adiar mesmo havendo recurso livre.\n- Evitar **não** significa que deadlock nunca ocorre se nenhum método for aplicado. O slide fecha dizendo que sem método nenhum, ele pode ocorrer.\n- Ignorar **não é erro**: é uma escolha de engenharia justificada por custo/raridade (Unix).\n- O custo de **corrigir** não é só tempo: é a **consistência** do estado da aplicação após matar processo.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Qual método adia um pedido mesmo existindo instância livre do recurso?",
+     "options": [
+      "Prevenção",
+      "Evitar deadlocks",
+      "Verificação e correção",
+      "Ignorar"
+     ],
+     "answer": 1,
+     "why": "Em 'evitar', o pedido que não passa no critério do mecanismo é retardado ainda que haja recurso, o que gera desperdício e bloqueios temporários."
+    },
+    {
+     "type": "mc",
+     "q": "Por que a maioria dos SOs (como Unix) simplesmente ignora deadlocks?",
+     "options": [
+      "Porque deadlock é impossível em Unix",
+      "Porque ocorre raramente e os outros métodos são caros",
+      "Porque o kernel mata automaticamente os processos em ciclo",
+      "Porque semáforos nunca travam"
+     ],
+     "answer": 1,
+     "why": "O slide justifica: ocorrência rara e custo alto dos demais métodos; o tratamento fica com usuários e programadores."
+    },
+    {
+     "type": "open",
+     "q": "Quais são os custos de detectar um deadlock e corrigi-lo matando um processo?",
+     "answer": "Perda do tempo de CPU já gasto pelo processo morto e possibilidade de deixar a aplicação em estado inconsistente (arquivos, bancos de dados modificados pela metade)."
+    }
+   ]
+  },
+  {
+   "id": "alg2-08",
+   "title": "Prevenção: exclusão mútua e ocupação e espera",
+   "pages": [
+    26,
+    29
+   ],
+   "explain": "Prevenir = **quebrar pelo menos uma** das 4 condições: **1) exclusão mútua, 2) ocupação e espera, 3) requisição sem preempção, 4) espera circular**. Este bloco cobre as duas primeiras; o seguinte, as outras.\n\n**1. Exclusão mútua.** Em geral **não pode ser evitada**: impressoras e unidades de fita são **intrinsecamente de uso exclusivo**. Não dá para duas pessoas imprimirem no mesmo papel ao mesmo tempo.\n\n**2. Ocupação e espera.** A regra é: **a cada requisição, o processo não pode possuir recursos alocados**. Duas formas:\n- **Alocação única**: o processo pede **uma só vez, antes de começar**, todos os recursos que julgar necessários. É parecido com **aumentar a seção crítica**.\n- **Alocações múltiplas**: o processo pede um **subconjunto** de recursos por **fase**. Antes de cada nova fase, **libera tudo** o que tem e só depois pede o novo subconjunto.\n\n**Desvantagens** (slide 29):\n- recursos **subutilizados** (reservados desde o início, usados só em parte do tempo);\n- só se aplica se um recurso puder ser liberado no meio do processamento, **entre duas fases**;\n- **possível espera eterna** (um processo que precisa de muitos recursos pode nunca ver todos livres ao mesmo tempo);\n- em compensação, **outros processos podem avançar** a execução.",
+   "example": "Processo que lê um arquivo (R1), processa, e depois grava numa impressora (R2).\n\n**Alocação única:** pede R1 **e** R2 antes de começar e só começa quando tiver os dois. Resultado: a impressora fica reservada (e inútil para os outros) durante toda a leitura. É o **subutilizado**.\n\n**Alocações múltiplas:**\n- Fase 1: pede R1, usa, **libera R1**.\n- Fase 2: pede R2, usa, libera.\nEm nenhum momento pede com algo na mão, então **não há ocupação e espera**. Mas só funciona se o processo puder soltar R1 no meio sem perder o que precisa (ex.: se o dado lido precisa permanecer travado, não dá).",
+   "trap": "- Na prevenção de ocupação e espera, o ponto-chave é \"**sem recursos alocados ao pedir**\". Se a resposta disser só \"pedir tudo de uma vez\" sem as **desvantagens**, perde pontos: cite subutilização e espera eterna.\n- Não escreva que a exclusão mútua \"deve ser eliminada\" para prevenir deadlock. O slide diz o contrário: **geralmente não pode ser evitada**; a prevenção se concentra nas outras três condições.\n- \"Espera eterna\" aqui é **inanição**, não deadlock: o processo é preterido para sempre, mas outros avançam.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Por que a condição de exclusão mútua geralmente não é a escolhida para prevenir deadlock?",
+     "options": [
+      "Porque é a menos importante",
+      "Porque certos recursos (impressora, fita) são intrinsecamente de uso exclusivo",
+      "Porque semáforos não permitem",
+      "Porque só se aplica a processos distribuídos"
+     ],
+     "answer": 1,
+     "why": "Se o recurso não pode ser compartilhado por natureza, não dá para eliminar a exclusão mútua."
+    },
+    {
+     "type": "mc",
+     "q": "Um processo pede todos os recursos antes de começar (alocação única). Qual a desvantagem principal?",
+     "options": [
+      "Causa espera circular",
+      "Recursos ficam reservados mas subutilizados e o processo pode esperar muito para ter todos",
+      "Quebra a exclusão mútua",
+      "Exige preempção"
+     ],
+     "answer": 1,
+     "why": "Recursos pedidos cedo ficam ociosos durante partes da execução, bloqueando outros, e conseguir todos de uma vez pode demorar (espera eterna). Ocupação e espera é justamente a condição eliminada."
+    },
+    {
+     "type": "open",
+     "q": "Explique como a estratégia de 'alocações múltiplas' evita ocupação e espera.",
+     "answer": "O processo divide a execução em fases. Em cada fase pede de uma vez só um subconjunto de recursos; antes de iniciar a fase seguinte, libera todos os que possui e então pede o novo subconjunto. Assim nunca pede recursos novos enquanto segura outros, eliminando ocupação e espera. Só funciona se for possível liberar recursos entre as fases."
+    }
+   ]
+  },
+  {
+   "id": "alg2-09",
+   "title": "Prevenção: preempção e espera circular; revisão",
+   "pages": [
+    30,
+    34
+   ],
+   "explain": "**3. Requisição sem preempção.** A \"metodologia de alocação\" do slide é: o processo aloca recursos, pede mais e **fica bloqueado sem liberar** os anteriores. Para quebrar isso, adota-se uma forma de **preempção**: o processo libera os recursos já alocados **somente se** (a) **estiver bloqueado** e (b) **algum outro processo requisitar** alguns desses recursos. Como o dono está bloqueado, os recursos estão **sem uso no momento**, então tomá-los não atrapalha o trabalho dele.\n\n**4. Espera circular.** Deadlock exige um **ciclo de esperas**. Para impedir o ciclo, usa-se um **protocolo de ordem total**:\n- cada **tipo de recurso** recebe um **identificador**; os identificadores definem uma **ordem única de precedência**;\n- **protocolo de requisição em ordem crescente**: todo processo deve requisitar na ordem dos tipos;\n- várias instâncias do **mesmo tipo** devem ser pedidas em **uma única requisição**.\n\nPor que quebra o ciclo? Se todos só pedem \"para cima\" (id maior que o que já têm), um ciclo P1 espera P2 espera ... espera P1 exigiria que um processo segurasse um recurso de id maior e pedisse um de id menor, o que é proibido.\n\nOs slides 32-34 são só revisão (os três tópicos: exclusão mútua distribuída, semáforo distribuído, deadlock e detecção), bibliografia (Andrews 1991, Lynch 1997, Tel 2000) e capa repetida.",
+   "example": "Recursos com ids: **R1 = disco (1)**, **R2 = impressora (2)**. Regra: pedir em ordem crescente.\n- P1: pede R1, depois R2. Ok.\n- P2: **também** pede R1 e só depois R2. (Antes ele pedia R2 e depois R1.)\n\nExecução: P1 pega R1. P2 tenta R1 e bloqueia (ainda sem nada na mão). P1 pega R2, usa, libera R2 e R1. P2 então pega R1 e R2. Nunca existiu \"P2 segurando R2 e pedindo R1\", então **nunca fecha o ciclo**.\n\n**Preempção:** P1 tem R1 e está bloqueado esperando R3. P2 pede R1. Como P1 está bloqueado, R1 está parado: o sistema **retira R1 de P1** e entrega a P2. P1 terá que reaver R1 depois (além de R3).",
+   "trap": "- **A ordem é por TIPO de recurso**, não por processo. Todos obedecem à mesma ordem; se um só processo pedir fora de ordem, a garantia cai.\n- A preempção do slide é **condicional**: só retira recursos de quem **está bloqueado** e só se **outro os requisitou**. Não é \"o sistema tira recursos de qualquer processo quando quiser\".\n- Em prova, ao listar as 4 condições para prevenção, pareie cada uma com a **estratégia** que a quebra: ordem total de recursos para espera circular; liberar tudo antes de pedir para ocupação e espera; preempção de recursos de bloqueados para requisição sem preempção; (exclusão mútua geralmente não dá).\n- Pedir várias instâncias do mesmo tipo em **uma única requisição**: se pedir uma por vez, volta a haver ocupação com espera dentro do próprio tipo.",
+   "check": [
+    {
+     "type": "mc",
+     "q": "Recursos têm ids: R1=1, R2=2, R3=3. Pelo protocolo de ordem crescente, qual sequência de pedidos de um processo é válida?",
+     "options": [
+      "R3, depois R1",
+      "R2, depois R3",
+      "R2, depois R1",
+      "R3, depois R2"
+     ],
+     "answer": 1,
+     "why": "A ordem deve seguir os ids em ordem crescente: de 2 para 3 pode; 3→1, 2→1 e 3→2 pedem um id menor que o que já se tem, o que abriria espaço para ciclo."
+    },
+    {
+     "type": "mc",
+     "q": "No método de 'requisição sem preempção' do slide, quando um processo perde recursos?",
+     "options": [
+      "Sempre que outro processo os pedir",
+      "Quando está bloqueado e outro processo requisita esses recursos",
+      "Quando termina o tempo (quantum) da CPU",
+      "Nunca"
+     ],
+     "answer": 1,
+     "why": "As duas condições juntas: o dono está bloqueado (recursos sem uso no momento) e algum outro processo os requisita."
+    },
+    {
+     "type": "mc",
+     "q": "Com ordem total de recursos, P1 segura R1 e pede R2; P2 segura R2 e pede R1 é possível?",
+     "options": [
+      "Sim, é o caso normal",
+      "Não: P2 seguraria R2 (id maior) e pediria R1 (id menor), violando a ordem crescente",
+      "Sim, mas só com preempção",
+      "Não, pois P1 não pode pedir R2"
+     ],
+     "answer": 1,
+     "why": "Esse é justamente o cruzamento que formava o ciclo; a ordem crescente o proíbe, pois P2 teria que pedir R1 antes de R2."
+    },
+    {
+     "type": "open",
+     "q": "Liste as 4 condições do deadlock e, para cada uma, a estratégia de prevenção vista (ou por que não dá).",
+     "answer": "Exclusão mútua: em geral não se evita (impressora, fita são exclusivas). Ocupação e espera: o processo não pode ter recursos ao pedir, via alocação única (pede tudo antes de começar) ou alocações múltiplas (libera tudo entre fases). Requisição sem preempção: libera recursos de processo bloqueado quando outro os requisita. Espera circular: ordem total de tipos de recurso e requisição em ordem crescente, instâncias do mesmo tipo numa única requisição."
+    }
+   ]
+  }
+ ],
+ "final": [
+  {
+   "q": "Descreva o algoritmo de Ricart & Agrawala: requisitos, estados dos processos, e o que cada processo faz ao pedir, ao receber um pedido e ao liberar. Qual a complexidade em mensagens?",
+   "answer": "Requisitos: cada processo conhece todos os outros, mensagens sempre entregues, relógio lógico em cada processo. Estados: RELEASED (não quer a SC), WANTED (pediu, espera) e HELD (está na SC). Pedir: estado := WANTED; ts := relógio lógico; envia <ts, p, lock> a todos; espera N-1 ACKs; estado := HELD. Receber pedido de pi: se estou HELD, ou WANTED com meu par (ts, p) menor que o de pi (desempate por id), guardo o pedido sem responder; senão envio ACK. Liberar: estado := RELEASED e envio ACK a todos os pedidos guardados. Mensagens: sem multicast de hardware, N-1 pedidos + N-1 respostas = 2(N-1); com multicast de hardware, 1 pedido + N-1 respostas = N."
+  },
+  {
+   "q": "Três processos P1, P2, P3. P1 pede a SC com timestamp 4, P2 com timestamp 4 e P3 com timestamp 6, todos ao mesmo tempo. Faça a execução do Ricart & Agrawala: quem adia quem, em que ordem entram e quantas mensagens de pedido e ACK são trocadas.",
+   "answer": "Pares: (4,1), (4,2), (6,3); a ordem é P1 < P2 < P3 (desempate por id no 4). P1 tem o menor par: adia os pedidos de P2 e P3 e recebe ACK de ambos, entra primeiro. P2 adia o de P3 e responde ACK a P1; espera P1 sair. P3 responde ACK a P1 e a P2 (nenhum dos dois é maior que o dele). Quando P1 sai, envia ACK a P2 e P3; P2 então tem 2 ACKs (P1, P3) e entra; ao sair envia ACK a P3, que entra por último. Mensagens: 3 processos x 2 pedidos = 6 pedidos e 6 ACKs = 12, que é 3 entradas x 2(N-1)=4."
+  },
+  {
+   "q": "Descreva o semáforo distribuído do slide (replicação de S, operações P e V, papel do processo auxiliar). Aponte uma limitação do esquema se duas operações P ocorrerem simultaneamente.",
+   "answer": "A variável S é replicada em cada nodo. P: o emissor faz broadcast de P, espera S > 0 (WHILE S <= 0 DO nothing) e faz S = S - 1; os receptores fazem S = S - 1. V: o emissor faz broadcast de V e S = S + 1; os receptores fazem S = S + 1. Como receive bloqueia, cada nodo tem um processo auxiliar que roda LOOP receive, tratando P (S-1) e V (S+1) e guardando a cópia de S; o processo de usuário bloqueia em P(S) esperando seu auxiliar. Limitação: se dois nodos fazem P ao mesmo tempo com S = 1, ambos veem S > 0 e passam, e S fica -1: sem ordem total entre as operações (relógio lógico/consenso) a exclusão mútua é violada."
+  },
+  {
+   "q": "O que é deadlock? Liste as condições necessárias e explique por que não existe deadlock quando os recursos são infinitos.",
+   "answer": "Deadlock (bloqueio perpétuo) é a situação em que cada processo espera por um evento que só outro processo também em espera poderia produzir, de modo que nenhum processo ativo pode gerá-lo (por exemplo, liberar um recurso). Condições: ao menos 2 processos e 2 recursos; exclusão mútua (uso exclusivo de cada instância); ocupação e espera (aloca e pede mais, com bloqueio); ausência de preempção (só o dono libera); e espera circular (alocação e requisição cruzadas, ciclo no grafo). Com recursos infinitos todo pedido seria atendido imediatamente, ninguém ficaria bloqueado, logo não há espera. Semáforos e locks, porém, são recursos finitos."
+  },
+  {
+   "q": "Explique como se detecta deadlock por grafo de alocação. O que muda quando os recursos têm várias instâncias? Use o exemplo P1→R1→P3→R2→P1 com R1→P2 e R2→P4.",
+   "answer": "Sem ciclo, não há deadlock. Com ciclo e todos os recursos de instância única, há deadlock envolvendo os processos do ciclo (condição necessária e suficiente). Se algum recurso tem mais de uma instância, o ciclo é necessário mas não suficiente: é preciso verificar se algum processo não bloqueado pode liberar recursos para bloqueados do ciclo. No exemplo, há ciclo P1→R1→P3→R2→P1, mas R1 também está com P2 e R2 também com P4, que não estão bloqueados: ao terminarem, liberam instâncias que atendem P1 e P3, então não há deadlock. Já em P1→R1→P2→R3→P3→R2→P1 (e P2→R3→P3→R2→P2) não há processo fora do ciclo para liberar: há deadlock."
+  },
+  {
+   "q": "Compare os quatro métodos de tratamento de deadlock (prevenção, evitar, detectar e corrigir, ignorar), com vantagens e custos de cada um.",
+   "answer": "Prevenção: elimina uma das 4 condições por política fixa; garante que não ocorre, mas as políticas são muito restritivas. Evitar: decide a cada requisição com base em conhecimento antecipado de requisições e liberações; adia pedidos mesmo havendo instância livre, causando desperdício e bloqueios temporários, e o algoritmo a cada pedido tem custo proporcional a processos e recursos, podendo ser alto; muitas vezes inviável. Detectar e corrigir: deixa ocorrer, detecta (ciclo no grafo) e corrige, geralmente matando um processo, com custo de CPU perdida e estado inconsistente (arquivos, BDs). Ignorar: adotado pela maioria dos SOs (Unix), pois deadlock é raro e os outros métodos são caros; o tratamento fica com usuários e operadores."
+  },
+  {
+   "q": "Para cada uma das 4 condições de deadlock, explique se e como pode ser quebrada na prevenção. Dê um exemplo de protocolo de ordem total de recursos.",
+   "answer": "Exclusão mútua: em geral não pode (impressora, fita são exclusivas). Ocupação e espera: o processo não deve ter recursos ao requisitar; alocação única (pede tudo antes de começar, parecido com aumentar a seção crítica) ou alocações múltiplas (libera tudo entre fases); desvantagens: subutilização, possível espera eterna. Sem preempção: o processo libera recursos se estiver bloqueado e outro os requisitar. Espera circular: ordem total; cada tipo de recurso tem um id, e os processos pedem em ordem crescente de id, instâncias do mesmo tipo numa única requisição. Exemplo: disco = 1, impressora = 2; todos pedem disco antes da impressora, logo ninguém segura a impressora esperando o disco e não se forma ciclo."
+  }
+ ]
+}

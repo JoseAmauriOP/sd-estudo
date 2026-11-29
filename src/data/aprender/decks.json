@@ -1,0 +1,51 @@
+[
+  {
+    "id": "intro",
+    "title": "Introdução a Sistemas Distribuídos",
+    "pages": 116,
+    "day": "29–30/11",
+    "blocks": 23
+  },
+  {
+    "id": "pthreads",
+    "title": "Pthreads e semáforos",
+    "pages": 12,
+    "day": "01/12",
+    "blocks": 4
+  },
+  {
+    "id": "mpi",
+    "title": "Programação MPI",
+    "pages": 21,
+    "day": "01/12",
+    "blocks": 7
+  },
+  {
+    "id": "alg1",
+    "title": "Algoritmos Distribuídos I",
+    "pages": 96,
+    "day": "02/12",
+    "blocks": 20
+  },
+  {
+    "id": "alg2",
+    "title": "Algoritmos Distribuídos II",
+    "pages": 34,
+    "day": "03/12",
+    "blocks": 9
+  },
+  {
+    "id": "bigdata",
+    "title": "Big Data, MapReduce e Hadoop",
+    "pages": 59,
+    "day": "04/12",
+    "blocks": 10
+  },
+  {
+    "id": "iot",
+    "title": "IoT, Fog e Edge",
+    "pages": 149,
+    "day": "05/12",
+    "blocks": 25
+  }
+]
