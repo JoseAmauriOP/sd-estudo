@@ -37,3 +37,13 @@ export function toReview(prog, contents) {
   }
   return out
 }
+
+// Deck do dia segundo o roteiro ("29–30/11" ou "01/12"). Antes do roteiro: o primeiro; depois do último dia: null (revisão geral).
+export function deckDoDia(hoje, ano = hoje.slice(0, 4)) {
+  const iso = (d, m) => `${ano}-${m}-${d.padStart(2, '0')}`
+  for (const d of decks) {
+    const [, ini, fim = ini, mes] = d.day.match(/^(\d+)(?:–(\d+))?\/(\d+)$/)
+    if (hoje <= iso(fim, mes)) return hoje < iso(ini, mes) && d !== decks[0] ? null : d
+  }
+  return null
+}

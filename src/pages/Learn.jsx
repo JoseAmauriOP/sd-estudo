@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import Md, { Inline } from '../components/Md'
-import { decks, doneIn, loadDeck, qKey, readProgress, saveProgress, toReview } from '../lib/aprender'
+import { deckDoDia, decks, doneIn, loadDeck, qKey, readProgress, saveProgress, toReview } from '../lib/aprender'
 import { SLIDES_BASE } from '../lib/config'
+import { today } from '../lib/srs'
 
 const RATED = { ok: 'acertou', parcial: 'acertou em parte', errei: 'errou' }
 
@@ -119,6 +120,7 @@ function Roteiro({ prog, open, review }) {
   const total = decks.reduce((n, d) => n + d.blocks, 0)
   const feitos = decks.reduce((n, d) => n + doneIn(prog, d.id), 0)
   const pendentes = Object.values(prog.q).filter(r => r !== 'ok').length
+  const hoje = deckDoDia(today())
   return (
     <div className="aprender">
       <div className="card destaque">
@@ -132,7 +134,7 @@ function Roteiro({ prog, open, review }) {
           const n = doneIn(prog, d.id)
           return (
             <button key={d.id} className="card deck" onClick={() => open(d.id)}>
-              <span className="chip amarelo">{d.day}</span>
+              <span className={d === hoje ? 'chip' : 'chip amarelo'}>{d === hoje ? `Hoje · ${d.day}` : d.day}</span>
               <b>{d.title}</b>
               <span className="muted small">{d.pages} páginas · {n}/{d.blocks} blocos</span>
               <span className="bar"><span style={{ width: `${Math.round(n / d.blocks * 100)}%` }} /></span>

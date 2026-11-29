@@ -44,3 +44,14 @@ describe('conteúdo da aba Aprender', () => {
     expect(list[1].q.type).toBe('open')
   })
 })
+
+describe('deckDoDia', () => {
+  it('segue o roteiro, inclusive dias com intervalo', async () => {
+    const { deckDoDia } = await import('../../src/lib/aprender')
+    expect(deckDoDia('2026-11-20').id).toBe('intro')
+    expect(deckDoDia('2026-11-30').id).toBe('intro')
+    expect(deckDoDia('2026-12-01').id).toBe('pthreads')
+    expect(deckDoDia('2026-12-05').id).toBe('iot')
+    expect(deckDoDia('2026-12-06')).toBeNull()
+  })
+})
