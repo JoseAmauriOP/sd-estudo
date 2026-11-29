@@ -3,7 +3,7 @@ import Rubric from './Rubric'
 import Timer from './Timer'
 import { hasAI, gradeAnswer, reviewElaboration } from '../lib/ai'
 import { saveAttempt } from '../lib/api'
-import { topicTitle } from '../lib/bank'
+import { refText, topicTitle } from '../lib/bank'
 import { RATING_LABEL } from '../lib/srs'
 
 // Ciclo: 1) responder de memória → 2) conferir com a rubrica (+IA) → 3) aprofundar → 4) avaliar e agendar
@@ -142,6 +142,7 @@ export default function QuestionCycle({ question, mode, onDone, position }) {
             {showModel ? 'Esconder' : 'Ver'} a resposta-modelo
           </button>
           {showModel && <div className="model pre">{question.model_answer}</div>}
+          {showModel && question.ref && <p className="muted small">Pra conferir: {refText(question)}</p>}
           <div className="row">
             <button className="primary" onClick={() => { setShowModel(true); setStep('elaborate') }}>Continuar</button>
           </div>

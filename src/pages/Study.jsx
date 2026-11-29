@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { questions, topics } from '../lib/bank'
+import { questions, refText, topics } from '../lib/bank'
 
 // Leitura e compreensão, sem quiz: primeiro entender, depois praticar de memória.
 export default function Study() {
@@ -20,6 +20,7 @@ export default function Study() {
         <details key={q.id} className="card study-item">
           <summary><b>{q.prompt}</b>{q.source === 'bibliografia' && <span className="chip amarelo">livro</span>}</summary>
           <div className="model pre">{q.model_answer}</div>
+          {q.ref && <p className="muted small">{refText(q)}</p>}
           <h4>O que não pode faltar na resposta</h4>
           <ul>{q.rubric.map((r, i) => <li key={i}>{r}</li>)}</ul>
           <h4>Pra pensar</h4>

@@ -17,6 +17,7 @@
       "id": "fund-01",
       "topic": "fund",
       "source": "slides",
+      "ref": { "deck": "intro", "pages": [1, 6] },
       "prompt": "Compare as definições de sistema distribuído de Tanenbaum e de Coulouris. Um processador multicore com memória compartilhada é um sistema distribuído segundo cada uma delas? Justifique.",
       "model_answer": "Tanenbaum: conjunto de computadores independentes, sem memória comum e sem relógio global, que aparece ao usuário como um único computador (ênfase na transparência). Coulouris: componentes em computadores diversos, interligados por rede, que se comunicam e coordenam SOMENTE por troca de mensagens (ênfase no mecanismo). Um multicore com memória compartilhada não atende nenhuma das duas definições estritamente: há memória comum (viola Tanenbaum) e a coordenação é por memória compartilhada, não por mensagens (viola Coulouris). Porém, os SDs atuais são multinível (rede + multicore + GPU), e algoritmos concorrentes em memória compartilhada são às vezes chamados de distribuídos, então a fronteira é discutível.",
       "rubric": [
@@ -33,6 +34,7 @@
       "id": "fund-02",
       "topic": "fund",
       "source": "slides",
+      "ref": { "deck": "intro", "pages": [7, 13] },
       "prompt": "Quais são as três características básicas de um sistema distribuído e que problema de projeto cada uma provoca?",
       "model_answer": "1) Concorrência dos componentes: vários processos acessam recursos ao mesmo tempo, exigindo controle de concorrência e exclusão mútua. 2) Ausência de relógio global: não há como ordenar eventos por tempo físico exato, exigindo relógios lógicos/sincronização. 3) Falhas independentes: um componente (hardware+software) pode falhar enquanto os outros continuam, gerando falhas parciais difíceis de detectar (ex.: lento vs. caído), exigindo tolerância a falhas, timeouts e replicação.",
       "rubric": [
@@ -48,6 +50,7 @@
       "id": "fund-03",
       "topic": "fund",
       "source": "slides",
+      "ref": { "deck": "intro", "pages": [14, 18] },
       "prompt": "Compare as arquiteturas cliente-servidor, P2P e híbrida quanto a escalabilidade, ponto único de falha e complexidade. Dê um exemplo de sistema para cada.",
       "model_answer": "Cliente-servidor: centralizada, simples de gerenciar e manter consistência, mas o servidor é gargalo e ponto único de falha (SPOF), escalando mal (ex.: serviço web tradicional, servidor de arquivos). P2P: descentralizada, todos os pares têm as mesmas interfaces e papéis semelhantes; escala melhor e não tem SPOF, mas busca, consistência e segurança são mais complexas; P2P estruturado usa overlay com DHT e consultas em O(log N) (ex.: Cassandra, BitTorrent, Skype antigo). Híbrida: combina partes centralizadas e descentralizadas, com papéis diferentes e maior heterogeneidade (ex.: Cloud + Edge, Federated Learning, Edge Intelligence).",
       "rubric": [
@@ -64,6 +67,7 @@
       "id": "fund-04",
       "topic": "fund",
       "source": "slides",
+      "ref": { "deck": "intro", "pages": [19, 23] },
       "prompt": "Explique os estilos arquitetônicos em camadas, baseado em objetos, baseado em eventos (publish/subscribe) e baseado em recursos. Qual deles oferece maior desacoplamento e por quê?",
       "model_answer": "Camadas: cada camada só se comunica com a adjacente; requisições descem e respostas sobem (como pilha de protocolos). Objetos: componentes são objetos conectados por invocação remota de métodos (RPC/RMI), com proxies e cache local. Eventos: processos se inscrevem em tópicos e publicam dados; só os inscritos recebem; são desacoplados no tempo e no espaço, sem referência direta entre si. Recursos: processos se comunicam por um repositório compartilhado (arquivos, REST, espaço de tuplas, CDN). O maior desacoplamento é o de eventos (e também espaços compartilhados): emissor e receptor não precisam se conhecer (espaço) nem estar ativos ao mesmo tempo (tempo).",
       "rubric": [
@@ -80,6 +84,7 @@
       "id": "fund-05",
       "topic": "fund",
       "source": "slides",
+      "ref": { "deck": "intro", "pages": [24, 30] },
       "prompt": "Descreva a taxonomia de Flynn e explique a afirmação: 'Nem toda arquitetura paralela é um sistema distribuído, mas todo sistema distribuído é constituído de uma ou mais arquiteturas paralelas.'",
       "model_answer": "Flynn classifica por fluxos de instruções e de dados: SISD (uniprocessador), SIMD (uma instrução sobre muitos dados, ex.: GPU/vetorial), MISD (raro, ex.: sistemas redundantes) e MIMD (vários processadores independentes; inclui multiprocessadores com memória compartilhada e multicomputadores com memória distribuída). Uma arquitetura paralela como um multicore com memória compartilhada não é SD (há memória comum e relógio único). Já um SD é formado por vários nós independentes executando em paralelo (MIMD de memória distribuída), e cada nó é ele próprio uma arquitetura paralela (multicore, GPU).",
       "rubric": [
@@ -95,6 +100,7 @@
       "id": "com-01",
       "topic": "com",
       "source": "slides",
+      "ref": { "deck": "intro", "pages": [69, 72] },
       "prompt": "Diferencie comunicação persistente de transitória e síncrona de assíncrona. Classifique MOM (ex.: RabbitMQ/Kafka), MPI e RPC síncrono nessas dimensões.",
       "model_answer": "Persistente: o middleware armazena a mensagem em meio persistente até a entrega; o receptor não precisa estar ativo (store-and-forward). Transitória: a mensagem só existe durante a comunicação; se o receptor não estiver online, ela se perde. Síncrona: o emissor bloqueia até alguma confirmação (aceite do middleware, entrega ou processamento). Assíncrona: o emissor continua imediatamente após depositar a mensagem. MOM: persistente e assíncrona (filas, desacoplamento temporal). MPI e sockets: transitória (MPI_Send bloqueante é síncrono no sentido de bloquear; MPI_Isend é assíncrono). RPC síncrono: transitório e síncrono (cliente bloqueia até a resposta).",
       "rubric": [
@@ -111,6 +117,7 @@
       "id": "com-02",
       "topic": "com",
       "source": "slides",
+      "ref": { "deck": "intro", "pages": [69, 72] },
       "prompt": "Explique as semânticas de invocação 'talvez', 'pelo menos uma vez' e 'no máximo uma vez', indicando que mecanismos (retransmissão, filtro de duplicatas, retransmissão de resultados) cada uma usa e quando cada uma é aceitável.",
       "model_answer": "Talvez (maybe): sem retransmissão; se não há resposta até o deadline, não se sabe se executou. Aceitável apenas quando perdas ocasionais não importam. Pelo menos uma vez: cliente retransmite a requisição até receber resposta, sem filtro de duplicatas; o procedimento pode executar várias vezes. Aceitável só para operações idempotentes (ex.: ler saldo). No máximo uma vez: retransmissão de requisição + filtragem de duplicatas no servidor + retransmissão do resultado guardado (histórico), garantindo que execute no máximo uma vez. Necessária para operações não idempotentes (ex.: transferência bancária). Java RMI usa no máximo uma vez.",
       "rubric": [
@@ -127,6 +134,7 @@
       "id": "com-03",
       "topic": "com",
       "source": "slides",
+      "ref": { "deck": "intro", "pages": [73, 83] },
       "prompt": "Descreva o funcionamento de uma chamada RPC, destacando o papel dos stubs e do marshalling. Que transparências o RPC tenta oferecer e onde essa transparência falha?",
       "model_answer": "O cliente chama um procedimento local (stub do cliente), que empacota os parâmetros (marshalling, ex.: XDR no Sun RPC) numa mensagem e a envia pela rede. O stub do servidor recebe, desempacota (unmarshalling), chama o procedimento real, empacota o resultado e devolve; o stub do cliente desempacota e retorna como se fosse local. O RPC busca transparência de acesso e localização (chamada remota parece local). A transparência falha porque: há latência muito maior; podem ocorrer falhas parciais (servidor ou rede) sem equivalente local; não há memória compartilhada, então passagem por referência/ponteiros é problemática; é preciso definir semântica de invocação.",
       "rubric": [
@@ -143,6 +151,7 @@
       "id": "com-04",
       "topic": "com",
       "source": "slides",
+      "ref": { "deck": "intro", "pages": [78, 83] },
       "prompt": "Compare RPC e RMI. Por que a coleta de lixo distribuída é um problema em RMI e como o Java a trata?",
       "model_answer": "RPC chama procedimentos remotos; RMI é sua extensão para objetos distribuídos: invoca métodos de objetos remotos por meio de referências remotas, que podem ser passadas como parâmetro e retornadas. Interfaces remotas especificam os métodos invocáveis; usa request-reply com semântica no máximo uma vez. Coleta de lixo distribuída: um objeto remoto só pode ser liberado quando nenhum cliente em nenhuma máquina o referencia, e essa informação está espalhada. O Java usa contagem de referências: cada proxy local registra a referência no servidor e avisa quando é descartado; o servidor libera quando a contagem zera. Problema: cliente que não responde pode estar ocupado ou ter falhado (uso de leases/tempo limite).",
       "rubric": [
@@ -159,6 +168,7 @@
       "id": "com-05",
       "topic": "com",
       "source": "slides",
+      "ref": { "deck": "intro", "pages": [96, 103] },
       "prompt": "Explique a taxonomia de falhas (omissão, temporização, arbitrária) e a cadeia falha → erro → defeito. Por que detectar falhas por timeout é problemático em sistemas assíncronos?",
       "model_answer": "Omissão: processo ou canal deixa de executar ações (colapso/parada do processo; omissão de envio, de canal ou de recebimento de mensagens). Temporização: relógio local desvia além do limite, processo excede o tempo entre etapas ou mensagem demora além do limite (só faz sentido em sistemas síncronos). Arbitrária (bizantina): comportamento qualquer, inclusive mensagens corrompidas ou maliciosas, a pior classe. Cadeia: a falha/falta (fault) é a causa física ou algorítmica; ela leva a um erro (estado interno incorreto); o erro, se propagado, leva a um defeito (failure), desvio observável da especificação. Timeout: num sistema assíncrono não há limite de tempo para processamento ou entrega, então é impossível distinguir um processo lento (ou rede lenta) de um processo caído; timeouts curtos geram falsos positivos, longos atrasam a detecção.",
       "rubric": [
@@ -175,6 +185,7 @@
       "id": "com-06",
       "topic": "com",
       "source": "slides",
+      "ref": { "deck": "intro", "pages": [104, 116] },
       "prompt": "Diferencie as ordenações FIFO, causal e total em multicast. Dê um cenário em que a ordenação FIFO não é suficiente e explique por que o multicast IP é considerado não confiável.",
       "model_answer": "FIFO: mensagens de um mesmo emissor são entregues na ordem em que ele enviou (nada se garante entre emissores diferentes). Causal: se m1 aconteceu-antes de m2 (relação de Lamport), todos entregam m1 antes de m2; inclui FIFO. Total: todos os processos entregam todas as mensagens na mesma ordem, mesmo que não relacionadas causalmente. Cenário: num fórum, A posta uma pergunta e B, após ler, responde; com FIFO um terceiro pode ver a resposta antes da pergunta (emissores diferentes); é preciso ordem causal. Para réplicas que aplicam atualizações, é preciso ordem total. O multicast IP usa UDP, sofre falhas por omissão, não garante entrega a cada membro nem ordem: é 'não confiável'.",
       "rubric": [
@@ -191,6 +202,7 @@
       "id": "com-07",
       "topic": "com",
       "source": "slides",
+      "ref": { "deck": "intro", "pages": [52, 56] },
       "prompt": "O que é um Middleware Orientado a Mensagens (MOM)? Explique o desacoplamento temporal e espacial e compare Kafka com uma fila tradicional.",
       "model_answer": "MOM armazena mensagens temporariamente em filas entre emissor e receptor, oferecendo comunicação assíncrona persistente (mensagens podem durar minutos ou horas). Primitivas simples: PUT, GET (bloqueante se fila vazia), POLL (não bloqueante), NOTIFY. Desacoplamento temporal: emissor e receptor não precisam estar ativos ao mesmo tempo. Espacial: não precisam conhecer o endereço um do outro, só a fila; o serviço de nomeação mapeia filas na rede. O emissor só tem garantia de que a mensagem foi inserida na fila. Kafka: cluster de brokers (3+ nós), tópicos divididos em partições replicadas, cada mensagem tem um offset; consumidores são stateful (guardam seu offset) e fazem pull; as mensagens não são removidas ao consumir, permitindo releitura. Numa fila tradicional (RabbitMQ), a mensagem é removida ao ser consumida e o broker empurra para consumidores.",
       "rubric": [
@@ -207,6 +219,7 @@
       "id": "par-01",
       "topic": "par",
       "source": "slides",
+      "ref": { "deck": "mpi", "pages": [6, 7] },
       "prompt": "Explique a metodologia de Foster (particionamento, comunicação, aglomeração/clustering e mapeamento) aplicada ao cálculo do conjunto de Mandelbrot com MPI.",
       "model_answer": "Particionamento: decompor em muitas tarefas pequenas; divisão de dados (cada pixel/linha é uma tarefa idêntica) é natural no Mandelbrot. Comunicação: identificar fluxos; no Mandelbrot as tarefas são independentes, só há distribuição do trabalho e coleta dos resultados no processo 0 (MPI_Send/Recv ou Gather). Aglomeração: agrupar pixels em blocos de linhas para reduzir o número de mensagens e melhorar a razão computação/comunicação, porque #tarefas >> #processadores. Mapeamento: atribuir blocos aos processos; como o custo por pixel varia muito (regiões dentro do conjunto atingem o máximo de iterações), divisão em blocos contíguos gera desbalanceamento; melhor intercalar linhas (cíclico) ou usar mestre-trabalhador dinâmico.",
       "rubric": [
@@ -223,6 +236,7 @@
       "id": "par-02",
       "topic": "par",
       "source": "slides",
+      "ref": { "deck": "mpi", "pages": [8, 21] },
       "prompt": "Compare MPI_Send, MPI_Ssend, MPI_Bsend, MPI_Rsend e MPI_Isend. Qual risco de deadlock existe quando dois processos fazem Send um para o outro antes de Recv?",
       "model_answer": "MPI_Send: bloqueia até a mensagem estar em trânsito ou o buffer do remetente poder ser reutilizado (a implementação pode ou não bufferizar). MPI_Ssend: síncrono; só retorna quando o destinatário começou a receber. MPI_Bsend: copia para um buffer alocado pelo usuário e retorna. MPI_Rsend: pressupõe que o receptor já postou o receive (pronto); se não, erro. MPI_Isend: não bloqueante; retorna um request testado com MPI_Wait/MPI_Test. Se P0 e P1 fazem Send um para o outro antes de Recv, e a implementação não bufferiza (mensagens grandes ou Ssend), ambos bloqueiam esperando o Recv do outro: deadlock (espera circular). Soluções: inverter a ordem num dos processos, usar MPI_Sendrecv, Isend/Irecv ou Bsend.",
       "rubric": [
@@ -239,6 +253,7 @@
       "id": "par-03",
       "topic": "par",
       "source": "slides",
+      "ref": { "deck": "pthreads", "pages": [1, 8] },
       "prompt": "Compare Pthreads, OpenMP e MPI quanto ao modelo de memória, forma de comunicação e escalabilidade. O que é uma condição de corrida e como resolvê-la em Pthreads?",
       "model_answer": "Pthreads: threads no mesmo processo, memória compartilhada, sincronização explícita (mutex, variáveis de condição); limitado a um nó. OpenMP: também memória compartilhada, modelo fork-join por diretivas do compilador (#pragma omp parallel for), mais simples que Pthreads; limitado a um nó. MPI: processos com memória distribuída, comunicação explícita por mensagens; escala para clusters de muitos nós. Condição de corrida: o resultado depende da ordem de intercalação de threads acessando dado compartilhado com pelo menos uma escrita (ex.: contador++ não atômico). Em Pthreads, protege-se a seção crítica com pthread_mutex_lock/unlock.",
       "rubric": [
@@ -255,6 +270,7 @@
       "id": "alg-01",
       "topic": "alg",
       "source": "slides",
+      "ref": { "deck": "alg1", "pages": [20, 22] },
       "prompt": "Descreva o algoritmo LCR de eleição de líder em anel unidirecional. Qual sua complexidade de mensagens e de tempo, e em que configuração de UIDs ocorre o pior caso?",
       "model_answer": "Cada processo envia seu UID ao vizinho. Ao receber um UID: se maior que o próprio, repassa; se menor, descarta; se igual, recebeu o próprio UID de volta e se declara líder (o UID máximo é o único que dá a volta completa). Não precisa conhecer n. Tempo: n rodadas (uma volta no anel). Mensagens: O(n²) no pior caso, quando os UIDs estão em ordem decrescente no sentido da transmissão, pois o UID de posição i percorre muitos nós antes de ser descartado (n + (n-1) + ... + 1). No melhor caso (ordem crescente no sentido da transmissão), cada UID menor é descartado no primeiro salto: O(n) mensagens. Depois, o líder pode anunciar-se com mais n mensagens.",
       "rubric": [
@@ -271,6 +287,7 @@
       "id": "alg-02",
       "topic": "alg",
       "source": "slides",
+      "ref": { "deck": "alg1", "pages": [42, 61] },
       "prompt": "Compare a difusão usando spanning tree, a difusão sobre topologia em árvore e a difusão sobre grafo com ciclos quanto ao número de mensagens, tempo e limitações.",
       "model_answer": "Spanning tree: o iniciador conhece a topologia, constrói a ST com ele como raiz e envia D aos filhos; cada nó repassa aos seus filhos. Mensagens N-1; tempo = altura da ST; cada nó recebe uma única vez. Topologia em árvore (vizinhos): nó repassa a todos os vizinhos exceto quem enviou; N-1 mensagens; tempo = altura; qualquer nó pode iniciar; não permite difusões simultâneas. Grafo com ciclos: ao receber pela primeira vez, o nó envia a TODOS os vizinhos (inclusive o remetente) e depois consome as V-1 mensagens restantes para não deixá-las nos canais; mensagens = 2E (grafo completo: N(N-1)). Limitações comuns: não toleram falhas de nós/links, não suportam rede dinâmica nem difusões simultâneas; a árvore implícita no grafo pode não ser eficiente para usos futuros.",
       "rubric": [
@@ -287,6 +304,7 @@
       "id": "alg-03",
       "topic": "alg",
       "source": "slides",
+      "ref": { "deck": "alg1", "pages": [62, 64] },
       "prompt": "Explique o algoritmo de coleta de dados com mensagens Probe e Echo em uma topologia em árvore. Como ele se estende para grafos com ciclos?",
       "model_answer": "O iniciador difunde um Probe (pedido de coleta). Cada nó, ao receber o PRIMEIRO Probe, marca o remetente como pai e repassa Probes a todos os vizinhos exceto o pai. Folhas respondem imediatamente com Echo contendo sua informação. Cada nó espera Echos de todos os vizinhos menos o pai, acumula com sua própria informação e envia um Echo ao pai. A informação total sobe até o iniciador. Em grafos, um nó pode receber Probes de vários vizinhos; os Probes extras (de quem não é pai) devem ser respondidos com um Echo vazio/nulo para que o remetente não fique esperando para sempre e não haja duplicação de dados; isso constrói implicitamente uma spanning tree.",
       "rubric": [
@@ -303,6 +321,7 @@
       "id": "alg-04",
       "topic": "alg",
       "source": "slides",
+      "ref": { "deck": "alg1", "pages": [31, 41] },
       "prompt": "Compare o modelo de comunicação síncrono (por rounds) com o modelo assíncrono de autômatos de entrada/saída. Por que algoritmos corretos no modelo síncrono podem falhar no assíncrono?",
       "model_answer": "Síncrono: processos executam em rounds atômicos e sincronizados; em cada round geram mensagens para os canais e depois fazem a transição de estado com base nas mensagens recebidas; é determinístico e fácil de analisar (teórico). Assíncrono: cada componente é um autômato de E/S com ações de entrada (não controladas), saída e internas; processos e canais têm velocidades relativas arbitrárias; só se garante justiça (todo componente eventualmente avança); canais podem ser FIFO confiáveis ou permitir reordenamento, perda ou duplicação. Algoritmos síncronos dependem de saber que todas as mensagens de um round chegam antes do próximo; no assíncrono não há limite de atraso, mensagens podem se acumular (ex.: pilha de UIDs no LCR quando o vizinho é mais rápido), e não se pode usar a ausência de mensagem como informação nem distinguir lento de falho.",
       "rubric": [
@@ -319,6 +338,7 @@
       "id": "mutex-01",
       "topic": "mutex",
       "source": "slides",
+      "ref": { "deck": "alg2", "pages": [7, 11] },
       "prompt": "Descreva o algoritmo de Ricart & Agrawala para exclusão mútua distribuída, incluindo os estados, a regra de desempate e o número de mensagens. Por que ele precisa de relógio lógico?",
       "model_answer": "Estados: RELEASED, WANTED, HELD. Para entrar: estado := WANTED, registra timestamp ts = relógio lógico e envia pedido <ts, pid> a todos os N-1 processos; espera N-1 respostas (ACK) e então estado := HELD. Ao receber pedido de pj: se estado = HELD, ou estado = WANTED e (ts_proprio, p_proprio) < (ts_j, p_j), enfileira sem responder; caso contrário, responde ACK. Ao sair: estado := RELEASED e responde a todos os enfileirados. Desempate pelo par (timestamp, id): ordem total. Mensagens: 2(N-1) sem multicast em hardware; N com multicast. Precisa de relógio lógico porque, sem relógio global, os pedidos chegam em ordens diferentes em cada processo; o timestamp de Lamport com desempate por id fornece uma ordem total única e justa de atendimento.",
       "rubric": [
@@ -336,6 +356,7 @@
       "id": "mutex-02",
       "topic": "mutex",
       "source": "slides",
+      "ref": { "deck": "alg1", "pages": [65, 73] },
       "prompt": "Compare exclusão mútua centralizada, por token em anel e Ricart & Agrawala quanto a mensagens por entrada na seção crítica, atraso, justiça e tolerância a falhas.",
       "model_answer": "Centralizada: coordenador recebe pedidos e concede em ordem; 3 mensagens por entrada (pedido, concessão, liberação), atraso de 2 mensagens; justa (fila FIFO); coordenador é gargalo e ponto único de falha. Token em anel: um único token circula; quem o possui pode entrar; de 1 a n mensagens (ou infinitas se ninguém quer entrar, pois o token circula indefinidamente); atraso de 0 a n-1 passos; justa e simples; falha de nó quebra o anel e a perda do token exige detectar e regenerar (eleição). Ricart & Agrawala: 2(N-1) mensagens; atraso de 2 mensagens; justa por timestamp; qualquer processo que falhe sem responder bloqueia todos (N pontos de falha) e cada processo precisa conhecer todos os outros.",
       "rubric": [
@@ -352,6 +373,7 @@
       "id": "mutex-03",
       "topic": "mutex",
       "source": "slides",
+      "ref": { "deck": "alg2", "pages": [12, 15] },
       "prompt": "Explique o semáforo distribuído com a variável S replicada em todos os nós. Qual problema de correção surge se as mensagens P e V não forem entregues na mesma ordem em todos os nós?",
       "model_answer": "Cada nó mantém uma cópia de S; P(S) e V(S) são difundidos (broadcast) e cada receptor atualiza sua cópia (P: S=S-1; V: S=S+1). O emissor de P espera S > 0 e decrementa. Como o receive é bloqueante, usa-se um processo/thread auxiliar em cada nó que recebe as mensagens e mantém a cópia de S; a aplicação bloqueia em P via mensagem do auxiliar. Problema: se dois nós executam P quase ao mesmo tempo com S=1, ambos veem S>0 localmente antes de receber o P do outro e entram na seção crítica, violando a exclusão mútua; além disso, cópias podem divergir. É preciso difusão com ordem total (atômica), por exemplo com timestamps de Lamport e confirmações, para que todas as réplicas apliquem as operações na mesma sequência.",
       "rubric": [
@@ -368,6 +390,7 @@
       "id": "dead-01",
       "topic": "dead",
       "source": "slides",
+      "ref": { "deck": "alg1", "pages": [78, 93] },
       "prompt": "Enuncie as quatro condições necessárias para deadlock e, para cada uma, explique uma estratégia de prevenção e seu custo.",
       "model_answer": "1) Exclusão mútua: recurso usado por um só processo; em geral não pode ser evitada (impressora, lock de escrita). 2) Ocupação e espera (hold and wait): processo mantém recursos e pede mais; prevenção: pedir todos os recursos de uma vez antes de executar, ou liberar tudo antes de cada nova fase; custo: recursos subutilizados, seção crítica maior, possível espera eterna (inanição). 3) Não preempção: recursos só liberados por quem os detém; prevenção: se o processo bloqueado tiver recursos pedidos por outro, eles são retirados; custo: perda de trabalho, só aplicável a recursos cujo estado pode ser salvo. 4) Espera circular: ciclo de processos esperando; prevenção: ordem total dos tipos de recurso e requisição em ordem crescente; custo: impõe disciplina ao programador e pode forçar pedidos antecipados.",
       "rubric": [
@@ -384,6 +407,7 @@
       "id": "dead-02",
       "topic": "dead",
       "source": "slides",
+      "ref": { "deck": "alg2", "pages": [16, 22] },
       "prompt": "No grafo de alocação de recursos, quando um ciclo implica deadlock e quando não? Dê um exemplo com recursos de múltiplas instâncias em que há ciclo mas não há deadlock.",
       "model_answer": "Se todo recurso tem uma única instância, um ciclo é condição necessária e suficiente: há deadlock envolvendo os processos do ciclo. Se algum recurso tem várias instâncias, o ciclo é necessário mas não suficiente: é preciso verificar se algum processo fora do ciclo (não bloqueado) pode terminar e liberar uma instância que desbloqueie o ciclo. Exemplo (dos slides): P1 espera R1, R1 alocado a P3, P3 espera R2, R2 alocado a P1 formam um ciclo; mas R1 tem outra instância alocada a P2 e R2 outra alocada a P4. Se P2 ou P4 terminar e liberar sua instância, o ciclo se desfaz: não há deadlock.",
       "rubric": [
@@ -399,6 +423,7 @@
       "id": "dead-03",
       "topic": "dead",
       "source": "slides",
+      "ref": { "deck": "alg2", "pages": [23, 25] },
       "prompt": "Compare as quatro abordagens para tratar deadlock (prevenir, evitar, detectar e corrigir, ignorar). Por que a maioria dos sistemas operacionais ignora deadlocks?",
       "model_answer": "Prevenir: garantir que uma das quatro condições nunca ocorra; impõe políticas restritivas. Evitar: com conhecimento antecipado das requisições máximas, o sistema só concede um pedido se o estado resultante for seguro (ex.: algoritmo do banqueiro); pode negar pedidos mesmo com recurso livre (desperdício) e o custo do teste a cada requisição cresce com processos e recursos; raramente se tem o conhecimento prévio. Detectar e corrigir: deixa ocorrer, procura ciclos periodicamente e recupera, normalmente matando processos (perda de CPU e risco de estado inconsistente em arquivos/BDs) ou fazendo rollback. Ignorar (algoritmo do avestruz): usado no Unix, porque deadlocks são raros e os outros métodos são caros; o tratamento fica a cargo de programadores e operadores.",
       "rubric": [
@@ -479,6 +504,7 @@
       "id": "trans-01",
       "topic": "trans",
       "source": "slides",
+      "ref": { "deck": "intro", "pages": [46, 51] },
       "prompt": "Explique as propriedades ACID e diferencie transações distribuídas planas de aninhadas, com uma vantagem das aninhadas.",
       "model_answer": "Atomicidade: tudo ou nada. Consistência: leva o sistema de um estado consistente a outro. Isolamento: execução concorrente equivale a alguma execução serial, sem interferência. Durabilidade: efeitos confirmados persistem em armazenamento estável. Transação distribuída: acessa objetos em vários servidores; um servidor é coordenador e os outros participantes, que votam para efetivar ou abortar. Plana: o cliente acessa os servidores sequencialmente, concluindo cada requisição antes da próxima; com locks, espera um objeto por vez. Aninhada: a transação de topo abre subtransações, que podem abrir outras; subtransações do mesmo nível executam concorrentemente em servidores diferentes (mais paralelismo) e podem abortar independentemente sem abortar a transação pai (maior modularidade e recuperação parcial). Exige protocolo de commit.",
       "rubric": [
@@ -544,6 +570,7 @@
       "id": "cloud-01",
       "topic": "cloud",
       "source": "slides",
+      "ref": { "deck": "intro", "pages": [31, 41] },
       "prompt": "Compare Cluster, Grid e Cloud quanto a homogeneidade, administração, autenticação, sistema de arquivos e modelo de uso. Cite as cinco características essenciais de cloud segundo o NIST.",
       "model_answer": "Cluster: máquinas homogêneas interconectadas que parecem um único recurso (Buyya); administração e autenticação locais; sistema de arquivos compartilhado (NFS, Lustre); uso intensivo, orientado a aplicações (MPI, Beowulf). Grid: recursos heterogêneos, dinâmicos, geograficamente distribuídos em várias instituições (organizações virtuais), com administração distribuída e autenticação/autorização por acordos (Globus, Condor). Cloud: recursos virtualizados oferecidos como serviço sob demanda, controle local do provedor com SLA (OpenStack, AWS). NIST: autoatendimento sob demanda, amplo acesso à rede, pool de recursos, elasticidade rápida e serviço mensurado.",
       "rubric": [
@@ -560,6 +587,7 @@
       "id": "cloud-02",
       "topic": "cloud",
       "source": "slides",
+      "ref": { "deck": "intro", "pages": [38, 45] },
       "prompt": "Explique IaaS, PaaS e SaaS e os modelos de implantação (pública, privada, híbrida). Discuta duas desvantagens da cloud relacionadas a SLA e localização dos dados.",
       "model_answer": "IaaS: o provedor oferece infraestrutura virtual (VMs, rede, armazenamento) e o cliente gerencia o SO e as aplicações (ex.: AWS EC2). PaaS: plataforma de execução e desenvolvimento; o cliente só implanta código (ex.: Google App Engine). SaaS: aplicação pronta acessada pela rede (ex.: Gmail). Pública: infraestrutura do provedor compartilhada; privada: dedicada a uma organização; híbrida: combina as duas (ex.: picos enviados para a pública). Desvantagens: o compartilhamento de recursos afeta o desempenho entre aplicações (vizinho barulhento) e os SLAs são difíceis de comparar entre fornecedores (caixa-preta); a localização dos dados gera questões legais, de jurisdição e de tributação, além de segurança (ponto único de falha no provedor).",
       "rubric": [
@@ -609,6 +637,7 @@
       "id": "iot-01",
       "topic": "iot",
       "source": "slides",
+      "ref": { "deck": "iot", "pages": [26, 33] },
       "prompt": "Compare Cloud, Fog e Edge computing quanto a localização do processamento, latência, consumo de energia e poder computacional. Dê um exemplo de aplicação que exige Edge.",
       "model_answer": "Cloud: data centers remotos com grande poder computacional e elasticidade, mas maior latência e dependência de conectividade com a Internet. Fog: camada intermediária entre os dispositivos IoT e a cloud, com nós próximos (gateways, servidores locais) que oferecem computação, armazenamento, decisão e gerenciamento perto dos dispositivos: menor latência e menor consumo de energia para envio, gerenciamento personalizado. Edge: computação no próprio dispositivo ou na borda da rede onde estão os dispositivos e usuários; prima pela interação entre os dispositivos, sem necessariamente ter alto poder computacional; latência mínima e privacidade. Exemplo: veículo autônomo ou detecção de queda/anomalia em tempo real, onde o tempo de ida e volta à cloud é inaceitável.",
       "rubric": [
@@ -625,6 +654,7 @@
       "id": "iot-02",
       "topic": "iot",
       "source": "slides",
+      "ref": { "deck": "iot", "pages": [93, 100] },
       "prompt": "Compare MQTT e CoAP quanto ao paradigma de comunicação, transporte e adequação a dispositivos restritos. Quais as desvantagens do uso de broker no MQTT?",
       "model_answer": "MQTT: publish/subscribe com broker; clientes publicam em tópicos e o broker entrega aos inscritos; roda sobre TCP; usado para M2M; simples, flexível e funciona com redes congestionadas e falhas. Desvantagens: sofre com altas latências e jitter; o broker limita a escalabilidade e é ponto central de falha; não provê segurança fim a fim. CoAP: request/reply no estilo REST (GET, POST...), orientado a datagramas (UDP), com mensagens assíncronas de controle Confirmable (CON), ACK e Reset; cabeçalho pequeno, adequado a dispositivos muito restritos e a redes com perdas (6LoWPAN). HTTP é pesado demais para esses dispositivos, por isso foram criados ambos.",
       "rubric": [
@@ -641,6 +671,7 @@
       "id": "iot-03",
       "topic": "iot",
       "source": "slides",
+      "ref": { "deck": "iot", "pages": [34, 44] },
       "prompt": "Quais são os blocos básicos da IoT (identificação, sensores/atuadores, computação, comunicação, serviços, semântica)? Explique o desafio de energia e a autoconfiguração em ambientes IoT dinâmicos.",
       "model_answer": "Identificação: identificar unicamente cada objeto (RFID, NFC, IPv6, UUID). Sensores/atuadores: coletam o contexto e agem sobre o ambiente. Computação: microcontroladores, processadores, FPGAs executam algoritmos locais. Comunicação: Wi-Fi, BLE, IEEE 802.15.4, LoRaWAN; tem grande peso no consumo de energia. Serviços: identificação, agregação de dados, colaboração e inteligência. Semântica: extração de conhecimento (RDF, OWL). Energia: dispositivos usam baterias muitas vezes não recarregáveis e inacessíveis; hardware e software são projetados para estender a vida útil e usar energy harvesting (solar, cinética) dentro de um orçamento de energia. Autoconfiguração: em ambientes dinâmicos, nós entram e saem a qualquer momento; após implantação ou mudanças, o dispositivo executa descoberta de vizinhos, descoberta de serviços, organização da rede e provisionamento de recursos (self-adaptive, self-management).",
       "rubric": [
@@ -657,6 +688,7 @@
       "id": "iot-04",
       "topic": "iot",
       "source": "slides",
+      "ref": { "deck": "iot", "pages": [81, 86] },
       "prompt": "Compare os paradigmas de comunicação em redes de objetos inteligentes: muitos-para-um, um-para-muitos, bidirecional e any-to-any. Por que os modelos unidirecionais não permitem confirmação de entrega?",
       "model_answer": "Muitos-para-um: estações coletam dados e enviam à raiz por uma árvore de roteamento das folhas para a raiz (coleta). Um-para-muitos: a raiz difunde dados para as folhas por broadcast ou multicast (difusão). Bidirecional (um-para-muitos e muitos-para-um): combina difusão e coleta em canais bidirecionais, permitindo confirmação. Any-to-any (um-para-um): comunicação P2P entre quaisquer nós, mais flexível, porém exige mais recursos (tabelas de rotas). Nos modelos unidirecionais, não há caminho de volta para enviar ACK ao emissor, então aplicações que exigem confirmação são prejudicadas.",
       "rubric": [
