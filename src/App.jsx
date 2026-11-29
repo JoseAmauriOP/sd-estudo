@@ -7,7 +7,7 @@ import Group from './pages/Group'
 import Settings from './pages/Settings'
 import Guide from './pages/Guide'
 import { Cuia } from './components/Art'
-import { ensureProfile } from './lib/api'
+import { sair, SESSION_EVENT, sessaoAtual } from './lib/api'
 import { CONTRIBUTING_URL, ISSUES_URL } from './lib/config'
 
 export const SESSION = 'sdestudo_user'
@@ -30,10 +30,9 @@ function readSession() {
 }
 
 export default function App() {
-  const [user, setUser] = useState(readSession)
-  // A sessão salva só é usada depois de confirmada no banco
+  const [user, setUser] = useState(null)
   const [checked, setChecked] = useState(false)
-  const [sessionError, setSessionError] = useState('')
+  const [aviso, setAviso] = useState('')
   const [tab, setTab] = useState(tabFromHash)
 
   useEffect(() => {
@@ -42,26 +41,34 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
+  // A sessão salva no navegador só vale depois de confirmada pelo banco
   useEffect(() => {
     let alive = true
-    const saved = readSession()
-    if (!saved) { setChecked(true); return }
-    ensureProfile(saved)
-      .then(p => {
-        if (!alive) return
-        if (!p) { localStorage.removeItem(SESSION); setUser(null) }
-        else { localStorage.setItem(SESSION, JSON.stringify(p)); setUser(p) }
-        setChecked(true)
-      })
-      .catch(e => { if (alive) { setSessionError(e.message); setChecked(true) } })
+    sessaoAtual()
+      .then(p => { if (alive) { setUser(p); setChecked(true) } })
+      .catch(e => { if (alive) { setAviso('Não consegui falar com o banco: ' + e.message); setChecked(true) } })
     return () => { alive = false }
   }, [])
 
+  // Sessão expirou no meio do uso: volta pro login
+  useEffect(() => {
+    const onExpired = () => { setUser(null); setAviso('Tua sessão expirou. Entra de novo com teu nome e PIN.') }
+    window.addEventListener(SESSION_EVENT, onExpired)
+    return () => window.removeEventListener(SESSION_EVENT, onExpired)
+  }, [])
+
   const go = t => { location.hash = t; setTab(t); window.scrollTo(0, 0) }
-  const logout = () => { localStorage.removeItem(SESSION); setUser(null) }
+  const logout = async () => { await sair(); setUser(null); setAviso('') }
+  const onLogin = u => {
+    localStorage.setItem(SESSION, JSON.stringify({ name: u.name, group_code: u.group_code }))
+    setUser(u)
+    setAviso(u.pinCriado ? 'PIN criado! Guarda ele bem: tu vai precisar dele pra entrar de outro aparelho.' : '')
+    go('inicio')
+  }
 
   if (!checked) return <div className="login"><p className="muted">Carregando…</p></div>
-  if (!user) return <Login onLogin={u => { localStorage.setItem(SESSION, JSON.stringify(u)); setUser(u); setSessionError(''); go('inicio') }} />
+  // Nome e grupo da última sessão já vêm preenchidos no login
+  if (!user) return <Login onLogin={onLogin} lembrado={readSession()} aviso={aviso} />
 
   return (
     <div className="app">
@@ -77,12 +84,10 @@ export default function App() {
         <div className="faixa" />
       </header>
       <main>
-        {sessionError && (
-          <p className="warn-box">Não consegui confirmar teu login com o banco ({sessionError}). Se algo não salvar, sai em Ajustes e entra de novo.</p>
-        )}
+        {aviso && <p className="warn-box" role="status">{aviso}</p>}
         {tab === 'inicio' && <Home user={user} go={go} />}
         {tab === 'estudar' && <Study />}
-        {tab === 'praticar' && <Practice user={user} />}
+        {tab === 'praticar' && <Practice />}
         {tab === 'grupo' && <Group user={user} />}
         {tab === 'guia' && <Guide go={go} />}
         {tab === 'config' && <Settings user={user} onLogout={logout} />}

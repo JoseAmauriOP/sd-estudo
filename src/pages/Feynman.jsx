@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
-  addExplanation, addExplanationQuestion, answerExplanationQuestion,
-  groupMembers, listExplanationQuestions, listExplanations,
+  addExplanation, addExplanationQuestion, answerExplanationQuestion, groupMembers, listExplanations,
 } from '../lib/api'
 import { topics } from '../lib/bank'
 
@@ -14,9 +13,8 @@ export default function Feynman({ user }) {
 
   async function load() {
     try {
-      const [exps, members] = await Promise.all([listExplanations(user), groupMembers(user)])
-      const qs = await listExplanationQuestions(exps.map(e => e.id))
-      setData({ exps, members, qs })
+      const [exps, members] = await Promise.all([listExplanations(), groupMembers()])
+      setData({ exps, members })
     } catch (e) { setError(e.message) }
   }
   useEffect(() => { load() }, [user])
@@ -28,7 +26,7 @@ export default function Feynman({ user }) {
 
   async function publish() {
     setSaving(true)
-    try { await addExplanation(user, topic, draft); setDraft(''); await load() } catch (e) { setError(e.message) }
+    try { await addExplanation(topic, draft); setDraft(''); await load() } catch (e) { setError(e.message) }
     setSaving(false)
   }
 
@@ -46,7 +44,7 @@ export default function Feynman({ user }) {
       </div>
 
       {exps.map(e => (
-        <Explanation key={e.id} exp={e} author={nameOf(e.user_id)} user={user} qs={data.qs.filter(q => q.explanation_id === e.id)} nameOf={nameOf} reload={load} />
+        <Explanation key={e.id} exp={e} author={nameOf(e.user_id)} user={user} qs={e.perguntas} nameOf={nameOf} reload={load} />
       ))}
 
       <div className="card">
@@ -64,7 +62,7 @@ function Explanation({ exp, author, user, qs, nameOf, reload }) {
   const [answers, setAnswers] = useState({})
   const mine = exp.user_id === user.id
 
-  async function ask() { await addExplanationQuestion(user, exp.id, q); setQ(''); reload() }
+  async function ask() { await addExplanationQuestion(exp.id, q); setQ(''); reload() }
   async function answer(id) { await answerExplanationQuestion(id, answers[id]); reload() }
 
   return (

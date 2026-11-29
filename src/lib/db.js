@@ -1,115 +1,42 @@
-// Camada de dados com dois back-ends de mesma interface:
-// - Supabase (padrão) → dados compartilhados do grupo
-// - localStorage → funciona só neste navegador (testes / uso offline)
-// Interface: select(table, filters, {order}), insert(table, row), update(table, filters, patch),
-//            upsert(table, row, conflictCols), remove(table, filters)
-// Filtros: { col: valor } (igualdade), { col: { in: [...] } }, { col: { neq: valor } }
+// Acesso ao banco. O app NÃO lê nem grava tabelas diretamente: tudo passa por funções (RPC)
+// definidas em supabase/schema.sql, que conferem a sessão e aplicam as regras de privacidade.
 import { createClient } from '@supabase/supabase-js'
 import { SUPABASE_URL, SUPABASE_KEY } from './config'
 
-const newId = () =>
-  (globalThis.crypto?.randomUUID ? crypto.randomUUID() : 'id-' + Math.random().toString(36).slice(2) + Date.now().toString(36))
+const url = import.meta.env.VITE_SUPABASE_URL ?? SUPABASE_URL
+const key = import.meta.env.VITE_SUPABASE_ANON_KEY ?? SUPABASE_KEY
 
-const isIn = c => c && typeof c === 'object' && 'in' in c
-const isNeq = c => c && typeof c === 'object' && 'neq' in c
-// Um filtro "in" com lista vazia não casa com nada
-const hasEmptyIn = (filters = {}) => Object.values(filters).some(c => isIn(c) && c.in.length === 0)
+// No build "e2e" o app usa um Postgres local no navegador (nunca os dados reais da turma).
+// `import.meta.env.MODE` escrito por extenso: o Vite troca por uma constante e remove o código de teste do build de produção.
+export const isShared = import.meta.env.MODE !== 'e2e'
 
-export function matches(row, filters = {}) {
-  return Object.entries(filters).every(([col, cond]) => {
-    if (isIn(cond)) return cond.in.includes(row[col])
-    if (isNeq(cond)) return row[col] !== cond.neq
-    return row[col] === cond
-  })
-}
-
-// ---------- back-end local ----------
-export function makeLocal(storage = globalThis.localStorage, prefix = 'sdestudo_db_') {
-  const read = t => { try { return JSON.parse(storage.getItem(prefix + t) || '[]') } catch { return [] } }
-  const write = (t, rows) => storage.setItem(prefix + t, JSON.stringify(rows))
+export function makeSupabaseBackend(client) {
   return {
-    kind: 'local',
-    async select(table, filters = {}, { order } = {}) {
-      if (hasEmptyIn(filters)) return []
-      const rows = read(table).filter(r => matches(r, filters))
-      if (order) rows.sort((a, b) => (a[order] > b[order] ? 1 : a[order] < b[order] ? -1 : 0))
-      return rows
-    },
-    async insert(table, row) {
-      const rows = read(table)
-      const full = { id: newId(), created_at: new Date().toISOString(), ...row }
-      rows.push(full)
-      write(table, rows)
-      return full
-    },
-    async update(table, filters, patch) {
-      write(table, read(table).map(r => (matches(r, filters) ? { ...r, ...patch } : r)))
-    },
-    async upsert(table, row, conflict) {
-      const rows = read(table)
-      const i = rows.findIndex(r => conflict.every(c => r[c] === row[c]))
-      let out
-      if (i >= 0) { rows[i] = { ...rows[i], ...row }; out = rows[i] }
-      else { out = { id: newId(), created_at: new Date().toISOString(), ...row }; rows.push(out) }
-      write(table, rows)
-      return out
-    },
-    async remove(table, filters) {
-      if (!filters || !Object.keys(filters).length) throw new Error('remove sem filtro não é permitido')
-      if (hasEmptyIn(filters)) return
-      write(table, read(table).filter(r => !matches(r, filters)))
+    kind: 'supabase',
+    async rpc(fn, args) {
+      const { data, error } = await client.rpc(fn, args)
+      if (error) throw new Error(error.message)
+      return data
     },
   }
 }
 
-// ---------- back-end Supabase ----------
-function applyFilters(q, filters = {}) {
-  for (const [col, cond] of Object.entries(filters)) {
-    if (isIn(cond)) q = q.in(col, cond.in)
-    else if (isNeq(cond)) q = q.neq(col, cond.neq)
-    else q = q.eq(col, cond)
+let backendPromise = null
+
+async function createBackend() {
+  if (import.meta.env.MODE === 'e2e') {
+    const { createDevDb, makePgBackend } = await import('./devdb.js')
+    return makePgBackend(await createDevDb({ dataDir: 'idb://sd-estudo-e2e' }))
   }
-  return q
-}
-function check({ data, error }) {
-  if (error) throw new Error(error.message)
-  return data
-}
-export function makeRemote(client) {
-  return {
-    kind: 'remote',
-    async select(table, filters = {}, { order } = {}) {
-      if (hasEmptyIn(filters)) return []
-      let q = applyFilters(client.from(table).select('*'), filters)
-      if (order) q = q.order(order, { ascending: true })
-      return check(await q)
-    },
-    async insert(table, row) {
-      return check(await client.from(table).insert(row).select().single())
-    },
-    async update(table, filters, patch) {
-      check(await applyFilters(client.from(table).update(patch), filters))
-    },
-    async upsert(table, row, conflict) {
-      return check(await client.from(table).upsert(row, { onConflict: conflict.join(',') }).select().single())
-    },
-    async remove(table, filters) {
-      if (!filters || !Object.keys(filters).length) throw new Error('remove sem filtro não é permitido')
-      if (hasEmptyIn(filters)) return
-      check(await applyFilters(client.from(table).delete(), filters))
-    },
-  }
+  return makeSupabaseBackend(createClient(url, key, { auth: { persistSession: false } }))
 }
 
-// ---------- escolha do back-end ----------
-// Variáveis de ambiente (se existirem) têm prioridade; string vazia força o modo local.
-const env = import.meta.env || {}
-const url = env.VITE_SUPABASE_URL ?? SUPABASE_URL
-const key = env.VITE_SUPABASE_ANON_KEY ?? SUPABASE_KEY
+export function rpc(fn, args = {}) {
+  backendPromise ??= createBackend()
+  return backendPromise.then(b => b.rpc(fn, args))
+}
 
-// Nos modos 'test' e 'e2e' o app sempre usa o banco local (nunca toca nos dados reais da turma)
-export const isShared = Boolean(url && key) && !['test', 'e2e'].includes(env.MODE)
-export let db = isShared ? makeRemote(createClient(url, key)) : makeLocal()
-
-// Usado pelos testes para trocar o back-end
-export function setDb(next) { db = next }
+// Usado pelos testes para apontar para outro banco
+export function setBackend(backend) {
+  backendPromise = Promise.resolve(backend)
+}

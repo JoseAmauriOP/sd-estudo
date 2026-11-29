@@ -3,22 +3,29 @@ import { screen, within, waitFor } from '@testing-library/react'
 import Group from '../../src/pages/Group'
 import * as api from '../../src/lib/api'
 import { qById } from '../../src/lib/bank'
-import { makeRemote, setDb } from '../../src/lib/db'
-import { createFakeSupabase } from '../support/fakeSupabase'
-import { people, setup } from '../support/render'
+import { as, people, setup } from '../support/render'
 
-const grupo = (user, qid, rating, hits = []) =>
-  api.saveAttempt(user, { question_id: qid, answer: `resposta de ${user.name} em ${qid}`, rubric_hits: hits, self_rating: rating, mode: 'grupo' })
+const grupo = (user, qid, rating, hits = []) => {
+  as(user)
+  return api.saveAttempt({ question_id: qid, answer: `resposta de ${user.name} em ${qid}`, rubric_hits: hits, self_rating: rating, mode: 'grupo' })
+}
 
 function rowOf(topicTitle) {
   return screen.getByRole('cell', { name: topicTitle }).closest('tr')
 }
 
+// Valor da tabela "Quem pode ajudar em quê" para um tópico e uma coluna (nome da pessoa)
+function cellValue(topicTitle, header) {
+  const headers = screen.getAllByRole('columnheader').map(h => h.textContent)
+  const col = headers.indexOf(header)
+  expect(col, `coluna ${header} em ${headers}`).toBeGreaterThan(0)
+  return within(rowOf(topicTitle)).getAllByRole('cell')[col].textContent
+}
+
 describe('<Group /> — aba Grupo', () => {
-  it('REGRESSÃO: abre todas as abas sem erro com o grupo vazio (banco remoto)', async () => {
-    setDb(makeRemote(createFakeSupabase()))
+  it('REGRESSÃO: abre todas as abas sem erro com o grupo vazio', async () => {
     const [ana] = await people('Ana')
-    const { user } = setup(<Group user={ana} />)
+    const { user } = (as(ana), setup(<Group user={ana} />))
     expect(await screen.findByText('Nada pra corrigir agora.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Onde a galera erra' }))
     expect(await screen.findByText(/Ainda não tem dados/)).toBeInTheDocument()
@@ -35,35 +42,38 @@ describe('<Group /> — aba Grupo', () => {
       await grupo(ana, 'dead-01', 'parcial') // Ana: Deadlock 50%
       await grupo(ana, 'fund-01', 'acertei') // Ana: Fundamentos 100%
       await grupo(bia, 'dead-01', 'errei')   // Bia: Deadlock 0%
-      const { user } = setup(<Group user={bia} />)
+      const { user } = (as(bia), setup(<Group user={bia} />))
       await user.click(await screen.findByRole('button', { name: 'Onde a galera erra' }))
       await screen.findByText('Quem pode ajudar em quê')
 
       const header = screen.getAllByRole('columnheader').map(h => h.textContent)
-      expect(header).toEqual(['Tópico', 'Ana', 'Bia (tu)'])
-      const dead = within(rowOf('Deadlock')).getAllByRole('cell').map(c => c.textContent)
-      expect(dead).toEqual(['Deadlock', '—', '0%']) // 50% da Ana escondido; meus 0% visíveis só pra mim
-      const fund = within(rowOf('Fundamentos e arquiteturas')).getAllByRole('cell').map(c => c.textContent)
-      expect(fund).toEqual(['Fundamentos e arquiteturas', '100%', '—'])
+      expect(header[0]).toBe('Tópico')
+      expect(header.slice(1).sort()).toEqual(['Ana', 'Bia (tu)'])
+      expect(cellValue('Deadlock', 'Ana')).toBe('—') // 50% da Ana escondido (o servidor nem envia)
+      expect(cellValue('Deadlock', 'Bia (tu)')).toBe('0%') // meus 0% visíveis só pra mim
+      expect(cellValue('Fundamentos e arquiteturas', 'Ana')).toBe('100%')
+      expect(cellValue('Fundamentos e arquiteturas', 'Bia (tu)')).toBe('—')
     })
 
     it('a visão da Ana não revela os 0% da Bia', async () => {
       const [ana, bia] = await people('Ana', 'Bia')
       await grupo(bia, 'dead-01', 'errei')
-      const { user } = setup(<Group user={ana} />)
+      const { user } = (as(ana), setup(<Group user={ana} />))
       await user.click(await screen.findByRole('button', { name: 'Onde a galera erra' }))
       await screen.findByText('Quem pode ajudar em quê')
-      expect(within(rowOf('Deadlock')).getAllByRole('cell').map(c => c.textContent)).toEqual(['Deadlock', '—', '—'])
+      expect(cellValue('Deadlock', 'Bia')).toBe('—')
+      expect(cellValue('Deadlock', 'Ana (tu)')).toBe('—')
       expect(document.body.textContent).not.toMatch(/\b0%/)
     })
 
     it('respostas no modo solo não entram na tabela nem nas lacunas', async () => {
       const [ana, bia] = await people('Ana', 'Bia')
-      await api.saveAttempt(ana, { question_id: 'dead-01', answer: 'x', self_rating: 'acertei', mode: 'solo' })
-      const { user } = setup(<Group user={bia} />)
+      as(ana)
+      await api.saveAttempt({ question_id: 'dead-01', answer: 'x', self_rating: 'acertei', mode: 'solo' })
+      const { user } = (as(bia), setup(<Group user={bia} />))
       await user.click(await screen.findByRole('button', { name: 'Onde a galera erra' }))
       await screen.findByText(/Ainda não tem dados/)
-      expect(within(rowOf('Deadlock')).getAllByRole('cell')[1]).toHaveTextContent('—')
+      expect(cellValue('Deadlock', 'Ana')).toBe('—')
     })
   })
 
@@ -71,7 +81,7 @@ describe('<Group /> — aba Grupo', () => {
     const [ana, bia] = await people('Ana', 'Bia')
     await grupo(ana, 'dead-01', 'parcial', [0, 1])
     await grupo(bia, 'dead-01', 'parcial', [0])
-    const { user } = setup(<Group user={ana} />)
+    const { user } = (as(ana), setup(<Group user={ana} />))
     await user.click(await screen.findByRole('button', { name: 'Onde a galera erra' }))
     const list = (await screen.findByText(/O que a galera mais esquece/)).closest('.card')
     const items = within(list).getAllByRole('listitem').map(li => li.textContent)
@@ -85,7 +95,7 @@ describe('<Group /> — aba Grupo', () => {
     it('resposta do colega fica trancada até eu responder a mesma questão', async () => {
       const [ana, bia] = await people('Ana', 'Bia')
       await grupo(ana, 'mutex-01', 'parcial')
-      const { user } = setup(<Group user={bia} />)
+      const { user } = (as(bia), setup(<Group user={bia} />))
       const trancadas = (await screen.findByText(/Trancadas: responde primeiro \(1\)/)).closest('.card')
       expect(screen.queryByText('resposta de Ana em mutex-01')).not.toBeInTheDocument()
       expect(screen.getByText('Pra tu corrigir (0)')).toBeInTheDocument()
@@ -105,15 +115,18 @@ describe('<Group /> — aba Grupo', () => {
       await user.click(screen.getByRole('button', { name: 'Mandar correção' }))
       expect(await screen.findByText('Pra tu corrigir (0)')).toBeInTheDocument()
       // a resposta dela no modo grupo agora aparece pra Ana corrigir
-      const [review] = await api.peerReviewsFor((await api.myAttempts(ana)).map(a => a.id))
+      as(ana)
+      const [review] = (await api.crossReview()).recebidas
       expect(review).toMatchObject({ reviewer_id: bia.id, rubric_hits: [0], comment: 'Faltou o desempate' })
     })
 
     it('mostra as correções que eu recebi', async () => {
       const [ana, bia] = await people('Ana', 'Bia')
       const a = await grupo(ana, 'mutex-01', 'parcial', [0])
-      await api.addPeerReview(bia, a.id, [0, 1], 'Boa, mas faltou complexidade')
-      const { user } = setup(<Group user={ana} />)
+      await grupo(bia, 'mutex-01', 'errei')
+      as(bia)
+      await api.addPeerReview(a.id, [0, 1], 'Boa, mas faltou complexidade')
+      const { user } = (as(ana), setup(<Group user={ana} />))
       const recebidas = (await screen.findByText('O que a galera achou das tuas respostas')).closest('.card')
       const summary = recebidas.querySelector('summary')
       expect(summary).toHaveTextContent(/· 1 correção$/)
@@ -125,7 +138,7 @@ describe('<Group /> — aba Grupo', () => {
 
   it('explicar pra galera: publicar, perguntar e responder', async () => {
     const [ana, bia] = await people('Ana', 'Bia')
-    const r1 = setup(<Group user={ana} />)
+    const r1 = (as(ana), setup(<Group user={ana} />))
     await r1.user.click(await screen.findByRole('button', { name: 'Explicar pra galera' }))
     const publicar = await screen.findByRole('button', { name: 'Publicar pro grupo' })
     await r1.user.type(screen.getByPlaceholderText(/Explica com tuas palavras/), 'curta')
@@ -136,14 +149,14 @@ describe('<Group /> — aba Grupo', () => {
     expect(screen.queryByPlaceholderText(/Pergunta um/)).not.toBeInTheDocument() // autora não pergunta pra si
     r1.unmount()
 
-    const r2 = setup(<Group user={bia} />)
+    const r2 = (as(bia), setup(<Group user={bia} />))
     await r2.user.click(await screen.findByRole('button', { name: 'Explicar pra galera' }))
     await r2.user.type(await screen.findByPlaceholderText(/Pergunta um/), 'E se o coordenador cair?')
     await r2.user.click(screen.getByRole('button', { name: 'Perguntar' }))
     expect(await screen.findByText(/esperando Ana responder/)).toBeInTheDocument()
     r2.unmount()
 
-    const r3 = setup(<Group user={ana} />)
+    const r3 = (as(ana), setup(<Group user={ana} />))
     await r3.user.click(await screen.findByRole('button', { name: 'Explicar pra galera' }))
     await r3.user.type(await screen.findByPlaceholderText('Tua resposta'), 'Aí tem nova eleição')
     await r3.user.click(screen.getByRole('button', { name: 'Responder' }))
@@ -152,7 +165,7 @@ describe('<Group /> — aba Grupo', () => {
 
   it('simulado: criar, fazer, entregar e se corrigir', async () => {
     const [ana] = await people('Ana')
-    const { user } = setup(<Group user={ana} />)
+    const { user } = (as(ana), setup(<Group user={ana} />))
     await user.click(await screen.findByRole('button', { name: 'Simulado' }))
     await user.clear(await screen.findByLabelText('Nº de questões'))
     await user.type(screen.getByLabelText('Nº de questões'), '2')
@@ -167,8 +180,8 @@ describe('<Group /> — aba Grupo', () => {
     expect(await screen.findByText(/— correção/)).toBeInTheDocument()
     expect(screen.getByText('(em branco)')).toBeInTheDocument() // questão não respondida
     await user.click(screen.getAllByRole('button', { name: 'Acertei' })[0])
-    await waitFor(async () => expect((await api.myReviews(ana))).toHaveLength(1))
-    const attempts = await api.myAttempts(ana)
+    await waitFor(async () => expect((await api.myReviews())).toHaveLength(1))
+    const attempts = await api.myAttempts()
     expect(attempts.map(a => a.mode)).toEqual(['simulado', 'simulado'])
   })
 })

@@ -9,7 +9,8 @@ Aplicação web de estudo colaborativo para a disciplina de Sistemas Distribuíd
 - **Estudar:** leitura das respostas-modelo e rubricas, organizadas por tópico.
 - **Praticar:** ciclo baseado em evidências de aprendizagem: resposta de memória (recuperação ativa) → autoavaliação pela rubrica, com correção opcional por IA (feedback formativo) → pergunta de aprofundamento (interrogação elaborativa) → agendamento da revisão (repetição espaçada de 1, 2 ou 4 dias, limitada à véspera da prova). Modos individual e em grupo.
 - **Grupo:** correção cruzada às cegas, painel anônimo das lacunas mais frequentes, explicações entre pares (técnica de Feynman) e simulados cronometrados.
-- **Privacidade:** o desempenho individual só é exibido a outros membros quando igual ou superior a 60%.
+- **Acesso:** nome, código do grupo e PIN de 4 a 6 dígitos (armazenado com bcrypt; bloqueio de 15 minutos após 5 tentativas erradas).
+- **Privacidade:** respostas individuais são privadas; a resposta de um colega só é liberada a quem respondeu a mesma questão; o desempenho individual só é exibido a outros membros quando igual ou superior a 60%. Essas regras são aplicadas no banco.
 - **IA opcional:** cada usuário pode informar sua própria chave da API do Google Gemini, armazenada apenas no navegador.
 
 ## Arquitetura
@@ -17,11 +18,9 @@ Aplicação web de estudo colaborativo para a disciplina de Sistemas Distribuíd
 | Camada | Tecnologia |
 |---|---|
 | Front-end | React + Vite (SPA) |
-| Dados | Supabase (Postgres), acessado diretamente do navegador com a chave publicável e políticas RLS |
+| Dados | Supabase (Postgres). A chave publicável não tem acesso às tabelas: o navegador só executa funções RPC (`security definer`) que validam a sessão e aplicam as regras de acesso |
 | Hospedagem | Vercel, com deploy automático a cada push na `main` e prévias por Pull Request |
 | Testes | Vitest, Testing Library, Playwright e GitHub Actions |
-
-Sem Supabase configurado, a aplicação opera em modo local (`localStorage`).
 
 ## Execução local
 
@@ -44,16 +43,16 @@ Antes da primeira execução de `test:e2e`: `npm i --no-save playwright && npx p
 
 Organização:
 
-- `tests/unit/`: regras puras (repetição espaçada, privacidade, integração com IA via `fetch` simulado), validação do banco de questões e verificação de consistência entre o schema SQL e o simulador do Supabase.
-- `tests/integration/`: camada de dados e regras de negócio executadas contra dois back-ends: o local e um Supabase simulado em memória que aplica as restrições do Postgres (tipos, chaves estrangeiras, unicidade, `CHECK` e cascatas). Esse simulador reproduziu os defeitos do filtro `"__vazio__"` e da chave estrangeira `attempts_user_id_fkey`, ambos cobertos por testes de regressão.
-- `tests/components/`: telas exercitadas como pelo usuário (cliques, digitação e conteúdo exibido).
-- `tests/e2e/`: aplicação compilada em modo `e2e`, que utiliza exclusivamente armazenamento local e nunca acessa dados de produção. Capturas de tela são salvas em `tests/e2e/screenshots/`.
+- `tests/unit/`: regras puras (repetição espaçada, integração com IA via `fetch` simulado) e validação do banco de questões.
+- `tests/integration/`: o `supabase/schema.sql` executado num Postgres real em WebAssembly (PGlite), com chamadas feitas pelo papel `anon`. Cobre bloqueio do acesso direto às tabelas, PIN e bloqueio por tentativas, sessões, isolamento entre pessoas e grupos, correção às cegas, privacidade, validação de entrada e migração idempotente.
+- `tests/components/`: telas exercitadas como pelo usuário (cliques, digitação e conteúdo exibido), sobre o mesmo Postgres.
+- `tests/e2e/`: aplicação compilada em modo `e2e`, que roda o mesmo Postgres dentro do navegador e nunca acessa dados de produção. Capturas de tela são salvas em `tests/e2e/screenshots/`.
 
 O GitHub Actions (`.github/workflows/testes.yml`) executa todas as verificações a cada push e Pull Request.
 
 ## Banco de dados
 
-Execute `supabase/schema.sql` uma vez no SQL Editor do Supabase. O script cria as tabelas, as políticas de acesso e as permissões necessárias.
+Execute `supabase/schema.sql` no SQL Editor do Supabase. O script é idempotente: cria ou atualiza tabelas, funções e permissões, e pode ser executado novamente sobre um banco existente sem perda de dados. Comandos de administração (liberar PIN esquecido, desbloquear conta) estão em `supabase/admin.sql`.
 
 ## Contribuição
 

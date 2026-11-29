@@ -12,7 +12,7 @@ export default function Home({ user, go }) {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    Promise.all([myAttempts(user), myReviews(user)])
+    Promise.all([myAttempts(), myReviews()])
       .then(([a, r]) => { setAttempts(a); setReviews(r) })
       .catch(e => setError(e.message))
   }, [user])
