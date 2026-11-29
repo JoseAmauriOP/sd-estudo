@@ -34,7 +34,7 @@ export default function Learn({ abrir = null }) {
     const list = toReview(prog, contents)
     return (
       <div className="aprender">
-        <button className="link" onClick={() => setView({ deck: null })}>← Roteiro</button>
+        <button className="link voltar" onClick={() => setView({ deck: null })}>← Roteiro</button>
         <div className="card destaque">
           <h2>Revisar</h2>
           <p className="muted small">Perguntas que tu errou ou acertou em parte. Responde de novo sem olhar; quando acertar, ela sai daqui.</p>
@@ -57,7 +57,7 @@ export default function Learn({ abrir = null }) {
   if (!c) return <p className="muted">Carregando…</p>
   // Sem bloco escolhido: abre o primeiro ainda não entendido
   const si = view.si ?? Math.max(0, c.sections.findIndex(s => !prog.done[s.id]))
-  const back = <button className="link" onClick={() => setView({ deck: null })}>← Roteiro</button>
+  const back = <button className="link voltar" onClick={() => setView({ deck: null })}>← Roteiro</button>
   const blocos = (
     <details className="card blocos">
       <summary>Todos os blocos de {deck.title} ({doneIn(prog, deck.id)}/{c.sections.length} entendidos)</summary>
