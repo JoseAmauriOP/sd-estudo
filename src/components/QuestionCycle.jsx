@@ -7,7 +7,7 @@ import { topicTitle } from '../lib/bank'
 import { RATING_LABEL } from '../lib/srs'
 
 // Ciclo: 1) responder de memória → 2) conferir com a rubrica (+IA) → 3) aprofundar → 4) avaliar e agendar
-export default function QuestionCycle({ question, user, mode, onDone, position }) {
+export default function QuestionCycle({ question, mode, onDone, position }) {
   const [step, setStep] = useState('answer')
   const [start] = useState(Date.now())
   const [seconds, setSeconds] = useState(0)
@@ -51,7 +51,7 @@ export default function QuestionCycle({ question, user, mode, onDone, position }
   async function finish(rating) {
     setSaving(true); setError('')
     try {
-      await saveAttempt(user, {
+      await saveAttempt({
         question_id: question.id,
         answer,
         rubric_hits: hits,

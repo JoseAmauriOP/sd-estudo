@@ -56,13 +56,15 @@ export default function Guide({ go }) {
           <li>Na tabela “Quem pode ajudar em quê”, o desempenho de um colega só aparece se for de <b>{MIN_PUBLICO}% ou mais</b>. Os teus números completos só tu vê.</li>
           <li>Respostas no modo solo nunca aparecem pra ninguém.</li>
           <li>A chave de IA fica só no teu navegador e nunca vai pro banco do grupo.</li>
-          <li>Não tem senha: tu entra com nome + código do grupo. Usa sempre o mesmo nome, e não usa o nome de outra pessoa.</li>
+          <li>Tu entra com nome + código do grupo + <b>PIN</b>. O PIN fica guardado criptografado e, depois de 5 tentativas erradas, a conta trava por 15 minutos.</li>
+          <li>Ninguém (nem quem tem o link do banco) consegue ler tuas respostas solo, tuas notas abaixo de 60% ou entrar na tua conta: o banco só responde a quem está logado e confere cada pedido.</li>
         </ul>
       </div>
 
       <div className="card faq">
         <h3>Dúvidas comuns</h3>
-        <details><summary>Troquei de celular ou de navegador. Perdi tudo?</summary><p>Não. Entra com o mesmo nome e o mesmo código de grupo que teu progresso volta.</p></details>
+        <details><summary>Troquei de celular ou de navegador. Perdi tudo?</summary><p>Não. Entra com o mesmo nome, código de grupo e PIN que teu progresso volta.</p></details>
+        <details><summary>Esqueci meu PIN.</summary><p>Fala com quem administra o grupo: ele libera tua conta pra tu cadastrar um PIN novo, sem perder o progresso. Se lembra do PIN e só quer trocar, vai em <Link to='config' go={go}>Ajustes</Link>.</p></details>
         <details><summary>O que quer dizer a etiqueta “livro” numa questão?</summary><p>O assunto está no cronograma da disciplina, mas não nos slides que temos. A resposta-modelo foi feita a partir do Coulouris e do Tanenbaum, os livros da bibliografia.</p></details>
         <details><summary>Me avaliei errado numa questão. E agora?</summary><p>Sem problema: ela volta no dia agendado e tu se avalia de novo. Vale a avaliação mais recente.</p></details>
         <details><summary>A IA deu erro de limite.</summary><p>No plano gratuito há limite de uso por minuto e por dia. Espera um pouco e tenta de novo. Tudo funciona sem IA também.</p></details>

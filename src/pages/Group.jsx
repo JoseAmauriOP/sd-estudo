@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react'
 import CrossReview from './CrossReview'
 import Feynman from './Feynman'
 import Mock from './Mock'
-import { groupAttempts, groupMembers, peerReviewsFor } from '../lib/api'
+import { groupGaps, groupMembers, whoCanHelp } from '../lib/api'
 import { qById, topicTitle, topics } from '../lib/bank'
 import { isShared } from '../lib/db'
-import { MIN_PUBLICO, visibleScore } from '../lib/privacy'
+import { MIN_PUBLICO } from '../lib/privacy'
 
 const TABS = [
   ['cruzada', 'Corrigir colegas'],
@@ -33,7 +33,6 @@ export default function Group({ user }) {
   )
 }
 
-const SCORE = { acertei: 1, parcial: 0.5, errei: 0 }
 
 
 function Gaps({ user }) {
@@ -42,41 +41,30 @@ function Gaps({ user }) {
   useEffect(() => {
     (async () => {
       try {
-        const [ga, members] = await Promise.all([groupAttempts(user), groupMembers(user)])
-        const prs = await peerReviewsFor(ga.map(a => a.id))
-        setData({ ga, members, prs })
+        // Tudo já vem agregado e filtrado pelo servidor (lacunas anônimas; notas de colegas só ≥ 60%)
+        const [lacunas, ajuda, members] = await Promise.all([groupGaps(), whoCanHelp(), groupMembers()])
+        setData({ lacunas, ajuda, members })
       } catch (e) { setError(e.message) }
     })()
   }, [user])
   if (error) return <p className="error">Não consegui carregar: {error}</p>
   if (!data) return <p className="muted">Carregando…</p>
 
-  // Cada avaliação (autoavaliação avaliada + correções de colegas) é uma amostra por ponto da rubrica
-  const stats = {}
-  const add = (qid, hits) => {
-    const q = qById[qid]; if (!q) return
+  // Cada avaliação (autoavaliação + correções de colegas) é uma amostra por ponto da rubrica
+  const gaps = []
+  for (const l of data.lacunas) {
+    const q = qById[l.question_id]
+    if (!q) continue
     q.rubric.forEach((_, i) => {
-      const k = qid + '#' + i
-      stats[k] ??= { qid, i, n: 0, hit: 0 }
-      stats[k].n++
-      if ((hits || []).includes(i)) stats[k].hit++
+      const hit = Number(l.hits[i] || 0)
+      const miss = 1 - hit / l.n
+      if (miss > 0) gaps.push({ qid: l.question_id, i, n: Number(l.n), miss })
     })
   }
-  for (const a of data.ga) if (a.self_rating) add(a.question_id, a.rubric_hits)
-  for (const p of data.prs) {
-    const a = data.ga.find(x => x.id === p.attempt_id)
-    if (a) add(a.question_id, p.rubric_hits)
-  }
-  const gaps = Object.values(stats).map(s => ({ ...s, miss: 1 - s.hit / s.n })).filter(s => s.miss > 0)
-    .sort((a, b) => b.miss - a.miss || b.n - a.n).slice(0, 12)
+  gaps.sort((a, b) => b.miss - a.miss || b.n - a.n)
+  gaps.splice(12)
 
-  // Domínio por membro × tópico (última avaliação de cada questão, só atividades em grupo)
-  const latest = {}
-  for (const a of data.ga) if (a.self_rating) (latest[a.user_id] ??= {})[a.question_id] = a.self_rating
-  const cell = (uid, tid) => {
-    const vals = Object.entries(latest[uid] || {}).filter(([qid]) => qById[qid]?.topic === tid).map(([, r]) => SCORE[r])
-    return vals.length ? Math.round((vals.reduce((s, v) => s + v, 0) / vals.length) * 100) : null
-  }
+  const cell = (uid, tid) => data.ajuda.find(r => r.user_id === uid && r.topic === tid)?.score ?? null
 
   return (
     <div>
@@ -104,7 +92,7 @@ function Gaps({ user }) {
                 <tr key={t.id}>
                   <td>{t.title}</td>
                   {data.members.map(m => {
-                    const v = visibleScore(cell(m.id, t.id), m.id === user.id)
+                    const v = cell(m.id, t.id)
                     return <td key={m.id} className={v == null ? 'muted' : v >= 70 ? 'ok' : v >= MIN_PUBLICO ? 'mid' : 'low'}>{v == null ? '—' : `${v}%`}</td>
                   })}
                 </tr>

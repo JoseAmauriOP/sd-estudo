@@ -49,8 +49,9 @@ async function newPage(browser, viewport = { width: 1280, height: 900 }) {
   await page.goto(BASE)
   return page
 }
-async function login(page, name) {
+async function login(page, name, pin = '1234') {
   await page.getByLabel(/Como tu te chama/).fill(name)
+  await page.getByLabel(/PIN/).fill(pin)
   await page.getByRole('button', { name: 'Entrar' }).click()
   await page.getByText(`E aí, ${name}!`).waitFor()
 }
@@ -74,6 +75,7 @@ test('primeiro acesso: login, guia e uma questão completa', async browser => {
   const page = await newPage(browser)
   await page.screenshot({ path: `${SHOTS}/01-login.png` })
   await login(page, 'Ana')
+  assert(await page.getByText(/PIN criado!/).isVisible(), 'aviso de PIN criado')
   assert(await page.getByText(/Primeira vez por aqui/).isVisible(), 'dica do guia na primeira vez')
   await page.getByRole('link', { name: 'Como usar' }).click()
   await page.getByRole('heading', { name: 'Como usar o SD Estudo' }).waitFor()
@@ -169,6 +171,21 @@ test('zerar progresso pede confirmação e apaga só o que é da pessoa', async 
   await nav(page, 'Início')
   await page.getByText('questões que tu já treinou').waitFor()
   assert((await page.locator('.stat').nth(2).locator('b').textContent()).startsWith('0/'), 'contador volta a zero')
+})
+
+test('PIN: errado não entra, certo entra, e o progresso volta noutra sessão', async browser => {
+  const page = await newPage(browser)
+  await login(page, 'Eva', '4321')
+  await nav(page, 'Praticar')
+  await page.getByRole('button', { name: 'Só uma' }).click()
+  await answerCurrent(page, { rating: 'Acertei' })
+  await logout(page)
+  await page.getByLabel(/PIN/).fill('1111')
+  await page.getByRole('button', { name: 'Entrar' }).click()
+  await page.getByText(/PIN errado\. Tu ainda tem 4 tentativas/).waitFor()
+  assert((await page.getByLabel(/Como tu te chama/).inputValue()) === 'Eva', 'nome continua preenchido')
+  await login(page, 'eva', '4321') // maiúscula diferente cai na mesma conta
+  assert((await page.locator('.stat').nth(2).locator('b').textContent()).startsWith('1/'), 'progresso preservado')
 })
 
 test('celular: navegação cabe na tela e o ciclo funciona', async browser => {

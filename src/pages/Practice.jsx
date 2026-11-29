@@ -4,7 +4,7 @@ import { myAttempts, myReviews } from '../lib/api'
 import { qById, questions, shuffle, topics } from '../lib/bank'
 import { today } from '../lib/srs'
 
-export default function Practice({ user }) {
+export default function Practice() {
   const [mode, setMode] = useState(() => localStorage.getItem('sdestudo_mode') || 'solo')
   const [reviews, setReviews] = useState(null)
   const [seen, setSeen] = useState(new Set())
@@ -17,11 +17,11 @@ export default function Practice({ user }) {
   useEffect(() => { localStorage.setItem('sdestudo_mode', mode) }, [mode])
 
   function load() {
-    Promise.all([myReviews(user), myAttempts(user)])
+    Promise.all([myReviews(), myAttempts()])
       .then(([r, a]) => { setReviews(r); setSeen(new Set(a.map(x => x.question_id))) })
       .catch(e => setError(e.message))
   }
-  useEffect(load, [user])
+  useEffect(load, [])
 
   if (error) return <p className="error">Não consegui carregar: {error}</p>
   if (!reviews) return <p className="muted">Carregando…</p>
@@ -40,7 +40,6 @@ export default function Practice({ user }) {
       <QuestionCycle
         key={q.id + idx}
         question={q}
-        user={user}
         mode={mode}
         position={`${idx + 1} de ${queue.length}`}
         onDone={rating => { setResults(r => [...r, rating]); setIdx(i => i + 1) }}

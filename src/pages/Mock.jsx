@@ -13,7 +13,7 @@ export default function Mock({ user }) {
 
   async function load() {
     try {
-      const [m, a] = await Promise.all([listMocks(user), myAttempts(user)])
+      const [m, a] = await Promise.all([listMocks(), myAttempts()])
       setMocks(m.reverse()); setMine(a)
     } catch (e) { setError(e.message) }
   }
@@ -26,7 +26,7 @@ export default function Mock({ user }) {
   async function create() {
     const pool = questions.filter(q => form.topic === 'all' || q.topic === form.topic)
     const ids = shuffle(pool).slice(0, form.n).map(q => q.id)
-    try { await createMock(user, form.title, ids, form.minutes); load() } catch (e) { setError(e.message) }
+    try { await createMock(form.title, ids, form.minutes); load() } catch (e) { setError(e.message) }
   }
 
   return (
@@ -78,7 +78,7 @@ function TakeMock({ mock, user, done, onBack }) {
       const secs = Math.floor((Date.now() - started) / 1000)
       const out = []
       for (const q of qs) {
-        out.push(await saveAttempt(user, {
+        out.push(await saveAttempt({
           question_id: q.id, answer: answers[q.id]?.trim() || '(em branco)', rubric_hits: [], self_rating: null,
           mode: 'simulado', mock_exam_id: mock.id, seconds_spent: secs,
         }))
@@ -130,7 +130,7 @@ function RateItem({ attempt, user }) {
   const [hits, setHits] = useState(attempt.rubric_hits || [])
   const [rating, setRating] = useState(attempt.self_rating)
   const toggle = i => setHits(h => (h.includes(i) ? h.filter(x => x !== i) : [...h, i]))
-  async function rate(r) { await rateSimuladoAttempt(user, attempt, r, hits); setRating(r) }
+  async function rate(r) { await rateSimuladoAttempt(attempt, r, hits); setRating(r) }
   return (
     <div className="card">
       <p className="prompt">{q.prompt}</p>

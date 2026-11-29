@@ -111,7 +111,7 @@ A branch `main` é protegida: alterações entram somente por Pull Request, pois
 | `npm run test:e2e` | Testes ponta a ponta em navegador real (Playwright). Requer, uma única vez: `npm i --no-save playwright && npx playwright install chromium`. |
 | `npm run test:all` | Lint e todas as suítes acima. |
 
-Os testes nunca acessam o banco de produção: utilizam armazenamento local ou o Supabase simulado em `tests/support/fakeSupabase.js`, que reproduz as restrições do Postgres (tipos, chaves estrangeiras, unicidade, `CHECK` e cascatas).
+Os testes nunca acessam o banco de produção. Eles executam o próprio `supabase/schema.sql` num **Postgres real em WebAssembly** ([PGlite](https://pglite.dev)), chamando as funções com o papel `anon`, exatamente como a chave pública do Supabase. Assim, regras de segurança, restrições e privacidade são verificadas no mesmo SQL que vai para produção. O build `e2e` usa o mesmo mecanismo dentro do navegador.
 
 ---
 
@@ -119,9 +119,9 @@ Os testes nunca acessam o banco de produção: utilizam armazenamento local ou o
 
 - **Linguagem da interface:** os textos exibidos no app usam tom informal, tratando o usuário por "tu" (ex.: "Bora revisar", "Tu acertou"). Um teste automatizado impede o uso de "você" nos componentes. Documentação e mensagens de commit seguem linguagem formal.
 - **Segredos:** nunca inclua no código a chave `service_role`/secret do Supabase ou chaves de API de IA. A chave publicável do Supabase em `src/lib/config.js` é pública por natureza.
-- **Banco de dados:** alterações de schema devem atualizar `supabase/schema.sql` e `tests/support/schema.js` em conjunto (um teste verifica a consistência). Informe no Pull Request, pois a migração precisa ser aplicada manualmente no Supabase por um mantenedor.
+- **Banco de dados:** o app não acessa tabelas diretamente. Toda leitura e escrita passa por funções (RPC) em `supabase/schema.sql`, que validam a sessão e aplicam as regras de acesso. Novas operações devem ser criadas como funções `security definer`, com `grant execute` explícito para `anon`, e cobertas em `tests/integration/seguranca.test.js`. O arquivo deve continuar idempotente (pode ser executado novamente sobre o banco existente). Informe no Pull Request, pois a migração precisa ser aplicada manualmente no Supabase por um mantenedor.
 - **Correção de bugs:** todo bug corrigido deve vir acompanhado de um teste que falharia sem a correção.
-- **Privacidade:** o desempenho individual de um usuário só é exibido a outros quando igual ou superior a 60% (`src/lib/privacy.js`). Novas telas não devem expor desempenho abaixo desse limite.
+- **Privacidade:** o desempenho individual de um usuário só é enviado a outros quando igual ou superior a 60%, regra aplicada no servidor (`quem_pode_ajudar` em `supabase/schema.sql`). Respostas no modo solo nunca saem do servidor para outra pessoa, e a resposta de um colega só é enviada a quem já respondeu a mesma questão.
 - **Commits:** mensagens no imperativo, descrevendo o que a alteração faz (ex.: "Corrige filtro vazio na consulta de correções").
 
 ---
@@ -133,12 +133,14 @@ Os testes nunca acessam o banco de produção: utilizam armazenamento local ou o
 | `src/pages/` | Telas da aplicação |
 | `src/components/QuestionCycle.jsx` | Ciclo de prática de uma questão |
 | `src/lib/api.js` | Regras de negócio |
-| `src/lib/db.js` | Camada de acesso a dados (Supabase ou local) |
+| `src/lib/db.js` | Chamada das funções do banco (Supabase em produção; PGlite em testes) |
+| `src/lib/devdb.js` | Postgres em WebAssembly usado nos testes e no build `e2e` |
 | `src/lib/srs.js` | Repetição espaçada |
 | `src/lib/ai.js` | Integração opcional com IA |
 | `src/lib/config.js` | Configurações públicas (Supabase, links do repositório) |
 | `src/data/questions.json` | Banco de questões |
-| `supabase/schema.sql` | Schema do banco de dados |
+| `supabase/schema.sql` | Schema, funções e permissões do banco |
+| `supabase/admin.sql` | Comandos de administração (liberar PIN, desbloquear conta) |
 | `tests/` | Testes automatizados (ver `README.md`) |
 | `.github/` | Integração contínua e modelos de issue e Pull Request |
 

@@ -21,8 +21,8 @@ describe('<Practice />', () => {
   afterEach(() => vi.useRealTimers())
 
   it('sessão de 1 questão nova termina com resumo e a questão sai das novas', async () => {
-    const [ana] = await people('Ana')
-    const { user } = setup(<Practice user={ana} />)
+    await people('Ana')
+    const { user } = setup(<Practice />)
     expect(await screen.findByText(`Ainda tem ${questions.length} questões que tu não fez. Misturar tópicos dá mais trabalho, mas fixa bem melhor.`)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Só uma' }))
     expect(screen.getByText('1 de 1')).toBeInTheDocument()
@@ -34,8 +34,8 @@ describe('<Practice />', () => {
   })
 
   it('sessão de 5 percorre 5 questões diferentes', async () => {
-    const [ana] = await people('Ana')
-    const { user } = setup(<Practice user={ana} />)
+    await people('Ana')
+    const { user } = setup(<Practice />)
     await user.click(await screen.findByRole('button', { name: 'Sessão de 5' }))
     const seen = new Set()
     for (let i = 1; i <= 5; i++) {
@@ -48,8 +48,8 @@ describe('<Practice />', () => {
   })
 
   it('filtro de tópico só sorteia questões daquele tópico', async () => {
-    const [ana] = await people('Ana')
-    const { user } = setup(<Practice user={ana} />)
+    await people('Ana')
+    const { user } = setup(<Practice />)
     await user.selectOptions(await screen.findByLabelText('Qual tópico?'), 'dead')
     const n = questions.filter(q => q.topic === 'dead').length
     expect(screen.getByText(new RegExp(`Ainda tem ${n} questões que tu não fez neste tópico`))).toBeInTheDocument()
@@ -60,10 +60,10 @@ describe('<Practice />', () => {
   it('revisões vencidas aparecem em "Revisões de hoje" e somem depois de feitas', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(2026, 10, 28, 12))
-    const [ana] = await people('Ana')
-    await api.saveAttempt(ana, { question_id: 'fund-01', answer: 'a', self_rating: 'errei', mode: 'solo' }) // vence 29/11
+    await people('Ana')
+    await api.saveAttempt({ question_id: 'fund-01', answer: 'a', self_rating: 'errei', mode: 'solo' }) // vence 29/11
     vi.setSystemTime(new Date(2026, 10, 29, 12))
-    const { user } = setup(<Practice user={ana} />)
+    const { user } = setup(<Practice />)
     expect(await screen.findByText('Tem 1 questão esperando por ti hoje.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Bora revisar' }))
     expect(document.querySelector('.prompt').textContent).toBe(questions.find(q => q.id === 'fund-01').prompt)
@@ -73,12 +73,12 @@ describe('<Practice />', () => {
   })
 
   it('lembra o modo (solo/grupo) escolhido', async () => {
-    const [ana] = await people('Ana')
-    const { user, unmount } = setup(<Practice user={ana} />)
+    await people('Ana')
+    const { user, unmount } = setup(<Practice />)
     await user.click(await screen.findByRole('button', { name: '👥 Grupo' }))
     expect(screen.getByText(/vão pra Correção cruzada/)).toBeInTheDocument()
     unmount()
-    setup(<Practice user={ana} />)
+    setup(<Practice />)
     expect(await screen.findByRole('button', { name: '👥 Grupo' })).toHaveClass('on')
   })
 })
@@ -89,19 +89,19 @@ describe('<Home />', () => {
   it('primeira vez: sugere o guia e mostra contagem regressiva', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(2026, 10, 28, 12))
-    const [ana] = await people('Ana')
+    await people('Ana')
     const go = vi.fn()
-    const { user } = setup(<Home user={ana} go={go} />)
+    const { user } = setup(<Home user={{ name: 'Ana' }} go={go} />)
     expect(await screen.findByText(/Faltam 9 dias pra P2/)).toBeInTheDocument()
     await user.click(screen.getByRole('link', { name: 'Como usar' }))
     expect(go).toHaveBeenCalledWith('guia')
   })
 
   it('estatísticas e domínio por tópico refletem as respostas', async () => {
-    const [ana] = await people('Ana')
-    await api.saveAttempt(ana, { question_id: 'dead-01', answer: 'a', self_rating: 'acertei', mode: 'solo' })
-    await api.saveAttempt(ana, { question_id: 'dead-02', answer: 'a', self_rating: 'parcial', mode: 'solo' })
-    setup(<Home user={ana} go={() => {}} />)
+    await people('Ana')
+    await api.saveAttempt({ question_id: 'dead-01', answer: 'a', self_rating: 'acertei', mode: 'solo' })
+    await api.saveAttempt({ question_id: 'dead-02', answer: 'a', self_rating: 'parcial', mode: 'solo' })
+    setup(<Home user={{ name: 'Ana' }} go={() => {}} />)
     await screen.findByText('Como tu tá em cada tópico')
     expect(screen.queryByText(/Primeira vez/)).not.toBeInTheDocument()
     expect(screen.getByText(`2/${questions.length}`)).toBeInTheDocument()
@@ -118,6 +118,7 @@ describe('<Login />', () => {
     await user.type(screen.getByLabelText(/Como tu te chama/), 'Ana')
     await user.clear(screen.getByLabelText(/Código do grupo/))
     await user.type(screen.getByLabelText(/Código do grupo/), '   ')
+    await user.type(screen.getByLabelText(/PIN/), '1234')
     await user.click(screen.getByRole('button', { name: 'Entrar' }))
     expect(await screen.findByText(/Informa o código do grupo/)).toBeInTheDocument()
     expect(onLogin).not.toHaveBeenCalled()

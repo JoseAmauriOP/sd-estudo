@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import QuestionCycle from '../components/QuestionCycle'
 import Rubric from '../components/Rubric'
-import { addPeerReview, groupAttempts, groupMembers, myAttempts, peerReviewsFor } from '../lib/api'
+import { addPeerReview, crossReview, groupMembers } from '../lib/api'
 import { qById } from '../lib/bank'
 
 export default function CrossReview({ user }) {
@@ -12,9 +12,9 @@ export default function CrossReview({ user }) {
 
   async function load() {
     try {
-      const [ga, members, mine] = await Promise.all([groupAttempts(user), groupMembers(user), myAttempts(user)])
-      const prs = await peerReviewsFor(ga.map(a => a.id))
-      setData({ ga, members, mine, prs })
+      // O servidor só manda a resposta de um colega se tu já respondeu a mesma questão
+      const [cc, members] = await Promise.all([crossReview(), groupMembers()])
+      setData({ ...cc, members })
     } catch (e) { setError(e.message) }
   }
   useEffect(() => { load() }, [user])
@@ -23,23 +23,21 @@ export default function CrossReview({ user }) {
   if (!data) return <p className="muted">Carregando…</p>
 
   const nameOf = id => data.members.find(m => m.id === id)?.name || '?'
-  const answeredQs = new Set(data.mine.map(a => a.question_id))
-  const reviewedByMe = new Set(data.prs.filter(p => p.reviewer_id === user.id).map(p => p.attempt_id))
-  const others = data.ga.filter(a => a.user_id !== user.id && qById[a.question_id])
-  const toReview = others.filter(a => answeredQs.has(a.question_id) && !reviewedByMe.has(a.id))
-  const lockedQs = [...new Set(others.filter(a => !answeredQs.has(a.question_id)).map(a => a.question_id))]
-  const myShared = data.ga.filter(a => a.user_id === user.id)
+  const others = data.colegas.filter(a => qById[a.question_id])
+  const toReview = others.filter(a => a.liberada && !a.ja_corrigi)
+  const lockedQs = [...new Set(others.filter(a => !a.liberada).map(a => a.question_id))]
+  const myShared = data.minhas
 
   if (answering) {
     return (
       <>
         <button className="link" onClick={() => setAnswering(null)}>← voltar</button>
-        <QuestionCycle question={qById[answering]} user={user} mode="grupo" onDone={() => { setAnswering(null); load() }} />
+        <QuestionCycle question={qById[answering]} mode="grupo" onDone={() => { setAnswering(null); load() }} />
       </>
     )
   }
   if (reviewing) {
-    return <ReviewForm attempt={reviewing} author={nameOf(reviewing.user_id)} user={user} onDone={() => { setReviewing(null); load() }} onCancel={() => setReviewing(null)} />
+    return <ReviewForm attempt={reviewing} author={nameOf(reviewing.user_id)} onDone={() => { setReviewing(null); load() }} onCancel={() => setReviewing(null)} />
   }
 
   return (
@@ -71,7 +69,7 @@ export default function CrossReview({ user }) {
         <h3>O que a galera achou das tuas respostas</h3>
         {myShared.length === 0 && <p className="vazio">Treina no modo 👥 Grupo ou faz um simulado pra galera poder corrigir.</p>}
         {myShared.map(a => {
-          const rs = data.prs.filter(p => p.attempt_id === a.id)
+          const rs = data.recebidas.filter(p => p.attempt_id === a.id)
           const q = qById[a.question_id]
           if (!q) return null
           return (
@@ -94,7 +92,7 @@ export default function CrossReview({ user }) {
   )
 }
 
-function ReviewForm({ attempt, author, user, onDone, onCancel }) {
+function ReviewForm({ attempt, author, onDone, onCancel }) {
   const q = qById[attempt.question_id]
   const [hits, setHits] = useState([])
   const [comment, setComment] = useState('')
@@ -105,7 +103,7 @@ function ReviewForm({ attempt, author, user, onDone, onCancel }) {
 
   async function save() {
     setSaving(true)
-    try { await addPeerReview(user, attempt.id, hits, comment); onDone() } catch (e) { setError(e.message); setSaving(false) }
+    try { await addPeerReview(attempt.id, hits, comment); onDone() } catch (e) { setError(e.message); setSaving(false) }
   }
 
   return (
