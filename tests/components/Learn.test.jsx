@@ -96,4 +96,22 @@ describe('<Learn />', () => {
     await user.click(screen.getByRole('button', { name: 'Parcial' }))
     await expect.poll(async () => (await api.meuAprender()).q['mpi-final#0']).toBe('parcial')
   })
+
+  it('mostra a página do slide do bloco e navega por botão, número e teclado', async () => {
+    await people('Ana')
+    const c = await loadDeck('intro')
+    const [a] = c.sections[0].pages
+    const pad = n => String(n).padStart(3, '0')
+    const { user } = setup(<Learn />)
+    await user.click(await screen.findByRole('button', { name: /Introdução a Sistemas Distribuídos/ }))
+    const img = await screen.findByRole('img', { name: `Slide, página ${a}` })
+    expect(img).toHaveAttribute('src', `/slides/intro/${pad(a)}.webp`)
+    expect(screen.getByRole('button', { name: 'Página anterior' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Próxima página' }))
+    expect(img).toHaveAttribute('src', `/slides/intro/${pad(a + 1)}.webp`)
+    await user.keyboard('{ArrowLeft}')
+    expect(img).toHaveAttribute('src', `/slides/intro/${pad(a)}.webp`)
+    await user.click(screen.getByRole('button', { name: `Página ${a + 2}` }))
+    expect(img).toHaveAttribute('src', `/slides/intro/${pad(a + 2)}.webp`)
+  })
 })

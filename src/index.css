@@ -197,8 +197,17 @@ footer p { margin: .2rem 0; }
 .opcoes button { text-align: left; }
 .opcoes button.certa { background: var(--verde-claro); border-color: #9cc99a; opacity: 1; }
 .opcoes button.errada { background: var(--vermelho-claro); border-color: #e7a59f; opacity: 1; }
-.slides img { width: 100%; border-radius: 8px; border: 1px solid var(--line); }
-.slides .row { justify-content: center; }
+.slides img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; background: #fff; border-radius: 8px; border: 1px solid var(--line); }
+.slides .row { justify-content: center; margin-top: .5rem; }
+.paginas { display: flex; flex-wrap: wrap; gap: .25rem; justify-content: center; margin-top: .5rem; }
+.paginas button { padding: .2rem .55rem; font-size: .8125rem; border-radius: 6px; }
+.paginas button.on { background: var(--verde); color: #fff; border-color: var(--verde); }
+/* Desktop: slide fixo à esquerda, explicação à direita */
+main:has(.split) { max-width: 1320px; }
+@media (min-width: 1000px) {
+  .split { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+  .split .slides { position: sticky; top: 4.6rem; margin: 0; }
+}
 .card.hoje { border: 2px solid var(--verde); }
 .card.hoje .row { margin-top: .6rem; }
 .hoje-depois { margin: .7rem 0 0; color: var(--muted); }
