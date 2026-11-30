@@ -2,6 +2,23 @@
 
 Instruções para agentes de IA. Regras completas, escritas para pessoas: [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Antes de começar
+
+Três pessoas trabalham aqui ao mesmo tempo, cada uma com seu agente. A issue atribuída é a **reserva** do trabalho: é por ela que os outros agentes sabem o que já está em andamento.
+
+1. Veja o que já está reservado:
+   ```bash
+   git fetch origin --prune
+   gh issue list --json number,title,assignees
+   gh pr list --json number,title,headRefName,isDraft,author
+   ```
+2. Ache a issue da tarefa ou abra uma com `gh issue create`. Se ela já tem alguém atribuído, ou um PR aberto cobre o mesmo assunto, pare e pergunte à pessoa que pediu a tarefa.
+3. Reserve: `gh issue edit <n> --add-assignee @me`.
+4. Crie a branch a partir da `main` atual, com o número da issue: `git switch --no-track -c <n>-<assunto> origin/main` (ex.: `31-favoritar-questoes`).
+5. No primeiro push (`git push -u origin HEAD`), abra o PR como rascunho, com `Closes #<n>` na descrição: `gh pr create --draft`. Branch sem PR aberto há mais de um dia conta como abandonada.
+
+No início de cada sessão e antes de cada push, atualize a branch: `git fetch origin && git merge origin/main`. Se desistir, comente na issue, tire a reserva (`gh issue edit <n> --remove-assignee @me`), feche o PR e apague a branch. Depois do merge, apague a branch remota e a local.
+
 ## Antes de dar por concluído
 
 - `npm run lint` e `npm test` passam.

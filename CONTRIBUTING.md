@@ -82,24 +82,25 @@ Contribuidores sem permissão de escrita devem criar um **fork** do repositório
 
 ### Fluxo de trabalho
 
-1. Crie uma branch a partir de `main` com um nome descritivo:
+1. Abra uma issue para a tarefa, ou escolha uma existente, e atribua-se a ela. Sem permissão de escrita, comente na issue que vai assumir. A issue atribuída mostra a todos o que já está em andamento e evita trabalho em dobro.
+2. Crie uma branch a partir da `main` atualizada, com o número da issue no nome:
    ```bash
-   git checkout -b questoes-deadlock
+   git checkout -b 31-questoes-deadlock
    ```
-2. Implemente as alterações.
-3. Execute as verificações:
+3. Implemente as alterações.
+4. Execute as verificações:
    ```bash
    npm run lint
    npm test
    ```
-4. Faça o commit e envie a branch:
+5. Faça o commit e envie a branch:
    ```bash
    git add .
    git commit -m "Adiciona três questões sobre detecção de deadlock"
-   git push -u origin questoes-deadlock
+   git push -u origin 31-questoes-deadlock
    ```
-5. Abra um **Pull Request** para a branch `main` e preencha o checklist do modelo.
-6. A integração contínua executa lint, testes, build e testes ponta a ponta. A Vercel publica uma prévia do site com as alterações. O merge ocorre após todas as verificações passarem e a revisão ser aprovada.
+6. Abra um **Pull Request** para a branch `main`, como rascunho enquanto estiver em andamento, com `Closes #31` na descrição, e preencha o checklist do modelo.
+7. A integração contínua executa lint, testes, build e testes ponta a ponta. A Vercel publica uma prévia do site com as alterações. O merge ocorre após todas as verificações passarem e a revisão ser aprovada. Depois do merge, a branch é apagada.
 
 A branch `main` é protegida: alterações entram somente por Pull Request, pois tudo o que é integrado nela é publicado imediatamente no site em produção.
 
