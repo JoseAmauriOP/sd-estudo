@@ -54,6 +54,19 @@ describe('<Learn />', () => {
     expect(screen.getAllByRole('button', { name: s.title })).toHaveLength(erradas)
   })
 
+  it('questionário de revisão: sem slides nem questões de prova; o último bloco volta ao roteiro', async () => {
+    await people('Ana')
+    const c = await loadDeck('revisao')
+    const { user } = setup(<Learn abrir="revisao" />)
+    expect(await screen.findByRole('heading', { name: c.sections[0].title })).toBeInTheDocument()
+    expect(screen.queryByText(/^Slides:/)).toBeNull()
+    await user.click(screen.getByText(/Todos os blocos/))
+    expect(screen.queryByRole('button', { name: '★ Questões de prova' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: c.sections.at(-1).title }))
+    await user.click(await screen.findByRole('button', { name: 'Pular bloco' }))
+    expect(await screen.findByRole('heading', { name: 'Aprender bloco por bloco' })).toBeInTheDocument()
+  })
+
   it('"Pular bloco" avança sem marcar como entendido', async () => {
     await people('Ana')
     const c = await loadDeck('mpi')

@@ -1,0 +1,627 @@
+{
+  "sections": [
+    {
+      "id": "revisao-01",
+      "title": "Tema 1: Visão geral de arquiteturas paralelas e distribuídas — questões do professor",
+      "explain": "Duas famílias de sistemas com vários processadores:\n\n- **Fortemente acoplados (computação paralela)**: processadores ligados por barramento ou rede interna rápida, normalmente com **memória compartilhada** e um único SO. Objetivo: acelerar **uma** tarefa.\n- **Fracamente acoplados (computação distribuída)**: **nós autônomos**, cada um com sua memória e seu SO, que só se comunicam **trocando mensagens** pela rede. Objetivo: parecer **um sistema único e coerente** para quem usa.\n\n**Transparência** é esconder do usuário que o sistema é distribuído: acesso, localização, migração, replicação, concorrência, falha. Cada dimensão tem custo (mais mensagens, mais espera), então transparência total costuma ser impossível ou cara demais.\n\n**Taxonomia de Flynn**: SISD, SIMD, MISD, MIMD, conforme o número de fluxos de **instruções** e de **dados**. Os sistemas atuais são **MIMD**: em memória compartilhada (SMP, multicore) ou em memória distribuída (multicomputadores, clusters).\n\nNos slides: Introdução a Sistemas Distribuídos, bloco 1 (O que é um Sistema Distribuído), bloco 2 (Características, motivação, vantagens e dificuldades) e bloco 5 (Taxonomia de Flynn).",
+      "trap": "- Fortemente acoplado **não** é sinônimo de \"mais rápido sempre\": ele escala mal justamente por causa da memória e do barramento compartilhados.\n- Transparência de **localização** (não saber *onde* está o recurso) ≠ transparência de **acesso** (acessar local e remoto do mesmo jeito). Prova adora trocar as duas.\n- Cluster é **MIMD com memória distribuída**, não SIMD. SIMD é GPU, máquina vetorial.",
+      "check": [
+        {
+          "type": "open",
+          "q": "**Questão 1.1.** Explique as diferenças fundamentais entre sistemas fortemente acoplados (computação paralela) e fracamente acoplados (computação distribuída) no que tange ao gerenciamento de memória e à tolerância a falhas. Além disso, discorra sobre o conceito de \"transparência\" em sistemas distribuídos, citando pelo menos três de suas dimensões (como transparência de acesso, localização ou falha) e os desafios de implementá-las sem degradar o desempenho.",
+          "answer": "**Memória.** No sistema **fortemente acoplado** os processadores compartilham uma **memória comum** (ou um espaço de endereçamento único), acessada por barramento ou interconexão rápida. A comunicação entre tarefas é ler e escrever variáveis compartilhadas, o que é rápido mas exige **sincronização** (semáforos, locks) e coerência de cache. No **fracamente acoplado** cada nó tem **memória própria e privada**; não existe endereço global, então toda cooperação é feita por **troca de mensagens** pela rede, com latência bem maior.\n\n**Tolerância a falhas.** No fortemente acoplado há pontos únicos de falha (memória, barramento, SO único): uma falha costuma derrubar a máquina inteira. No distribuído os nós são **autônomos**, então a falha de um nó é **parcial**: o resto continua funcionando, e com replicação o serviço sobrevive. O preço é que falha parcial é difícil de detectar (nó lento ou morto?).\n\n**Transparência** é ocultar do usuário e do programador que os recursos estão espalhados, para o sistema parecer um só. Dimensões:\n- **Acesso**: recurso local e remoto acessados da mesma forma.\n- **Localização**: não é preciso saber onde o recurso está (ex.: nome lógico, URL).\n- **Falha**: o usuário não percebe que um componente falhou e foi recuperado.\n- Também: replicação, migração, concorrência.\n\n**Desafios.** Cada dimensão custa desempenho: esconder falhas exige **réplicas, retransmissões e timeouts** (e não dá para distinguir nó lento de nó morto); esconder replicação exige manter as cópias **consistentes**, o que gera mensagens extras e espera; esconder localização exige serviço de nomes (consulta extra). Por isso, na prática, busca-se o **equilíbrio** entre transparência e desempenho, e não a transparência total."
+        },
+        {
+          "type": "open",
+          "q": "**Questão 1.2.** Com base na Taxonomia de Flynn, analise como a arquitetura MIMD se manifesta em sistemas atuais tanto em multiprocessadores simétricos (SMP) quanto em multicomputadores (clusters), destacando os gargalos de escalabilidade de cada abordagem.",
+          "answer": "**MIMD** (Multiple Instruction, Multiple Data): vários processadores, cada um executando **seu próprio fluxo de instruções** sobre **seus próprios dados**, de forma assíncrona. É a categoria dos multicores, servidores e clusters.\n\n**SMP (multiprocessador simétrico, memória compartilhada).** Vários processadores (ou núcleos) idênticos, sob **um único SO**, enxergando **a mesma memória** com o mesmo tempo de acesso. Cada núcleo roda uma thread diferente: isso é MIMD. Programação por threads (ex.: Pthreads).\n*Gargalos*: o **barramento/memória compartilhados** viram ponto de contenção; manter **coerência de cache** custa mais a cada processador adicionado; locks geram disputa. Na prática escala até dezenas de núcleos (por isso surgem arquiteturas NUMA).\n\n**Multicomputador / cluster (memória distribuída).** Vários computadores completos, cada um com **sua memória e seu SO**, ligados por rede. Cada nó roda seu processo sobre seus dados: MIMD. Programação por **troca de mensagens** (ex.: MPI, modelo SPMD com rank).\n*Gargalos*: **latência e largura de banda da rede**, custo de comunicação e sincronização entre nós, e o próprio **particionamento** do problema (parte sequencial e desbalanceamento limitam o ganho). Escala para milhares de nós, desde que a aplicação comunique pouco.\n\n**Resumo**: SMP é fácil de programar mas escala pouco (gargalo na memória); cluster escala muito mas é mais difícil de programar (gargalo na rede). Clusters modernos misturam os dois: cada nó é um SMP multicore, e os nós conversam por MPI."
+        }
+      ]
+    },
+    {
+      "id": "revisao-02",
+      "title": "Tema 1: Visão geral de arquiteturas paralelas e distribuídas — variações",
+      "explain": "O professor pode trocar o foco: pedir a definição de SD, comparar as quatro classes de Flynn, ou perguntar só de uma dimensão de transparência. Guarda o eixo central: **memória compartilhada × troca de mensagens**, e **falha total × falha parcial**. Para Flynn, sempre diz quantos fluxos de instrução e de dados cada classe tem e dá um exemplo.",
+      "check": [
+        {
+          "type": "mc",
+          "q": "Uma GPU aplicando a mesma operação a milhares de pixels ao mesmo tempo é exemplo de qual classe de Flynn?",
+          "options": [
+            "SISD",
+            "MISD",
+            "SIMD",
+            "MIMD"
+          ],
+          "answer": 2,
+          "why": "Uma instrução (a mesma operação) aplicada a vários dados ao mesmo tempo: SIMD, o paralelismo de dados citado nos slides (GPUs com CUDA, máquinas vetoriais)."
+        },
+        {
+          "type": "mc",
+          "q": "O usuário abre um arquivo pelo mesmo caminho, sem saber que ele foi movido para outro servidor durante o uso. Qual transparência está sendo garantida, principalmente?",
+          "options": [
+            "Migração",
+            "Concorrência",
+            "Acesso",
+            "Replicação"
+          ],
+          "answer": 0,
+          "why": "O recurso mudou de lugar enquanto era usado e o usuário não percebeu: transparência de migração (ou realocação). Acesso seria usar local e remoto da mesma forma."
+        },
+        {
+          "type": "open",
+          "q": "Por que se diz que um sistema distribuído está sujeito a **falhas parciais**, e por que isso é ao mesmo tempo uma vantagem e uma dificuldade?",
+          "answer": "Num SD os nós são autônomos e só se comunicam por mensagens, então um componente pode falhar enquanto os outros continuam funcionando: a falha é **parcial**.\n\n**Vantagem**: o sistema como um todo pode continuar disponível (com replicação, outro nó assume), o que dá **tolerância a falhas** e alta disponibilidade, coisa difícil numa máquina centralizada.\n\n**Dificuldade**: quem está vivo nem sempre sabe que o outro falhou. Sem relógio global e com atrasos variáveis de rede, um nó **lento** e um nó **morto** parecem iguais (ambos não respondem). Isso obriga a usar timeouts, retransmissões e protocolos de acordo, e é a origem de vários problemas clássicos (mensagens duplicadas, decisões inconsistentes)."
+        },
+        {
+          "type": "open",
+          "q": "Dê duas razões pelas quais a **transparência total** não é desejável em todo sistema distribuído.",
+          "answer": "1. **Desempenho**: esconder falhas e replicação exige retransmissões, réplicas sincronizadas e esperas; em muitos casos é melhor responder rápido e expor uma falha do que travar tentando escondê-la.\n2. **Física e semântica da rede**: a latência de um acesso remoto é muito maior que a de um local, e não dá para esconder isso de aplicações sensíveis a tempo. Também há casos em que o usuário **quer** saber a localização (ex.: imprimir na impressora mais próxima, escolher um servidor no próprio país).\n\nPor isso o objetivo realista é um **equilíbrio** entre transparência e desempenho/controle, não a transparência completa."
+        }
+      ]
+    },
+    {
+      "id": "revisao-03",
+      "title": "Tema 2: Clusters, HPC, Cloud e Grids — questões do professor",
+      "explain": "- **Cluster (HPC)**: nós **homogêneos**, mesma sala, rede de **baixíssima latência**, **uma administração**. Bom para aplicações **fortemente acopladas** (MPI trocando mensagens o tempo todo).\n- **Grid**: recursos **heterogêneos**, geograficamente dispersos, de **vários domínios administrativos** (várias instituições). **Desktop grid voluntário** (BOINC) usa PCs de voluntários que entram e saem quando querem.\n- **Cloud**: recursos virtualizados, **sob demanda**, com **elasticidade** e pagamento por uso, em hardware **compartilhado** entre clientes.\n\nO ponto de toda pergunta deste tema: **acoplamento da aplicação × latência e confiabilidade da infraestrutura**.\n\nNos slides: Introdução a Sistemas Distribuídos, bloco 6 (Tipos de SD, Clusters e Grids), bloco 7 (Cloud Computing: definição, virtualização, vantagens e desvantagens) e bloco 8 (Modelos de serviço, tipos de cloud e comparação).",
+      "trap": "- Grid **não** é \"cluster grande\": a diferença é heterogeneidade e **múltiplos domínios administrativos**, não o tamanho.\n- Desktop grid serve para **bag-of-tasks** (tarefas independentes). Responder \"serve para MPI\" está errado.\n- Elasticidade da nuvem não é desempenho garantido: o vizinho barulhento (outro cliente na mesma máquina física) deixa o tempo de execução imprevisível.",
+      "check": [
+        {
+          "type": "open",
+          "q": "**Questão 2.1.** Com base nas diferenças arquiteturais entre clusters HPC e Desktop Grids, explique por que aplicações científicas fortemente acopladas — que exigem troca frequente de mensagens entre processos paralelos (via MPI, por exemplo) — apresentam desempenho degradado em Desktop Grids quando comparadas a um cluster HPC. Além disso, aponte qual tipo de carga de trabalho (workload) se adapta melhor à arquitetura de Desktop Grids e justifique sua resposta.",
+          "answer": "**Por que a aplicação acoplada sofre no Desktop Grid:**\n- **Latência e banda**: no cluster os nós estão na mesma sala, ligados por rede dedicada de baixíssima latência; no desktop grid a comunicação passa pela **Internet**, com latência de dezenas a centenas de milissegundos. Uma aplicação MPI que troca mensagens a cada iteração passa a maior parte do tempo **esperando a rede**.\n- **Sincronização**: em aplicações acopladas, cada passo espera o **mais lento** (barreiras, trocas de fronteira). Num grid heterogêneo há máquinas muito mais lentas que outras, então todos andam no ritmo do pior.\n- **Volatilidade**: o voluntário desliga o PC ou usa a máquina, e o nó some. Numa aplicação acoplada, perder **um** processo trava ou derruba o cálculo inteiro (MPI clássico não tolera a perda de um rank).\n- **Heterogeneidade**: hardware e SO diferentes dificultam balancear carga.\n\n**Carga ideal: bag-of-tasks** (tarefas independentes, \"embaraçosamente paralelas\"), como no BOINC/SETI@home: o problema é dividido em muitas unidades de trabalho que **não conversam entre si**, cada uma com muito cálculo e pouco dado de entrada/saída. Assim a latência só pesa no envio e no retorno de cada unidade; se um nó sair, basta **reenviar** aquela unidade a outro voluntário, sem afetar as demais. A alta razão computação/comunicação esconde a rede lenta e a falta de confiabilidade."
+        },
+        {
+          "type": "open",
+          "q": "**Questão 2.2.** Analise os principais trade-offs enfrentados por uma organização ao migrar uma aplicação de computação intensiva de um cluster HPC dedicado para uma infraestrutura de nuvem pública. Em sua resposta, aborde aspectos relacionados à previsibilidade de desempenho, latência de rede e modelo de custos frente à elasticidade oferecida pela nuvem.",
+          "answer": "**Previsibilidade de desempenho.** No cluster dedicado o hardware é exclusivo e conhecido: o mesmo job leva sempre mais ou menos o mesmo tempo. Na nuvem pública a aplicação roda em **máquinas virtuais** sobre hardware **compartilhado** com outros clientes (multi-inquilino): o hipervisor adiciona overhead e o \"vizinho barulhento\" disputa CPU, cache, disco e rede. Resultado: **variabilidade** no tempo de execução.\n\n**Latência de rede.** O cluster HPC usa interconexão dedicada de baixa latência (ex.: InfiniBand). Na nuvem a rede é **virtualizada** (redes definidas por software), as VMs podem estar em racks distantes e a latência é maior e menos estável. Aplicações acopladas (MPI) perdem muito; aplicações com pouca comunicação sofrem pouco.\n\n**Custos × elasticidade.**\n- Cluster: alto **custo inicial** (CAPEX), manutenção, energia e equipe; ocioso parte do tempo, e saturado nos picos (fila de jobs).\n- Nuvem: **paga pelo uso** (OPEX), sem investimento inicial; **elasticidade** permite subir centenas de nós só durante o pico e devolvê-los depois. Mas para uso **contínuo e intenso**, o custo acumulado pode superar o de ter o cluster; também há custo de **transferir dados** para fora da nuvem e risco de dependência do provedor.\n\n**Conclusão**: a nuvem compensa para cargas **esporádicas, variáveis ou pouco acopladas**; o cluster dedicado compensa para cargas **contínuas e fortemente acopladas**, que exigem desempenho previsível e rede rápida. Muitas organizações adotam um modelo **híbrido** (cluster próprio + \"estouro\" para a nuvem nos picos)."
+        },
+        {
+          "type": "open",
+          "q": "**Questão 2.3.** Descreva dois mecanismos essenciais que o middleware de um Desktop Grid deve implementar para garantir a confiabilidade e a integridade dos resultados computados diante de nós não confiáveis ou intermitentes. Explique como cada mecanismo atua para mitigar falhas de disponibilidade ou adulteração de cálculos.",
+          "answer": "**1. Replicação de tarefas com validação por votação (redundância).** A mesma unidade de trabalho é enviada a **vários voluntários** diferentes (ex.: 2 ou 3). O servidor só aceita o resultado quando um **quórum** deles devolve respostas iguais (ou equivalentes, dentro de uma tolerância numérica).\n- *Integridade*: um voluntário malicioso, ou com hardware defeituoso (overclock, memória com erro), devolve um resultado diferente e é **voto vencido**; o resultado adulterado é descartado. O sistema pode ainda manter uma **reputação** por nó e mandar menos réplicas para nós confiáveis.\n- *Disponibilidade*: se uma das réplicas some, as outras ainda podem completar a tarefa.\n\n**2. Prazo (deadline/lease) com reenvio da tarefa, e checkpoint.** Cada unidade enviada tem um **prazo**; o servidor acompanha quem está com qual tarefa. Se o resultado não chega no prazo (o voluntário desligou o PC, perdeu a conexão, desistiu), a unidade é considerada perdida e **reenviada** a outro nó.\n- *Disponibilidade*: a saída imprevisível de nós não trava o projeto; no máximo atrasa aquela unidade.\n- O **checkpoint** local (salvar o estado do cálculo periodicamente) permite que o próprio voluntário retome de onde parou quando a máquina volta, sem perder horas de processamento.\n\nComplemento (os slides não detalham): no BOINC esses mecanismos se chamam replicação com *quorum* de validação, *deadline* de retorno e *checkpointing* da aplicação; também se usam **resultados de verificação conhecidos** (tarefas-isca, cuja resposta o servidor já sabe) para flagrar nós desonestos."
+        }
+      ]
+    },
+    {
+      "id": "revisao-04",
+      "title": "Tema 2: Clusters, HPC, Cloud e Grids — variações",
+      "explain": "Pode cair como comparação direta (cluster × grid × cloud em uma tabela de critérios), como \"qual infraestrutura escolher para tal aplicação\", ou focando nos modelos de serviço. A pergunta-chave para escolher: **a aplicação comunica muito ou pouco?** e **a carga é contínua ou variável?**",
+      "check": [
+        {
+          "type": "mc",
+          "q": "Uma universidade quer processar 1 milhão de imagens de telescópio, cada uma analisada de forma independente das outras. Qual infraestrutura aproveita melhor recursos baratos e voluntários?",
+          "options": [
+            "Cluster HPC com InfiniBand, porque toda aplicação científica exige baixa latência",
+            "Desktop grid voluntário, porque as tarefas são independentes (bag-of-tasks)",
+            "Um único SMP, porque memória compartilhada evita troca de mensagens",
+            "Nenhuma: tarefas independentes não podem ser paralelizadas"
+          ],
+          "answer": 1,
+          "why": "Tarefas independentes não trocam mensagens entre si, então a latência alta e a volatilidade dos voluntários quase não importam: é o caso ideal de desktop grid (BOINC)."
+        },
+        {
+          "type": "mc",
+          "q": "O que distingue essencialmente um grid de um cluster?",
+          "options": [
+            "O grid sempre tem mais nós que o cluster",
+            "O grid usa memória compartilhada; o cluster, troca de mensagens",
+            "O grid agrega recursos heterogêneos de vários domínios administrativos; o cluster é homogêneo e de administração única",
+            "O grid só funciona em nuvem pública"
+          ],
+          "answer": 2,
+          "why": "A diferença está na heterogeneidade, na dispersão geográfica e na administração descentralizada (várias instituições). Tamanho não define, e ambos trocam mensagens."
+        },
+        {
+          "type": "open",
+          "q": "Explique o que é **elasticidade** na nuvem e por que ela é vantajosa para uma loja virtual na Black Friday, mas não necessariamente para uma simulação climática que roda 24 horas por dia o ano inteiro.",
+          "answer": "**Elasticidade** é a capacidade de **aumentar e reduzir** os recursos alocados automaticamente, conforme a demanda, pagando só pelo que foi usado.\n\n**Loja virtual**: a demanda é muito **variável**, com picos curtos (Black Friday). Com elasticidade, ela sobe muitas instâncias só durante o pico e as libera depois. Comprar servidores para o pico deixaria tudo ocioso o resto do ano.\n\n**Simulação climática contínua**: a demanda é **constante e alta**. Não há o que \"encolher\", então a elasticidade não traz ganho, e o preço por hora da nuvem, acumulado o ano todo, tende a superar o custo de um cluster próprio. Além disso, a simulação é **fortemente acoplada** (troca muitas mensagens), e sofre com a latência e a variabilidade da rede virtualizada. Para ela, um cluster HPC dedicado costuma ser melhor."
+        }
+      ]
+    },
+    {
+      "id": "revisao-05",
+      "title": "Tema 3: Sistemas de informação distribuídos (Request/Reply, transações e MOM) — questões do professor",
+      "explain": "- **Request/Reply** (RPC, REST/HTTP): **síncrono**; o cliente envia e fica **bloqueado** até a resposta. Gera **acoplamento temporal** (os dois precisam estar no ar ao mesmo tempo) e **espacial** (o cliente precisa saber o endereço do servidor).\n- **MOM** (Message-Oriented Middleware: Kafka, RabbitMQ, ZeroMQ): comunicação **assíncrona** e **persistente** por meio de **filas** (ponto a ponto) e **tópicos** (publish/subscribe). O middleware guarda a mensagem até o consumidor ler.\n- **Transações distribuídas**: ACID em vários nós; o **2PC** (commit em duas fases) coordena com votação, mas **bloqueia** se o coordenador cair.\n- **Entrega pelo menos uma vez** (at-least-once): pode chegar duplicada; o consumidor precisa ser **idempotente**.\n\nNos slides: Introdução a Sistemas Distribuídos, bloco 9 (Request/Reply e Transações), bloco 10 (MOM: ZeroMQ, Kafka e filas) e bloco 14 (Tipos de comunicação e semânticas de entrega).",
+      "trap": "- Acoplamento **temporal** = os dois têm de estar ativos ao mesmo tempo. Acoplamento **espacial** = um precisa conhecer a identidade/endereço do outro. Não troca.\n- 2PC **não** é tolerante a falhas do coordenador: é **bloqueante**. Quem votou \"sim\" fica travado esperando.\n- Idempotente não é \"executa uma vez só\": é \"executar de novo **não muda** o resultado\".",
+      "check": [
+        {
+          "type": "open",
+          "q": "**Questão 3.1.** Explique como a adoção de um Message-Oriented Middleware (MOM) resolve os problemas de acoplamento temporal e espacial presentes no modelo Request/Reply, detalhando o papel dos padrões Publish/Subscribe e filas de mensagens (em sistemas P2P) na absorção de picos de tráfego e na resiliência a falhas temporárias dos serviços consumidores.",
+          "answer": "**O problema no Request/Reply.** O cliente envia a requisição e fica **bloqueado** até a resposta. Isso cria:\n- **acoplamento temporal**: cliente e servidor precisam estar **no ar ao mesmo tempo**; se o servidor cai, a requisição falha;\n- **acoplamento espacial**: o cliente precisa saber **quem** e **onde** está o servidor (endereço, interface).\n\n**Como o MOM resolve.** Entre produtor e consumidor fica um intermediário que **armazena** as mensagens (comunicação **persistente e assíncrona**):\n- *Temporal*: o produtor deposita a mensagem e segue o trabalho; o consumidor lê **quando puder**, mesmo que estivesse fora do ar no momento do envio.\n- *Espacial*: o produtor só conhece o **nome da fila ou do tópico**, não os consumidores. Dá para adicionar, trocar ou escalar consumidores sem mexer no produtor.\n\n**Filas (ponto a ponto).** Cada mensagem é entregue a **um** consumidor. Vários consumidores na mesma fila dividem o trabalho (balanceamento). Num **pico**, a fila **cresce** e funciona como um **amortecedor**: os consumidores processam no próprio ritmo, sem derrubar o serviço. Se o consumidor cai, as mensagens ficam guardadas e são processadas quando ele voltar.\n\n**Publish/Subscribe.** O produtor publica num **tópico** e **todos** os assinantes recebem uma cópia, sem que o produtor saiba quantos são. Isso desacopla totalmente e permite que vários serviços reajam ao mesmo evento (ex.: \"pedido criado\" vai para estoque, cobrança e e-mail). Em sistemas como o Kafka, as mensagens ficam num **log persistente**, e um assinante que caiu retoma do ponto (offset) em que parou.\n\n**Resultado**: picos são absorvidos pela fila e falhas temporárias do consumidor não perdem mensagens, ao custo de latência maior e de consistência apenas eventual."
+        },
+        {
+          "type": "open",
+          "q": "**Questão 3.2.** Analise a principal limitação de disponibilidade do protocolo Two-Phase Commit (2PC) em caso de falha do coordenador durante a fase de decisão, explicando por que ele é classificado como um protocolo bloqueante. Em seguida, explique como se pode substituir o bloqueio distribuído por transações locais e ações de compensação.",
+          "answer": "**Como o 2PC funciona.**\n1. *Preparação (votação)*: o coordenador pergunta a cada participante \"podes efetivar?\". Quem responde **sim** grava a transação de forma durável no log, **mantém os bloqueios** sobre os dados e promete obedecer à decisão final.\n2. *Decisão (efetivação)*: se todos votaram sim, o coordenador manda **commit**; se algum votou não (ou não respondeu), manda **abort**.\n\n**Por que é bloqueante.** Depois de votar **sim**, o participante entra no estado **incerto**: não pode efetivar sozinho (outro pode ter votado não) nem abortar sozinho (o coordenador pode ter decidido commit e outro já efetivou). Se o coordenador **cai após receber os votos e antes de enviar a decisão**, os participantes ficam **esperando** até ele voltar, **segurando os bloqueios**. Nesse intervalo, outras transações que precisam desses dados também param. Daí a limitação de **disponibilidade**: a falha de um único nó trava o sistema.\n\n**Alternativa: transações locais + compensação.** Complemento (os slides não detalham): esse padrão se chama **Saga**. A operação global é dividida numa sequência de **transações locais**, cada uma efetivada (commit) imediatamente no próprio banco, **sem bloqueio distribuído**. Para cada passo define-se uma **ação de compensação** que desfaz semanticamente o efeito (ex.: reservar voo ↔ cancelar reserva; debitar ↔ estornar). Se um passo falha, executam-se as compensações dos passos já feitos, em ordem inversa. A coordenação pode ser por um orquestrador ou por eventos no MOM.\n\n**Custo**: perde-se o **isolamento** (estados intermediários ficam visíveis por um tempo) e a consistência passa a ser **eventual**, mas ganha-se disponibilidade, porque nenhum nó fica esperando outro."
+        },
+        {
+          "type": "open",
+          "q": "**Questão 3.3.** Defina o conceito de idempotência no contexto de sistemas de informações distribuídas e explique por que ela é fundamental quando se utiliza semântica de entrega at-least-once. Descreva uma estratégia prática de implementação para garantir que um serviço consumidor processe mensagens de forma idempotente sem recorrer ao custo proibitivo de transações distribuídas globais.",
+          "answer": "**Idempotência**: uma operação é idempotente quando **executá-la várias vezes produz o mesmo efeito que executá-la uma vez**. \"Definir saldo = 100\" é idempotente; \"somar 100 ao saldo\" não é.\n\n**Por que importa no at-least-once.** Na entrega **pelo menos uma vez**, o sistema garante que a mensagem chega, mas para isso **retransmite** sempre que não recebe confirmação (ack). Se o consumidor processou a mensagem e caiu **antes** de confirmar, ou o ack se perdeu na rede, a mensagem é entregue **de novo**. Sem idempotência, um pagamento seria debitado duas vezes. Com consumidor idempotente, **at-least-once + idempotência ≈ efeito exactly-once**, que é o que o negócio precisa.\n\n**Estratégia prática: chave de idempotência + tabela de mensagens processadas.** Complemento (os slides não detalham):\n1. O produtor coloca em cada mensagem um **identificador único** (ex.: UUID do pedido/operação).\n2. O consumidor mantém, **no próprio banco local**, uma tabela `processadas(id_mensagem)` com restrição de unicidade.\n3. Ao receber a mensagem, numa **única transação local**: tenta inserir o id em `processadas` e aplica o efeito (ex.: debitar). Se o id já existe, a inserção falha: a mensagem é **duplicada**, então o consumidor só **confirma** (ack) sem reprocessar.\n4. Só depois do commit local o consumidor envia o ack ao MOM.\n\nComo o registro do id e a alteração dos dados estão no **mesmo banco local**, a atomicidade é garantida por uma transação **local**, sem 2PC. Alternativas: projetar a operação para ser naturalmente idempotente (gravar valor absoluto, *upsert*) ou usar números de versão/sequência por entidade e descartar mensagens com versão antiga."
+        }
+      ]
+    },
+    {
+      "id": "revisao-06",
+      "title": "Tema 3: Sistemas de informação distribuídos (Request/Reply, transações e MOM) — variações",
+      "explain": "Pode cair comparando as semânticas de entrega (no máximo uma vez, pelo menos uma vez, exatamente uma vez), pedindo um exemplo de quando usar fila × tópico, ou só as fases do 2PC. Sempre amarra a resposta em **o que acontece quando algo falha**: quem espera, o que se perde, o que se duplica.",
+      "check": [
+        {
+          "type": "mc",
+          "q": "Um serviço de notificações precisa avisar, ao mesmo tempo, os serviços de estoque, cobrança e e-mail sempre que um pedido é criado, sem conhecer nenhum deles. Qual padrão de MOM se encaixa?",
+          "options": [
+            "Fila ponto a ponto com um único consumidor",
+            "RPC síncrono para cada serviço",
+            "2PC entre os quatro serviços",
+            "Publish/Subscribe num tópico \"pedido criado\""
+          ],
+          "answer": 3,
+          "why": "No publish/subscribe cada assinante recebe uma cópia do evento e o publicador não conhece os assinantes (desacoplamento espacial). Na fila, cada mensagem iria para um só consumidor."
+        },
+        {
+          "type": "mc",
+          "q": "Qual semântica de entrega pode levar a mensagem a ser processada duas vezes?",
+          "options": [
+            "No máximo uma vez (at-most-once)",
+            "Pelo menos uma vez (at-least-once)",
+            "Talvez (maybe)",
+            "Nenhuma delas"
+          ],
+          "answer": 1,
+          "why": "Pelo menos uma vez retransmite até receber confirmação; se o ack se perde, a mensagem chega de novo. No máximo uma vez nunca retransmite, então pode perder mas não duplica."
+        },
+        {
+          "type": "open",
+          "q": "Em quais situações ainda faz sentido usar Request/Reply síncrono em vez de MOM? Dê um exemplo.",
+          "answer": "Quando o cliente **precisa da resposta para continuar** e a resposta tem de ser **imediata e consistente**. Exemplos: autenticar um login (o usuário espera o \"senha correta\" para entrar), consultar o saldo antes de mostrar a tela, validar um cartão no momento da compra.\n\nNesses casos, o assincronismo do MOM só adicionaria latência e complexidade (correlacionar a resposta com o pedido). O Request/Reply é mais simples de programar e de entender. O custo é o **acoplamento temporal**: se o servidor estiver fora, a operação falha na hora, e o cliente precisa tratar timeout e decidir se retenta."
+        },
+        {
+          "type": "open",
+          "q": "Descreva o que acontece no 2PC se um **participante** (não o coordenador) falha antes de votar.",
+          "answer": "O coordenador envia o pedido de preparação e espera os votos. Se um participante falha antes de votar, o voto **não chega** dentro do tempo limite. O coordenador trata a ausência de voto como **\"não\"** e decide **abortar** a transação globalmente, enviando abort aos demais, que liberam seus bloqueios.\n\nQuando o participante volta, consulta seu log: como não chegou a gravar \"preparado\", ele aborta localmente a sua parte. Por isso a falha do participante **antes** do voto não bloqueia ninguém; o caso problemático do 2PC é a falha do **coordenador** depois que os participantes votaram \"sim\"."
+        }
+      ]
+    },
+    {
+      "id": "revisao-07",
+      "title": "Tema 4: Sistemas pervasivos e ubíquos (móvel, IoT, WSN, ad-hoc) — questões do professor",
+      "explain": "- **Pervasivo/ubíquo**: computação embutida no ambiente, **invisível**, sensível ao contexto.\n- **WSN (redes de sensores sem fio)**: muitos nós minúsculos, com **bateria**, pouca memória e CPU, que medem e encaminham dados até uma estação-base. **Rádio é o que mais gasta energia**.\n- **Agregação in-network**: processar dados **no caminho** (média, máximo, filtro) para transmitir menos.\n- **MANET (rede ad-hoc móvel)**: nós se comunicam diretamente, sem infraestrutura, e **cada nó também roteia**; a topologia muda o tempo todo.\n- **Fog/Edge**: processar **perto de onde o dado nasce**, para reduzir latência e banda, e continuar funcionando sem conexão com a nuvem.\n\nNos slides: Introdução a Sistemas Distribuídos, bloco 11 (Computação ubíqua, móvel e pervasiva) e bloco 12 (Pervasivos: descoberta de serviços); IoT, Fog e Edge, bloco 6 (Fog e Edge Computing), bloco 11 (Comunicação do dispositivo: alcance e topologia), bloco 13 (Energia, energy harvesting, SoC e custo) e bloco 14 (TCP/IP, 6LoWPAN e RPL).",
+      "trap": "- Em WSN, **transmitir** custa muito mais energia que **calcular**: por isso vale gastar CPU agregando para economizar rádio.\n- Protocolo **reativo** (sob demanda) tem **menos** overhead de controle em alta mobilidade; o **proativo** mantém tabelas que ficam obsoletas a todo instante.\n- Edge/Fog **complementa** a nuvem, não a substitui: o treino pesado, o histórico e a análise global continuam na nuvem.",
+      "check": [
+        {
+          "type": "open",
+          "q": "**Questão 4.1.** Considerando que os nós de uma WSN operam com severas restrições de energia (baterias não recarregáveis), memória e capacidade de processamento, explique por que a transmissão sem fio é o principal fator de consumo energético e descreva quais técnicas podem ser utilizadas para a agregação de dados in-network para prolongar o tempo de vida útil da rede.",
+          "answer": "**Por que o rádio é o vilão.** Transmitir um bit por rádio custa a energia de **milhares de instruções** de CPU. A potência necessária cresce rapidamente com a distância (o sinal se atenua com d² ou mais), e o rádio também gasta escutando o canal (*idle listening*), recebendo pacotes de vizinhos e retransmitindo após colisões. Além disso, numa WSN os nós próximos à estação-base **retransmitem** os dados de todos os outros (múltiplos saltos), então esgotam a bateria primeiro e podem isolar a rede.\n\n**Agregação in-network**: em vez de cada nó mandar todas as leituras brutas até a estação-base, os nós intermediários **combinam** os dados no caminho, reduzindo o número e o tamanho das mensagens:\n- **Funções de agregação**: o nó pai recebe as leituras dos filhos e envia só **média, máximo, mínimo, soma ou contagem** (ex.: \"temperatura máxima da área = 41 °C\" em vez de 50 leituras).\n- **Agregação em árvore / clusters**: os nós se organizam em árvore ou em grupos com um **cluster-head** que agrega e transmite pelo grupo (ex.: LEACH, com rodízio do cluster-head para dividir o desgaste).\n- **Supressão de redundância e filtragem**: sensores vizinhos medem quase o mesmo valor; envia-se só um, ou só quando o valor **muda** além de um limiar (*report by exception*).\n- **Compressão** dos dados antes de enviar.\n\nComplementos ao economizar rádio: **duty cycling** (desligar o rádio e acordar periodicamente) e rotas multi-salto curtas. O efeito é transmitir menos bits por menos tempo, o que **prolonga a vida útil** da rede.\n\nComplemento (os slides não detalham): os nomes LEACH, *duty cycling* e *report by exception* vêm da literatura de WSN."
+        },
+        {
+          "type": "open",
+          "q": "**Questão 4.2.** Explique os principais desafios impostos pela mobilidade dos nós e pela ausência de infraestrutura fixa ao roteamento de pacotes em redes ad-hoc P2P. Diferencie o funcionamento básico de protocolos de roteamento proativos e reativos (on-demand) nesse cenário, apontando qual abordagem tende a gerar menor sobrecarga (overhead) de controle em redes com altíssima mobilidade.",
+          "answer": "**Desafios.**\n- **Sem infraestrutura**: não há roteador nem torre central; **todo nó é também roteador**, encaminhando pacotes dos outros.\n- **Topologia dinâmica**: com os nós em movimento, enlaces surgem e somem a todo instante; uma rota válida agora pode estar quebrada em segundos.\n- **Enlaces sem fio instáveis**: alcance limitado, interferência, perdas, enlaces assimétricos.\n- **Recursos limitados**: bateria e banda escassas; mensagens de controle custam caro.\n- **Sem visão global**: nenhum nó conhece a topologia inteira.\n\n**Proativos (orientados a tabela).** Cada nó mantém **sempre** rotas para todos os destinos, trocando periodicamente mensagens de atualização de topologia (ex.: DSDV, OLSR). Vantagem: a rota está pronta quando é preciso (baixa latência no início). Desvantagem: o tráfego de controle é **constante**, mesmo sem dados para enviar, e em alta mobilidade as tabelas ficam obsoletas rapidamente, exigindo ainda mais atualizações.\n\n**Reativos (sob demanda).** A rota só é descoberta **quando há dados a enviar**: o nó origem faz uma **inundação** de pedido de rota (*route request*), o destino responde (*route reply*) e a rota é usada até quebrar, quando se repara ou se descobre outra (ex.: AODV, DSR). Vantagem: nenhum custo para rotas que ninguém usa. Desvantagem: atraso na primeira mensagem e inundações na descoberta.\n\n**Alta mobilidade**: o **reativo** tende a ter **menor overhead de controle**, porque não gasta mensagens mantendo rotas que ficarão inválidas antes de serem usadas.\n\nComplemento (os slides não detalham): a classificação proativo/reativo e os protocolos DSDV, OLSR, AODV e DSR vêm da literatura de MANETs."
+        },
+        {
+          "type": "open",
+          "q": "**Questão 4.3.** Apresente o paradigma de Computação de Borda (Edge Computing) / Fog Computing como solução complementar à nuvem em ecossistemas IoT e computação ubíqua. Explique como o processamento próximo à fonte geradora dos dados beneficia aplicações sensíveis à latência (como veículos autônomos ou monitoramento médico contínuo) e reduz os desafios de desconexão intermitente típicos da computação móvel.",
+          "answer": "**O paradigma.** Em vez de mandar todos os dados brutos para a nuvem, coloca-se capacidade de processamento e armazenamento **perto da fonte**:\n- **Edge (borda)**: no próprio dispositivo ou gateway ligado a ele (o carro, o sensor, o celular).\n- **Fog (névoa)**: uma camada intermediária entre dispositivos e nuvem (gateways, roteadores, servidores locais, estações-base/MEC), que atende vários dispositivos da região.\n\nA **nuvem** continua com o que exige muito recurso e visão global: armazenamento histórico, análises de longo prazo, treinamento de modelos. Por isso é **complementar**, não substituta.\n\n**Aplicações sensíveis à latência.** A ida e volta até um datacenter distante leva dezenas a centenas de milissegundos, e varia. Um **veículo autônomo** a 72 km/h anda 2 m em 100 ms: a decisão de frear precisa ser tomada **no carro**, em milissegundos. No **monitoramento médico**, um alarme de arritmia não pode depender da rede: o dispositivo ou o gateway do hospital detecta e alerta localmente, e só envia à nuvem resumos e eventos.\n\n**Desconexão intermitente.** Na computação móvel a conexão cai com frequência. Com processamento na borda, o dispositivo **continua funcionando offline** (decisões locais), **guarda os dados** e **sincroniza** quando a conexão volta. Também se reduz o volume enviado (só resultados/filtrados), o que diminui o congestionamento de banda, e dados sensíveis podem ficar **locais**, melhorando a privacidade."
+        }
+      ]
+    },
+    {
+      "id": "revisao-08",
+      "title": "Tema 4: Sistemas pervasivos e ubíquos (móvel, IoT, WSN, ad-hoc) — variações",
+      "explain": "O professor pode perguntar a diferença entre móvel, ubíquo e pervasivo, pedir as restrições dos dispositivos IoT, ou comparar edge × fog × cloud. Nos três casos o raciocínio é o mesmo: **recurso escasso (energia, banda) e ambiente instável (mobilidade, desconexão)** empurram o processamento para perto do dado e pedem protocolos leves.",
+      "check": [
+        {
+          "type": "mc",
+          "q": "Por que um nó de WSN costuma calcular a média das leituras de seus filhos antes de transmitir?",
+          "options": [
+            "Porque o processador do nó é ocioso e precisa ser usado",
+            "Porque transmitir por rádio gasta muito mais energia que calcular, e agregar reduz o volume transmitido",
+            "Porque a estação-base não sabe calcular médias",
+            "Porque a agregação aumenta a precisão das medições"
+          ],
+          "answer": 1,
+          "why": "O rádio é o maior consumidor de energia; uma mensagem agregada no lugar de muitas leituras brutas economiza bateria e prolonga a vida da rede."
+        },
+        {
+          "type": "mc",
+          "q": "Numa rede ad-hoc de drones em movimento rápido, que só ocasionalmente trocam dados, qual tipo de roteamento tende a gerar menos tráfego de controle?",
+          "options": [
+            "Reativo (sob demanda), porque só descobre rotas quando há dados a enviar",
+            "Proativo, porque mantém tabelas sempre atualizadas",
+            "Roteamento IP estático configurado manualmente",
+            "Broadcast de todos os pacotes de dados para todos os nós"
+          ],
+          "answer": 0,
+          "why": "Com topologia mudando rápido e pouco tráfego, manter tabelas (proativo) desperdiça mensagens com rotas que expiram antes de serem usadas. Complemento (os slides não detalham): classificação da literatura de MANETs."
+        },
+        {
+          "type": "open",
+          "q": "Diferencie **Edge** e **Fog** computing e diga onde cada uma processaria os dados numa fábrica inteligente.",
+          "answer": "- **Edge (borda)**: processamento **no próprio dispositivo** ou colado nele. Na fábrica: o controlador da máquina ou a câmera inteligente que detecta, em milissegundos, uma peça defeituosa e para a esteira.\n- **Fog (névoa)**: camada **intermediária**, entre os dispositivos e a nuvem, que reúne dados de **vários** dispositivos de uma região. Na fábrica: um servidor local do galpão que agrega os dados de todas as máquinas, faz manutenção preditiva da linha e envia à nuvem só resumos.\n- **Nuvem**: histórico de todas as fábricas, relatórios gerenciais e treino de novos modelos.\n\nA ideia comum é deixar perto do dado o que precisa de **baixa latência** ou gera **muito volume**, e na nuvem o que precisa de **visão global** e muito recurso."
+        }
+      ]
+    },
+    {
+      "id": "revisao-09",
+      "title": "Tema 5: Tipos de sistemas distribuídos — questões do professor",
+      "explain": "Os slides dividem os SD em três famílias:\n1. **Computação distribuída de alto desempenho**: clusters (homogêneos, uma administração) e grids (heterogêneos, vários domínios), focados em **processamento**.\n2. **Sistemas de informação distribuídos**: integrar aplicações e bancos **heterogêneos** de uma organização (transações, middleware, SOA/microsserviços), focados em **dados e interoperabilidade**.\n3. **Sistemas pervasivos/ubíquos**: dispositivos pequenos, móveis, sensíveis ao contexto (IoT, WSN).\n\n**Rede overlay**: rede **lógica** construída por cima da rede física (IP), em que os \"enlaces\" são conexões entre aplicações. Permite rotear e localizar recursos (DHT) **sem mexer nos roteadores**. É a base de P2P, CDNs e VPNs.\n\nNos slides: Introdução a Sistemas Distribuídos, bloco 3 (Estilos arquitetônicos: Cliente-Servidor, P2P e Híbrido), bloco 6 (Tipos de SD, Clusters e Grids), bloco 9 (Sistemas de informação distribuídos) e bloco 12 (Pervasivos: descoberta de serviços); IoT, Fog e Edge, bloco 15 (Paradigmas de comunicação entre objetos) e bloco 17 (AMQP e CoAP) e bloco 18 (Publish/Subscribe e MQTT).",
+      "trap": "- Grid e SOA **ambos** lidam com heterogeneidade, mas com objetivos diferentes: grid compartilha **capacidade de processamento**; SOA integra **dados e funcionalidades de negócio**.\n- Overlay **não** altera o roteamento IP: ela roda **sobre** ele, na camada de aplicação.\n- \"Sensível ao contexto\" é o **sistema** se adaptar ao usuário e ao ambiente (localização, hora, atividade), não o usuário se adaptar ao sistema.",
+      "check": [
+        {
+          "type": "open",
+          "q": "**Questão 5.1.** Compare a arquitetura e os objetivos de um Grid Computacional com os de um Sistema de Informações Distribuídas baseado em Arquitetura Orientada a Serviços (SOA) ou microsserviços. Aborde na sua resposta como cada modelo lida com a autonomia administrativa dos nós participantes e com a integração de dados em ambientes heterogêneos.",
+          "answer": "**Objetivo.**\n- **Grid**: agregar **capacidade computacional e armazenamento** de várias instituições para resolver problemas grandes (científicos), formando uma \"organização virtual\". Foco em **processamento**.\n- **SOA/microsserviços**: integrar **aplicações e dados de negócio** (inclusive legados) expondo funcionalidades como **serviços** com interfaces bem definidas. Foco em **interoperabilidade** e evolução do sistema.\n\n**Arquitetura.**\n- Grid: camadas de **middleware** (ex.: Globus) para autenticação única, descoberta de recursos, escalonamento de jobs e transferência de dados; os recursos são máquinas e clusters espalhados.\n- SOA: serviços independentes que se comunicam por contratos padronizados (HTTP/REST, mensagens via MOM, antigamente SOAP/barramento ESB); microsserviços levam isso ao extremo, com serviços pequenos, cada um com **seu banco**, implantados de forma independente.\n\n**Autonomia administrativa.**\n- Grid: os nós pertencem a **domínios diferentes**, cada instituição mantém suas políticas e decide quanto e quando cede; o middleware negocia com essas políticas (certificados, cotas). A autonomia é **forte** e é o principal desafio.\n- SOA: os serviços geralmente pertencem a **uma organização** (ou parceiros), e a autonomia é de **times e implantação**: cada serviço evolui sozinho, desde que respeite o contrato.\n\n**Heterogeneidade e integração de dados.**\n- Grid: lida com heterogeneidade de **hardware, SO e rede**; os dados são em geral arquivos de entrada/saída de jobs, movidos entre sites.\n- SOA: lida com heterogeneidade de **tecnologias, formatos e bancos**; a integração é feita por **interfaces padronizadas** e formatos comuns (XML/JSON), e as transações entre serviços usam mensagens e compensação em vez de um banco central."
+        },
+        {
+          "type": "open",
+          "q": "**Questão 5.2.** Discorra sobre os principais desafios arquiteturais impostos pela sensibilidade ao contexto (adaptação automática ao usuário e ao ambiente) e pela restrição de recursos energéticos e computacionais nos dispositivos de IoT. Explique de que maneira os protocolos leves de comunicação e a descoberta dinâmica de serviços contribuem para manter a estabilidade e a funcionalidade desses sistemas em ambientes altamente dinâmicos.",
+          "answer": "**Sensibilidade ao contexto.** O sistema precisa **perceber** o contexto (localização, hora, presença, atividade, condições do ambiente) por meio de sensores e **adaptar** seu comportamento sem intervenção explícita. Desafios:\n- coletar e **interpretar** dados de sensores imprecisos e heterogêneos (inferir \"a pessoa está dormindo\" a partir de leituras cruas);\n- reagir rápido, com dados que mudam o tempo todo;\n- tratar contexto **incompleto ou errado** sem tomar ações absurdas;\n- preservar a **privacidade**, já que contexto é informação pessoal.\n\n**Restrição de recursos.** Dispositivos IoT têm bateria pequena, pouca memória e CPU modesta. Isso impede rodar pilhas de protocolos pesadas, criptografia cara ou processamento complexo no aparelho, e obriga a manter o rádio desligado a maior parte do tempo (o que gera **desconexões** frequentes).\n\n**Protocolos leves.** Protocolos como **MQTT** (publish/subscribe sobre TCP, cabeçalho mínimo, broker intermediário), **CoAP** (estilo REST sobre UDP, mensagens pequenas) e **6LoWPAN** (IPv6 comprimido para redes de baixa potência) reduzem bytes transmitidos e processamento, economizando energia. O modelo publish/subscribe com broker ainda **desacopla** os dispositivos: quem publica não precisa que o assinante esteja acordado.\n\n**Descoberta dinâmica de serviços.** Como dispositivos entram, saem e mudam de lugar, não dá para configurar endereços fixos. Com descoberta dinâmica (anúncio e busca de serviços na rede local, diretórios/registro), um novo sensor **se anuncia** e passa a ser usado automaticamente; quando um some, os clientes **procuram outro** que ofereça o mesmo serviço. Isso dá **autoconfiguração** e mantém o sistema funcionando apesar da mobilidade e das falhas."
+        },
+        {
+          "type": "open",
+          "q": "**Questão 5.3.** Explique como uma rede overlay otimiza a entrega de dados em Redes de Entrega de Conteúdo (CDNs) e em aplicações de mensagem instantânea (como o WhatsApp). Destaque como essa camada lógica melhora a latência percebida pelo usuário final e a tolerância a falhas sem depender de alterações nos protocolos tradicionais da camada de rede (como o roteamento IP padrão).",
+          "answer": "**Rede overlay** é uma rede **lógica** em que os nós são processos/servidores e os enlaces são conexões entre eles (TCP/UDP), construída **por cima** da Internet. As decisões de roteamento e localização são tomadas **na camada de aplicação**, então não é preciso alterar roteadores nem o protocolo IP.\n\n**CDN.** A CDN espalha servidores de borda (*edge servers*) por muitas regiões e **replica** o conteúdo neles. Por meio de DNS ou anycast, o usuário é direcionado ao **servidor mais próximo e menos carregado**.\n- *Latência*: o conteúdo viaja poucos saltos, em vez de cruzar continentes até a origem; vídeos e páginas carregam muito mais rápido.\n- *Tolerância a falhas*: se um servidor ou uma região falha, o overlay redireciona o usuário para outra réplica; a origem também fica protegida de picos.\n- O overlay pode ainda escolher **rotas próprias** entre seus servidores, desviando de trechos congestionados que o roteamento IP padrão (que escolhe por políticas de roteamento, não por desempenho) usaria.\n\n**Mensagem instantânea.** Os clientes mantêm conexões persistentes com servidores intermediários distribuídos (a overlay da aplicação). A mensagem vai do remetente ao servidor mais próximo, é roteada pela rede de servidores do serviço até o servidor onde o destinatário está conectado, e é **armazenada** se ele estiver offline (entregue quando voltar).\n- *Latência*: conexões já abertas e servidores próximos evitam o custo de estabelecer conexão a cada mensagem.\n- *Tolerância a falhas*: se um servidor cai, o cliente reconecta em outro e as mensagens pendentes continuam guardadas e replicadas.\n\nTudo isso acontece **sem mudar o IP**: a overlay só usa a Internet como meio de transporte. Complemento (os slides não detalham): os detalhes internos de CDNs e do WhatsApp; os slides tratam overlay no contexto de P2P e DHT."
+        }
+      ]
+    },
+    {
+      "id": "revisao-10",
+      "title": "Tema 5: Tipos de sistemas distribuídos — variações",
+      "explain": "Pode vir como \"classifique este sistema\" (é cluster, grid, sistema de informação ou pervasivo?), como comparação entre P2P estruturado e não estruturado, ou pedindo para justificar o uso de overlay. Para classificar, olha o **objetivo** (processar, integrar dados, ou interagir com o ambiente) e a **administração** (uma ou várias).",
+      "check": [
+        {
+          "type": "mc",
+          "q": "Um hospital integra o sistema legado de prontuários, o laboratório e o faturamento por meio de serviços REST e uma fila de mensagens. Que tipo de SD é este?",
+          "options": [
+            "Computação em grid",
+            "Cluster de alto desempenho",
+            "Sistema de informação distribuído",
+            "Rede de sensores sem fio"
+          ],
+          "answer": 2,
+          "why": "O objetivo é integrar aplicações e dados heterogêneos de uma organização por meio de middleware: é um sistema de informação distribuído (SOA/microsserviços)."
+        },
+        {
+          "type": "mc",
+          "q": "Qual afirmação sobre redes overlay está correta?",
+          "options": [
+            "Exigem que os roteadores da Internet sejam reprogramados",
+            "São construídas na camada de aplicação, sobre a rede IP existente",
+            "Só existem em redes locais",
+            "Substituem o protocolo TCP"
+          ],
+          "answer": 1,
+          "why": "A overlay é uma rede lógica cujos enlaces são conexões entre aplicações; ela usa a Internet como transporte e não altera o roteamento IP."
+        },
+        {
+          "type": "open",
+          "q": "Diferencie P2P **estruturado** e **não estruturado** quanto à forma de localizar um recurso.",
+          "answer": "- **Não estruturado**: os peers se conectam de forma aleatória, sem regra sobre quem guarda o quê. Para achar um recurso, a busca é feita por **inundação** (pergunta aos vizinhos, que perguntam aos seus) ou passeio aleatório. É simples e tolera bem a entrada e saída de nós, mas a busca gera muito tráfego e não garante achar itens raros.\n- **Estruturado**: a overlay segue uma topologia definida, em geral uma **DHT** (tabela hash distribuída): cada recurso tem uma chave, e a chave determina **qual peer** é responsável por ela. A busca segue a estrutura e chega ao responsável em **O(log N)** saltos, com garantia de encontrar. O custo é manter a estrutura quando nós entram e saem.\n\nOs slides citam a estrutura de overlay com DHT (ex.: Cassandra) e a versão hierárquica com super peers, que fica entre os dois: peers comuns se ligam a super peers, que indexam o conteúdo."
+        }
+      ]
+    },
+    {
+      "id": "revisao-11",
+      "title": "Tema 6: Aspectos da comunicação — questões do professor",
+      "explain": "Este tema cobra **como** os processos conversam: os dois eixos da comunicação (**persistente × transiente** e **síncrona × assíncrona**), a **invocação remota** (RPC em C com rpcgen, Java RMI) comparada ao **MPI**, as **semânticas de falha** (talvez, pelo menos uma vez, no máximo uma vez) e o problema da **ordem dos eventos** sem relógio global (Lamport e relógios vetoriais).\n\nA linha que une tudo: numa rede, mensagens se perdem, atrasam e chegam fora de ordem. Cada mecanismo do tema é uma resposta a um desses problemas.\n\nNos slides: Introdução a Sistemas Distribuídos, bloco 14 (Tipos de comunicação e semânticas de entrega), bloco 15 (Unicast, broadcast, multicast e métodos de sincronização (RPC)), bloco 16 (Exemplo de RPC em Python, RMI e Garbage Collection), bloco 10 (Message-Oriented Middleware (MOM)) e bloco 19 (Operações MPI); Programação MPI, blocos 3 e 7; Algoritmos Distribuídos II, bloco 2 (relógio lógico no Ricart & Agrawala).",
+      "trap": "- **Assíncrono não é o mesmo que persistente.** Um UDP é transiente e assíncrono; uma fila é persistente e assíncrona. Os eixos são independentes.\n- **No máximo uma vez não é exatamente uma vez.** Exatamente uma vez exige, além de filtrar duplicatas, garantir que a requisição chegue; na prática se combina retransmissão com idempotência ou deduplicação.\n- **Relógio de Lamport não detecta concorrência:** C(a) < C(b) **não** implica a → b. Só a volta vale (a → b implica C(a) < C(b)).\n- RPC esconde a rede, mas **não** esconde as falhas: chamada remota pode falhar de jeitos que a chamada local não falha.",
+      "check": [
+        {
+          "type": "open",
+          "q": "**Questão 6.1.** Explique as diferenças operacionais entre a comunicação transiente síncrona e a comunicação persistente assíncrona (exemplificada por filas de mensagens e middlewares orientados a mensagens - MOM). Indique em quais cenários de aplicação cada modelo é mais adequado e como a persistência influencia a recuperação de falhas quando o receptor está temporariamente indisponível.",
+          "answer": "**Transiente síncrona.** A mensagem só existe enquanto emissor e receptor estão ativos: o middleware não a armazena. O emissor **bloqueia** até ter confirmação (do recebimento ou da resposta, como no RPC). Se o receptor estiver fora do ar, a mensagem **se perde** e o emissor recebe erro ou timeout. Há **acoplamento temporal**: os dois precisam estar vivos ao mesmo tempo.\n\n**Persistente assíncrona.** O emissor entrega a mensagem ao middleware (fila, broker MOM como RabbitMQ ou Kafka) e **continua** o trabalho sem esperar. O middleware **armazena** a mensagem até o receptor consumi-la, mesmo que isso leve horas. Emissor e receptor ficam **desacoplados no tempo**.\n\n**Cenários.**\n- Transiente síncrona: interações em que a resposta é necessária para prosseguir e o dado perde valor rápido: consulta de saldo, chamada RPC/REST interativa, streaming de voz/vídeo (aqui transiente e sem bloqueio), controle em tempo real.\n- Persistente assíncrona: tarefas que **não podem se perder** e toleram atraso: pedidos de compra, e-mail, notificações, integração entre sistemas legados, processamento em lote, absorção de picos.\n\n**Recuperação de falhas.** Com persistência, a indisponibilidade temporária do receptor **não** vira perda: a mensagem espera na fila e é entregue quando ele volta (e o broker pode reentregar se o consumidor cair antes de confirmar, o que pede consumidor idempotente). No modelo transiente, a recuperação fica com a aplicação: o emissor precisa detectar a falha (timeout), retransmitir e lidar com duplicatas, ou desistir."
+        },
+        {
+          "type": "open",
+          "q": "**Questão 6.2.** Compare o funcionamento do RPC tradicional em C com o MPI, destacando as diferenças na representação de dados e na passagem de parâmetros. Além disso, analise as semânticas de falha na invocação remota (como pelo menos uma vez, no máximo uma vez e talvez) diante da perda de pacotes de requisição ou de resposta.",
+          "answer": "**RPC em C (Sun RPC / rpcgen).** O programador descreve a interface num arquivo `.x`; o **rpcgen** gera o **stub do cliente** e o **esqueleto do servidor**. O stub faz o **marshalling**: converte os parâmetros para uma representação **canônica e independente de máquina (XDR)**, envia, espera a resposta e desempacota. A passagem é **por valor** (cópia): ponteiros não fazem sentido em outro espaço de endereçamento, então estruturas apontadas são copiadas inteiras (copy/restore). O modelo é **cliente-servidor, síncrono**: parece uma chamada de função local.\n\n**MPI.** Não há chamada de procedimento: é **troca explícita de mensagens** entre processos de um mesmo programa (SPMD, cada um com seu **rank**). O programador chama `MPI_Send`/`MPI_Recv` informando **buffer, contagem e tipo MPI** (`MPI_INT`, `MPI_DOUBLE`, tipos derivados). A representação é dada pelos **tipos MPI**, e a biblioteca converte se as máquinas forem heterogêneas. Não há stub gerado nem resposta implícita; há envio bloqueante e não bloqueante e operações coletivas. Foco: desempenho em clusters.\n\n**Semânticas de falha.**\n- **Talvez**: não há retransmissão. Perdeu a requisição ou a resposta, o cliente não sabe se executou.\n- **Pelo menos uma vez**: o cliente **retransmite** até receber resposta. Se a perdida foi a **resposta**, o servidor executa **de novo**: só é segura para operações **idempotentes**.\n- **No máximo uma vez**: retransmite, mas o servidor **filtra duplicatas** (identificador da requisição) e guarda a resposta para reenviar sem reexecutar. Se a perda for da requisição, a retransmissão resolve; se for da resposta, o histórico resolve."
+        },
+        {
+          "type": "open",
+          "q": "**Questão 6.3.** Explique o conceito de relação \"aconteceu antes\" proposto por Leslie Lamport e como os relógios lógicos escalares de Lamport ordenam eventos distribuídos. Em seguida, aponte a principal limitação dos relógios escalares e demonstre como os Relógios Vetoriais superam essa deficiência ao permitir a detecção precisa de causalidade e concorrência entre eventos.",
+          "answer": "**Aconteceu antes (a → b).** Vale se: (1) a e b estão no **mesmo processo** e a ocorre antes de b; (2) a é o **envio** de uma mensagem e b é o seu **recebimento**; (3) por **transitividade**. Se nem a → b nem b → a, os eventos são **concorrentes** (a ∥ b). A ideia: só importa a ordem que pode ter causado algo, não o tempo físico.\n\n**Relógio escalar de Lamport.** Cada processo mantém um contador L:\n- antes de cada evento local ou envio: L = L + 1;\n- a mensagem leva o valor de L;\n- ao receber uma mensagem com t: L = max(L, t) + 1.\nAssim, **a → b implica L(a) < L(b)**. Desempatando por id do processo, obtém-se uma **ordem total** usada, por exemplo, no Ricart & Agrawala.\n\n**Limitação.** A recíproca é falsa: **L(a) < L(b) não implica a → b**. Olhando só os números, não dá para saber se dois eventos são causais ou concorrentes.\n\nComplemento (os slides não detalham): **relógio vetorial.** Com N processos, cada um guarda um vetor V[1..N]. Evento local: V[i]++. Envio: incrementa e anexa V. Recebimento: V[j] = max(V[j], W[j]) para todo j, depois V[i]++. Comparação: V(a) ≤ V(b) se todo componente é ≤; **a → b se e só se V(a) ≤ V(b) e V(a) ≠ V(b)**. Se nenhum dos dois é ≤ o outro, os eventos são **concorrentes**.\n\nExemplo: V(a) = (2,0,0) e V(b) = (1,1,0): nem (2,0,0) ≤ (1,1,0) nem o contrário, logo a ∥ b. Lamport poderia ter dado L(a)=2, L(b)=2 ou qualquer ordem, sem revelar isso."
+        }
+      ]
+    },
+    {
+      "id": "revisao-12",
+      "title": "Tema 6: Aspectos da comunicação — variações",
+      "explain": "O professor pode trocar o par cobrado (transiente assíncrona, persistente síncrona), pedir uma conta de relógio de Lamport ou vetorial num diagrama, ou perguntar qual semântica de falha serve para uma operação concreta (saque, leitura de saldo). Treina reconhecer o eixo antes de responder.",
+      "check": [
+        {
+          "type": "mc",
+          "q": "P1 tem relógio de Lamport 5 e envia m a P2, cujo relógio está em 2. Ao receber m, P2 marca o evento de recebimento com:",
+          "options": [
+            "3",
+            "5",
+            "6",
+            "7"
+          ],
+          "answer": 2,
+          "why": "A mensagem leva t = 5 (o envio já incrementou). No recebimento, L = max(2, 5) + 1 = 6."
+        },
+        {
+          "type": "mc",
+          "q": "Dois eventos têm vetores V(a) = (3,1,0) e V(b) = (2,2,0). O que se conclui?",
+          "options": [
+            "a → b",
+            "b → a",
+            "a e b são concorrentes",
+            "Não dá para concluir nada com vetores"
+          ],
+          "answer": 2,
+          "why": "a tem componente 1 maior (3 > 2) e b tem componente 2 maior (2 > 1). Nenhum vetor é ≤ ao outro em todas as posições, então os eventos são concorrentes."
+        },
+        {
+          "type": "open",
+          "q": "Um serviço de saque bancário é chamado por RPC com semântica **pelo menos uma vez**. Explique o risco e proponha como chegar ao efeito de **exatamente uma vez**.",
+          "answer": "Com pelo menos uma vez, o cliente retransmite até receber resposta. Se a **resposta** do primeiro saque se perder, o servidor recebe a retransmissão e **debita de novo**: saque não é idempotente. Para chegar ao efeito de exatamente uma vez: o cliente gera um **identificador único** por requisição e o reutiliza nas retransmissões; o servidor guarda (de forma persistente) os ids já executados com a resposta. Requisição repetida devolve a resposta guardada sem reexecutar (isso é no máximo uma vez), e a retransmissão do cliente garante que ela chega (pelo menos uma vez). As duas juntas dão o efeito de exatamente uma vez."
+        },
+        {
+          "type": "open",
+          "q": "Dê um exemplo de comunicação **transiente assíncrona** e um de **persistente síncrona**, explicando por que cada um cai naquela combinação.",
+          "answer": "**Transiente assíncrona**: envio de datagrama UDP (ou `MPI_Isend` sem buffer persistente): o emissor não espera, e se o receptor não estiver pronto a mensagem se perde, porque ninguém a armazena. **Persistente síncrona**: o emissor entrega a mensagem a um servidor de filas e **bloqueia até o broker confirmar que a armazenou** (por exemplo, publisher confirms no RabbitMQ ou `acks=all` no Kafka). A mensagem sobrevive à ausência do receptor (persistente), mas o emissor esperou uma confirmação (síncrona, no sentido de sincronizar com o armazenamento)."
+        }
+      ]
+    },
+    {
+      "id": "revisao-13",
+      "title": "Tema 7: Algoritmos paralelos e concorrentes — questões do professor",
+      "explain": "Três problemas clássicos de coordenação sem visão global: **eleição de líder** (Valentão/Bully e Anel), **consistência de réplicas** (estrita, sequencial, eventual, e o trade-off com disponibilidade) e **controle de concorrência** (pessimista com bloqueios × otimista com validação/timestamps), que existe para garantir o **I** de ACID.\n\nAtenção à nomenclatura: nos slides, a eleição em anel do **LCR** é chamada de versão \"Valentão\" (o maior UID vence). O **Bully clássico** (Garcia-Molina) é outro algoritmo: não usa anel, o processo manda ELEIÇÃO para os de id maior. Na prova, deixa claro qual tu está descrevendo.\n\nNos slides: Algoritmos Distribuídos I, bloco 3 (Eleição de líder em anel: o problema e as regras do jogo), bloco 4 (LCR (Valentão) síncrono em anel) e bloco 8 (Rede assíncrona e LCR assíncrono); Introdução a Sistemas Distribuídos, bloco 9 (Request/Reply e Transações) e bloco 23 (Multicast confiável, ordenação e gerência de grupo).",
+      "trap": "- **Bully clássico × LCR \"Valentão\" dos slides**: no Bully o pior caso é O(n²) mensagens; no LCR em anel também é O(n²), mas pelo motivo de cada UID percorrer o anel.\n- **Consistência estrita** é teórica (exige relógio global absoluto); não confunde com sequencial, que só exige **uma** ordem igual para todos, respeitando a ordem de cada processo.\n- **Eventual não é \"sem consistência\"**: sem novas escritas, as réplicas convergem.\n- Otimista **não** evita conflito: detecta na validação e **aborta/refaz**.",
+      "check": [
+        {
+          "type": "open",
+          "q": "**Questão 7.1.** Descreva o funcionamento detalhado do algoritmo de eleição do Valentão e do algoritmo em Anel, comparando a complexidade de mensagens trocadas no pior caso e o comportamento de ambos quando múltiplos nós detectam a falha do líder simultaneamente. Explique também por que a garantia de que apenas um líder seja eleito é crucial para evitar inconsistências em serviços replicados.",
+          "answer": "**Valentão (Bully, Garcia-Molina).** Cada processo tem id único e todos se conhecem. Quem detecta a falha do líder envia **ELEIÇÃO** a todos com id **maior**. Se ninguém responde (timeout), ele vence e manda **COORDENADOR** a todos. Se algum maior responde **OK**, o detector para e esse maior inicia a própria eleição. No fim, o **maior id vivo** vence. Pior caso: o menor id detecta → **O(n²)** mensagens.\n\n**Anel (como o LCR dos slides, chamado lá de \"Valentão\").** Processos num anel lógico; cada um manda seu UID ao vizinho. Ao receber um UID: se for **maior** que o seu, repassa; se for **menor**, descarta; se for o **seu próprio**, ele é o líder (seu UID deu a volta) e anuncia. Pior caso (UIDs em ordem decrescente no sentido da mensagem): **O(n²)**; há variantes O(n log n) (HS).\n\n**Detecções simultâneas.** No Bully, várias eleições correm em paralelo, mas todas convergem para o mesmo maior id; só aumenta o número de mensagens. No anel, várias mensagens circulam, as menores são descartadas e só o maior UID completa a volta: também um líder só.\n\n**Por que um único líder.** O líder costuma ordenar escritas, conceder bloqueios ou gerar o token. Dois líderes (**split-brain**) aceitariam escritas conflitantes em réplicas diferentes, dariam o mesmo recurso a dois processos ou gerariam dois tokens: as réplicas divergem e a exclusão mútua quebra."
+        },
+        {
+          "type": "open",
+          "q": "**Questão 7.2.** Diferencie os modelos de consistência centrados em dados, especificamente a Consistência Estrita, a Consistência Sequencial e a Consistência Eventual. Discuta os trade-offs envolvidos na escolha entre consistência forte e eventual, relacionando essa decisão em cenários de falha na comunicação entre datacenters.",
+          "answer": "Complemento (os slides não detalham): modelos de consistência vêm de Tanenbaum, cap. 7.\n\n- **Estrita**: toda leitura devolve o valor da **escrita mais recente no tempo absoluto**. Exige relógio global perfeito e propagação instantânea: é um ideal teórico, impossível num SD real.\n- **Sequencial**: o resultado é como se todas as operações de todos os processos fossem executadas **numa única ordem**, igual para todos, respeitando a ordem do programa de cada processo. Não precisa ser a ordem do tempo real. Implementação típica: **difusão atômica** (todas as réplicas aplicam as escritas na mesma ordem).\n- **Eventual**: se não houver novas escritas, **todas as réplicas acabam convergindo** para o mesmo valor. Entre uma escrita e a convergência, leituras podem devolver valores antigos.\n\n**Trade-off.** Consistência forte exige coordenação entre réplicas a cada escrita (consenso, quórum, ordem total): **mais latência** e dependência da rede. Eventual responde localmente: **baixa latência e alta disponibilidade**, ao custo de leituras desatualizadas e conflitos a resolver (último a escrever vence, merge).\n\n**Falha entre datacenters (teorema CAP).** Se o link entre dois datacenters cai (**partição**), o sistema tem de escolher: manter **consistência** recusando escritas (ou leituras) no lado que não alcança o quórum, perdendo **disponibilidade**; ou continuar **disponível** aceitando escritas nos dois lados, e reconciliar depois (eventual). Banco/estoque crítico tende a forte; carrinho, feed e contadores de likes, a eventual."
+        },
+        {
+          "type": "open",
+          "q": "**Questão 7.3.** Explique o que é a propriedade de isolação em transações concorrentes e descreva a diferença conceitual básica entre o funcionamento de uma abordagem pessimista (que presume que conflitos vão ocorrer) e uma abordagem otimista (que presume que conflitos são raros).",
+          "answer": "**Isolação** (o I de ACID): transações concorrentes não enxergam os efeitos intermediários umas das outras; o resultado final é o mesmo de **alguma execução em série** delas (**serializabilidade**). Sem isso surgem atualização perdida, leitura suja e leitura não repetível.\n\nComplemento (os slides não detalham as duas famílias):\n\n**Pessimista (bloqueios).** Parte do princípio de que conflitos vão ocorrer, então **impede** que aconteçam: antes de ler ou escrever um item, a transação obtém um **bloqueio** (compartilhado para leitura, exclusivo para escrita). Com **2PL** (bloqueio em duas fases: só adquire, depois só libera) garante-se serializabilidade. Custo: espera, menos paralelismo e risco de **deadlock**.\n\n**Otimista (validação / timestamps).** Parte do princípio de que conflitos são raros: a transação executa **sem bloquear**, sobre cópias locais, e só no **commit** passa por uma **validação**: houve conflito com quem já confirmou? Se não, grava; se sim, **aborta e reinicia**. Na variante por **timestamp**, cada transação recebe um carimbo e operações fora da ordem dos carimbos são rejeitadas. Custo: trabalho desperdiçado quando conflitos são frequentes.\n\nResumo: pessimista paga **antes** (espera), otimista paga **depois** (refazer). Muita contenção → pessimista; pouca → otimista."
+        }
+      ]
+    },
+    {
+      "id": "revisao-14",
+      "title": "Tema 7: Algoritmos paralelos e concorrentes — variações",
+      "explain": "Variações prováveis: simular a eleição num anel com UIDs dados, perguntar quantas mensagens o Bully gasta no pior e no melhor caso, escolher o modelo de consistência para um sistema concreto ou classificar um protocolo como pessimista ou otimista.",
+      "check": [
+        {
+          "type": "mc",
+          "q": "No Bully clássico com processos 1 a 5, o líder 5 falha e o processo 2 detecta. Quem será o novo líder?",
+          "options": [
+            "2, porque detectou primeiro",
+            "4, o maior id vivo",
+            "3, o vizinho de 2",
+            "Nenhum: precisa de intervenção manual"
+          ],
+          "answer": 1,
+          "why": "2 manda ELEIÇÃO a 3, 4 e 5. 3 e 4 respondem OK e iniciam as próprias eleições; 4 não recebe resposta de ninguém maior vivo e anuncia COORDENADOR. Sempre vence o maior id vivo."
+        },
+        {
+          "type": "open",
+          "q": "Num anel com UIDs 3 → 7 → 2 → 9 → 5 (e de volta a 3), simula o LCR: quais UIDs são descartados e quem é eleito?",
+          "answer": "Cada nó envia seu UID ao vizinho. 3 chega a 7 (menor, descarta). 7 chega a 2 (maior, repassa) e depois a 9 (descarta). 2 chega a 9 (descarta). 9 chega a 5 (repassa), 3 (repassa), 7 (repassa), 2 (repassa) e volta a 9: é o próprio UID, então **9 é eleito** e anuncia. 5 chega a 3 (repassa) e a 7 (descarta). Só o maior UID completa a volta."
+        },
+        {
+          "type": "mc",
+          "q": "Uma rede social mostra o número de curtidas; durante alguns segundos usuários em países diferentes veem números distintos. Que modelo de consistência isso caracteriza?",
+          "options": [
+            "Estrita",
+            "Sequencial",
+            "Eventual",
+            "Linearizável"
+          ],
+          "answer": 2,
+          "why": "As réplicas divergem por um tempo e convergem quando as atualizações se propagam: consistência eventual, escolhida por latência e disponibilidade."
+        },
+        {
+          "type": "open",
+          "q": "Por que a **difusão atômica** (atomic broadcast) é suficiente para manter réplicas em consistência sequencial?",
+          "answer": "A difusão atômica garante que **toda** réplica recebe **todas** as atualizações (confiabilidade) e **na mesma ordem total**. Se as réplicas são determinísticas e partem do mesmo estado, aplicar a mesma sequência de operações leva todas ao mesmo estado: isso é exatamente uma única ordem global vista por todos, a definição de consistência sequencial (replicação por máquina de estados)."
+        }
+      ]
+    },
+    {
+      "id": "revisao-15",
+      "title": "Tema 8: Problemas da concorrência — questões do professor",
+      "explain": "Os três problemas que a concorrência traz e como minimizá-los: **deadlock** (as 4 condições, prevenção quebrando uma delas e detecção por grafo de espera), **exclusão mútua distribuída** (centralizada, Ricart & Agrawala, token em anel) e **atomicidade de transações distribuídas** com o **2PC**.\n\nNos slides: Algoritmos Distribuídos I, bloco 5 (Exclusão mútua distribuída e o token em anel), bloco 14 (requisitos e famílias de solução), bloco 15 (Ricart & Agrawala), bloco 17 a 19 (Deadlock: conceito, detecção e prevenção); Algoritmos Distribuídos II, blocos 1 a 3 (Ricart & Agrawala), 5 a 9 (deadlock: grafo, métodos e prevenção); Introdução a Sistemas Distribuídos, bloco 9 (Transações: a ideia de coordenador, participantes e votação).",
+      "trap": "- As 4 condições são **necessárias**, não suficientes (sem recurso de instância única, ciclo no grafo não garante deadlock).\n- Ricart & Agrawala: **2(N−1)** mensagens por entrada (N−1 pedidos + N−1 respostas); a saída não manda mensagem extra, só libera as respostas adiadas.\n- Ricart & Agrawala tem **N pontos de falha**, pior que o centralizado (1 ponto).\n- 2PC bloqueia quando o participante **já votou SIM** e o coordenador some: ele não pode decidir sozinho nem abortar.",
+      "check": [
+        {
+          "type": "open",
+          "q": "**Questão 8.1.** Cite as quatro condições necessárias para a ocorrência de um deadlock e explique como a quebra de uma delas pode prevenir o problema. Em seguida, descreva como funcionam os algoritmos distribuídos de detecção de deadlocks baseados em grafos e o problema dos \"deadlocks fantasmas\" causados por atrasos nas mensagens de rede e sua implicação com a semântica pelo menos uma vez.",
+          "answer": "**Condições (Coffman)**, todas necessárias ao mesmo tempo:\n1. **Exclusão mútua**: recurso usado por um processo de cada vez.\n2. **Ocupação e espera**: o processo segura recursos enquanto espera outros.\n3. **Não preempção**: recurso não pode ser tomado à força.\n4. **Espera circular**: ciclo P1 espera P2 … espera P1.\n\n**Prevenção**: basta garantir que **uma** não ocorra. Ex.: pedir todos os recursos de uma vez (quebra ocupação e espera); **ordenar globalmente os recursos** e só pedir em ordem crescente (quebra espera circular, a mais usada); permitir preempção quando o recurso pode ser salvo e restaurado.\n\n**Detecção por grafo.** Monta-se o **grafo de espera** (aresta Pi → Pj se Pi espera recurso de Pj); **ciclo = deadlock** (recursos de instância única). Num SD, cada nó só conhece seu grafo local. Abordagens: **centralizada** (um coordenador junta os grafos locais e procura ciclos), **hierárquica** ou **distribuída** (Chandy-Misra-Haas: o processo bloqueado envia uma **sonda** pelas arestas; se a sonda volta a ele, há ciclo).\n\nComplemento (os slides não detalham): **deadlock fantasma.** Como os grafos locais chegam ao coordenador com atrasos diferentes, ele pode montar um grafo que **nunca existiu**: ex. P1 liberou R e depois pediu S, mas a mensagem de liberação chega depois da de pedido, e o coordenador vê um ciclo falso e **aborta um processo à toa**. Com semântica **pelo menos uma vez**, mensagens retransmitidas podem chegar **duplicadas ou fora de ordem**, reinserindo arestas já removidas: piora o problema. Solução: carimbar as mensagens com **relógios lógicos** e descartar duplicatas, para o coordenador montar um retrato consistente."
+        },
+        {
+          "type": "open",
+          "q": "**Questão 8.2.** Compare três abordagens clássicas para exclusão mútua distribuída: a abordagem centralizada (baseada em coordenador), o algoritmo distribuído de Ricart-Agrawala e o algoritmo baseado em passagem de ficha (Token Ring). Avalie cada algoritmo quanto ao número de mensagens necessárias por entrada e saída da região crítica, à latência de sincronização e à vulnerabilidade a falhas de nós.",
+          "answer": "**Centralizada.** Um coordenador concede a permissão: PEDIDO → CONCEDIDO → LIBERAÇÃO.\n- Mensagens por entrada+saída: **3**.\n- Latência para entrar: **2 mensagens** (ida e volta).\n- Falhas: o coordenador é **ponto único de falha** e gargalo; um cliente bloqueado não distingue coordenador morto de permissão negada.\n\n**Ricart & Agrawala.** Quem quer entrar manda pedido com **timestamp de Lamport** a todos; entra quando recebe **OK de todos**. Quem está na RC ou tem pedido mais antigo **adia** a resposta e a envia ao sair.\n- Mensagens: **2(N−1)** (N−1 pedidos + N−1 respostas).\n- Latência: **2 mensagens** (pedido e resposta, em paralelo a todos).\n- Falhas: **N pontos de falha**: qualquer processo que caia deixa de responder e bloqueia todos (precisa de detecção de falha).\n\n**Token em anel.** Um **token** circula no anel lógico; só quem o segura entra na RC.\n- Mensagens: de **1 a ∞** por entrada (o token circula mesmo sem ninguém querer).\n- Latência: de **0** (token já está ali) a **N−1** mensagens (esperar dar a volta).\n- Falhas: **perda do token** (precisa detectar e regenerar, com eleição para não gerar dois) e queda de nó quebra o anel (reconfigurar).\n\nConclusão: a centralizada é a mais barata e simples; Ricart & Agrawala elimina o coordenador mas é a mais frágil; o token é justo (sem inanição) mas gasta mensagens ociosas."
+        },
+        {
+          "type": "open",
+          "q": "**Questão 8.3.** Explique as fases de votação e de decisão do protocolo 2PC e demonstre por que ele é considerado um protocolo bloqueante em caso de falha do coordenador em momentos críticos. Por fim, explique brevemente o papel das duas fases do protocolo 2PC (Preparação e Efetivação) para alcançar o consenso global.",
+          "answer": "**Fase 1: votação (preparação).** O coordenador envia **PREPARE** a todos os participantes. Cada um verifica se pode efetivar, grava o necessário em log estável (para poder efetivar mesmo após cair) e responde **SIM** (fica **pronto**) ou **NÃO** (aborta localmente).\n\n**Fase 2: decisão (efetivação).** Se **todos** votaram SIM, o coordenador grava COMMIT no log e envia **COMMIT**; se **algum** votou NÃO ou não respondeu a tempo, envia **ABORT**. Os participantes aplicam e confirmam (ACK).\n\n**Por que é bloqueante.** O momento crítico: o participante **votou SIM** e o coordenador **cai antes de mandar a decisão**. O participante não pode abortar sozinho (talvez o coordenador tenha decidido COMMIT e outro participante já efetivou), nem efetivar sozinho (talvez alguém tenha votado NÃO). Ele fica **no estado incerto, segurando os bloqueios** sobre os dados, até o coordenador voltar. Consultar outros participantes só ajuda se algum souber a decisão; se todos estiverem incertos, todos esperam.\n\n**Papel das fases no consenso.** A preparação garante que **todos são capazes** de efetivar e coleta a **unanimidade**; a efetivação **difunde uma decisão única** que todos aplicam. Juntas dão a atomicidade: ou todos efetivam, ou todos abortam. (O 3PC acrescenta uma fase pré-commit para reduzir o bloqueio, sob hipóteses de rede síncrona.)"
+        }
+      ]
+    },
+    {
+      "id": "revisao-16",
+      "title": "Tema 8: Problemas da concorrência — variações",
+      "explain": "O professor pode dar um grafo de espera e pedir para identificar o deadlock, perguntar qual condição uma política quebra, pedir a contagem de mensagens de um algoritmo de exclusão mútua para N dado ou o que acontece no 2PC quando um participante (e não o coordenador) falha.",
+      "check": [
+        {
+          "type": "mc",
+          "q": "Um sistema numera todos os recursos e obriga cada processo a pedi-los em ordem crescente. Qual condição de deadlock isso quebra?",
+          "options": [
+            "Exclusão mútua",
+            "Ocupação e espera",
+            "Não preempção",
+            "Espera circular"
+          ],
+          "answer": 3,
+          "why": "Com pedidos sempre em ordem crescente, nenhum processo espera por recurso de número menor do que um que já segura, então não se forma ciclo."
+        },
+        {
+          "type": "mc",
+          "q": "Com Ricart & Agrawala e N = 6 processos, quantas mensagens são trocadas para um processo entrar e sair da região crítica?",
+          "options": [
+            "3",
+            "6",
+            "10",
+            "12"
+          ],
+          "answer": 2,
+          "why": "2(N−1) = 2 × 5 = 10: 5 pedidos e 5 respostas. A saída não gera mensagem extra."
+        },
+        {
+          "type": "open",
+          "q": "No 2PC, o que acontece se um **participante** cai antes de votar? E se cai depois de votar SIM?",
+          "answer": "**Antes de votar**: o coordenador não recebe o voto, espera até o timeout e decide **ABORT** (falta de voto conta como NÃO). Não há bloqueio. **Depois de votar SIM**: a decisão já pode ter sido COMMIT. Ao voltar, o participante lê no log que estava **pronto** e precisa perguntar a decisão ao coordenador (ou a outro participante), aplicando-a. Ele não pode decidir sozinho, mas o resto do sistema segue normalmente."
+        },
+        {
+          "type": "open",
+          "q": "Por que, nas transações distribuídas modernas, muitas vezes se troca o 2PC por **sagas** (transações locais + compensação)?",
+          "answer": "Complemento (os slides não detalham): o 2PC segura **bloqueios em todos os nós** durante as duas fases e **bloqueia** se o coordenador falha: isso não escala bem entre serviços independentes ou datacenters. A **saga** quebra a operação em **transações locais** confirmadas imediatamente em cada serviço; se um passo falhar, executam-se **ações de compensação** que desfazem os passos anteriores (estornar pagamento, liberar reserva). Ganha-se disponibilidade e desacoplamento; perde-se isolamento (estados intermediários ficam visíveis) e passa-se a exigir compensações e mensagens idempotentes."
+        }
+      ]
+    },
+    {
+      "id": "revisao-17",
+      "title": "Tema 9: Sistemas distribuídos modernos — questões do professor",
+      "explain": "Este tema junta a **nuvem** (IaaS, PaaS, SaaS, elasticidade, orquestração), a **borda** (Edge e Fog, processando perto da fonte) e a **inteligência na borda** (IA em dispositivos limitados, aprendizado federado, borda como filtro para Big Data).\n\nA ideia central: a nuvem dá escala e elasticidade, mas está longe; edge e fog trazem cálculo para perto do dado quando latência, banda ou privacidade pesam.\n\nNos slides: Introdução a Sistemas Distribuídos, bloco 7 (Cloud Computing: definição, virtualização, vantagens e desvantagens) e bloco 8 (Modelos de serviço (IaaS, PaaS, SaaS), tipos de cloud e comparação); IoT, Fog e Edge, bloco 5 (Cloud Computing e o lugar dela na IoT), bloco 6 (Fog e Edge Computing), bloco 24 (Inteligência, sensoriamento e Internet estendida) e bloco 25 (Gerenciamento e análise de dados); Big Data, MapReduce e Hadoop, bloco 1 (os 5 Vs).",
+      "trap": "- **Fog × Edge**: edge é **no próprio dispositivo** ou colado nele; fog é a camada **intermediária** (gateways, roteadores, mini-datacenters) entre borda e nuvem.\n- Edge **complementa** a nuvem, não a substitui: treinamento pesado e histórico continuam na nuvem.\n- Elasticidade **horizontal** = mais instâncias; **vertical** = instância maior. Vertical tem teto e costuma exigir reinício.\n- No aprendizado federado vão para o servidor os **parâmetros/gradientes**, não os dados.",
+      "check": [
+        {
+          "type": "open",
+          "q": "**Questão 9.1.** Analise as diferenças arquiteturais e de responsabilidade operacional entre os modelos IaaS, PaaS e SaaS, destacando como a elasticidade horizontal difere da vertical no suporte a picos de demanda. Explique também o papel dos orquestradores no gerenciamento automático de falhas, balanceamento de carga e escalabilidade dentro de ambientes de nuvem modernos.",
+          "answer": "**Modelos de serviço** (quanto mais alto, menos o cliente administra):\n- **IaaS**: o provedor entrega **máquinas virtuais, rede e armazenamento**. O cliente cuida de SO, patches, runtime, aplicação e dados. Ex.: AWS EC2.\n- **PaaS**: o provedor cuida também de **SO, runtime e middleware**; o cliente só implanta **código e dados**. Ex.: Google App Engine, Heroku.\n- **SaaS**: a **aplicação pronta** é do provedor; o cliente só usa e configura. Ex.: Gmail, Office 365.\n\nComplemento (os slides não detalham a diferença de elasticidade):\n- **Vertical (scale up)**: aumentar CPU/RAM da mesma instância. Simples (não muda a aplicação), mas tem **teto físico**, costuma exigir **reinício** e mantém um ponto único de falha.\n- **Horizontal (scale out)**: adicionar **mais instâncias** atrás de um balanceador. Escala quase sem teto e tolera falhas, mas exige aplicação **sem estado** (ou estado externo) e lida com consistência. Para picos, a horizontal é a regra: o autoscaling sobe instâncias quando a métrica (CPU, fila) passa de um limiar e as desliga depois.\n\nComplemento (os slides não detalham): **orquestradores** (ex.: Kubernetes) mantêm o **estado desejado** declarado (\"3 réplicas deste contêiner\"):\n- **falhas**: verificações de saúde; contêiner ou nó morto é **reiniciado ou reagendado** em outro nó;\n- **balanceamento**: um serviço com IP virtual distribui requisições entre as réplicas saudáveis;\n- **escalabilidade**: autoscaler horizontal ajusta o número de réplicas pela carga; também fazem atualização gradual (rolling update) sem parar o serviço."
+        },
+        {
+          "type": "open",
+          "q": "**Questão 9.2.** Explique o paradigma da Computação na Borda (Edge Computing) e da Computação em Névoa (Fog Computing), detalhando como eles reposicionam o processamento e o armazenamento para mais perto da fonte geradora de dados. Ilustre sua resposta com um exemplo prático (como veículos autônomos ou manufatura inteligente) onde o processamento na borda é indispensável em comparação ao processamento exclusivo na nuvem.",
+          "answer": "No modelo só-nuvem, todo dado bruto dos sensores atravessa a Internet até um datacenter distante e a decisão volta pelo mesmo caminho: **latência alta e variável**, **banda congestionada** e dependência total da conexão.\n\n**Edge Computing**: o processamento acontece **no próprio dispositivo** ou num nó colado a ele (câmera inteligente, controlador do carro, gateway da máquina). Decisões de milissegundos são tomadas ali.\n\n**Fog Computing**: uma **camada intermediária** distribuída entre a borda e a nuvem (gateways, roteadores, servidores locais, MEC na estação de celular). Agrega dados de vários dispositivos, filtra, armazena temporariamente, faz análises regionais e só envia à nuvem o resumo. A nuvem fica com armazenamento de longo prazo, treinamento de modelos e visão global.\n\n**Exemplo: veículo autônomo.** Câmeras e LIDAR geram gigabytes por segundo. Para frear diante de um pedestre, o carro precisa decidir em poucos milissegundos. Ida e volta até a nuvem leva dezenas ou centenas de ms e pode simplesmente **não existir** num túnel. Por isso a percepção e a decisão rodam **embarcadas** (edge). A fog (unidade de beira de estrada, MEC) coordena cruzamentos e trânsito da região; a nuvem recebe trechos selecionados para **retreinar** os modelos e distribuir atualizações.\n\nOutro exemplo: na manufatura, o controlador para a máquina ao detectar vibração anômala localmente, sem esperar a nuvem."
+        },
+        {
+          "type": "open",
+          "q": "**Questão 9.3.** Discorra sobre os desafios técnicos de executar modelos de Inteligência Artificial em dispositivos de borda com restrições de hardware e como técnicas como o Aprendizado Federado (Federated Learning) permitem treinar modelos colaborativos sem centralizar dados sensíveis dos usuários. Explique também como a borda atua como um filtro inteligente para os pipelines de Big Data na nuvem.",
+          "answer": "**Desafios da IA na borda.** Dispositivos têm **pouca memória, CPU fraca, bateria limitada** e às vezes nem aceleradores; modelos modernos têm milhões de parâmetros. É preciso caber e responder rápido gastando pouca energia, com hardware **heterogêneo** e conectividade intermitente para atualizar o modelo. Técnicas usadas (complemento, os slides não detalham): **quantização** (pesos em 8 bits), **poda**, **destilação** para modelos menores, e **divisão** do modelo entre borda e fog/nuvem. Normalmente só a **inferência** roda na borda; o treino pesado fica na nuvem.\n\nComplemento (os slides não detalham): **aprendizado federado.**\n1. O servidor envia o **modelo global** aos dispositivos.\n2. Cada um **treina localmente** com seus próprios dados (que **nunca saem** do aparelho).\n3. Envia só as **atualizações** (pesos ou gradientes).\n4. O servidor **agrega** (ex.: média ponderada, FedAvg) e gera um novo modelo global; repete.\nGanha-se **privacidade** e menos tráfego; os desafios são dados não idênticos entre usuários, dispositivos que somem no meio da rodada e o fato de atualizações ainda poderem vazar informação (mitigado com agregação segura e privacidade diferencial).\n\n**Borda como filtro para Big Data.** Ataca os Vs: reduz **Volume** e **Velocidade** enviando à nuvem só agregados, eventos e anomalias em vez do fluxo bruto; melhora a **Veracidade** descartando leituras ruidosas ou inválidas na origem; normaliza formatos (**Variedade**); e concentra o pipeline da nuvem no que tem **Valor**."
+        }
+      ]
+    },
+    {
+      "id": "revisao-18",
+      "title": "Tema 9: Sistemas distribuídos modernos — variações",
+      "explain": "Pode cair a classificação de um serviço em IaaS/PaaS/SaaS, a escolha entre escalar vertical ou horizontalmente para um cenário, onde colocar uma função (edge, fog ou cloud) ou o fluxo do aprendizado federado.",
+      "check": [
+        {
+          "type": "mc",
+          "q": "Uma empresa implanta só o código da sua API e o provedor cuida de SO, runtime e escala. Que modelo é esse?",
+          "options": [
+            "IaaS",
+            "PaaS",
+            "SaaS",
+            "On-premises"
+          ],
+          "answer": 1,
+          "why": "No PaaS o cliente entrega código e dados; o provedor administra infraestrutura, SO e runtime. No IaaS o cliente cuidaria do SO; no SaaS nem código ele escreveria."
+        },
+        {
+          "type": "mc",
+          "q": "Num aprendizado federado, o que os celulares enviam ao servidor a cada rodada?",
+          "options": [
+            "As fotos e textos dos usuários",
+            "As atualizações de parâmetros do modelo treinado localmente",
+            "Nada: o modelo nunca é agregado",
+            "O modelo global inteiro sem alterações"
+          ],
+          "answer": 1,
+          "why": "Os dados ficam no aparelho; só os pesos/gradientes atualizados sobem para a agregação."
+        },
+        {
+          "type": "open",
+          "q": "Numa fábrica com 500 sensores de vibração, distribui as funções entre **edge, fog e cloud**: parar a máquina ao detectar falha, calcular estatísticas por linha de produção e treinar o modelo de detecção de falhas.",
+          "answer": "**Edge** (no controlador da máquina): **parar a máquina** ao detectar a anomalia, porque precisa de milissegundos e não pode depender da rede. **Fog** (servidor/gateway da fábrica): agregar as leituras dos sensores e calcular **estatísticas por linha**, mostrando painéis locais e enviando só resumos à nuvem. **Cloud**: **treinar o modelo** com o histórico de todas as fábricas, que exige muito processamento e armazenamento, e depois distribuir o modelo atualizado para a borda."
+        }
+      ]
+    },
+    {
+      "id": "revisao-19",
+      "title": "Tema 10: Frameworks de Big Data — questões do professor",
+      "explain": "O ecossistema Hadoop em três camadas: **armazenamento** (HDFS: NameNode, DataNodes, blocos grandes, replicação por rack), **processamento** (MapReduce: map → shuffle e sort → reduce) e **gerência de recursos** (YARN, que permitiu rodar outros motores como o Spark no mesmo cluster). Por fim, os limites: MapReduce é lento para algoritmos iterativos e o HDFS não lida bem com arquivos pequenos nem com escrita aleatória.\n\nPrincípio que amarra tudo: **mover a computação até os dados** (localidade), porque mover terabytes pela rede é o gargalo.\n\nNos slides: Big Data, MapReduce e Hadoop, bloco 2 (O modelo MapReduce e o fluxo split, map, shuffle, reduce), bloco 3 (Arquitetura do Hadoop (YARN) e mecanismos de controle), bloco 4 (Stragglers, tarefas especulativas, prefetch e ecossistema), bloco 5 (HDFS: blocos, NameNode, DataNodes e replicação por rack) e bloco 7 (Programando MapReduce: o WordCount); IoT, Fog e Edge, bloco 25 (cita Spark, Spark Streaming e Spark SQL).",
+      "trap": "- O **Secondary NameNode não é backup a quente** do NameNode: ele só faz checkpoint (junta fsimage e edit log).\n- O NameNode guarda **metadados**, não dados: os blocos passam direto entre cliente e DataNodes.\n- Réplicas padrão: **3**, uma no nó local e **duas num outro rack** (em nós diferentes).\n- O Spark **não substitui o HDFS**: costuma ler do próprio HDFS e rodar sob o YARN.",
+      "check": [
+        {
+          "type": "open",
+          "q": "**Questão 10.1.** Descreva a arquitetura mestre-escravo do HDFS, detalhando as funções específicas do NameNode, do Secondary NameNode e dos DataNodes. Explique também como o HDFS gerencia o particionamento de arquivos em blocos de tamanho fixo (geralmente 128 MB ou 256 MB) e como a política de replicação garante a tolerância a falhas e a localidade dos dados.",
+          "answer": "**Mestre: NameNode.** Guarda os **metadados**: árvore de diretórios, permissões, **quais blocos formam cada arquivo** e **em quais DataNodes** está cada réplica. Mantém isso em memória, com uma imagem (fsimage) e um log de alterações (edit log) em disco. Não transporta dados: o cliente pergunta onde estão os blocos e lê/escreve **direto nos DataNodes**.\n\n**Escravos: DataNodes.** Armazenam os blocos no disco local, atendem leituras e escritas e enviam ao NameNode **heartbeats** (estou vivo) e **block reports** (quais blocos tenho).\n\nComplemento (os slides não detalham): **Secondary NameNode.** Periodicamente pega o fsimage e o edit log, **funde os dois** num novo fsimage (checkpoint) e devolve, para o log não crescer sem fim e o reinício ser rápido. **Não** assume no lugar do NameNode se ele cair (alta disponibilidade usa um Standby NameNode no Hadoop 2+).\n\n**Blocos.** Cada arquivo é cortado em **blocos de tamanho fixo** (128 MB por padrão), espalhados por vários DataNodes. Bloco grande reduz metadados no NameNode e o custo de busca no disco, favorece leitura sequencial e permite que **cada bloco seja processado por uma tarefa map** em paralelo.\n\n**Replicação.** Cada bloco tem, por padrão, **3 réplicas**: a 1ª no nó do escritor (ou um nó local), a 2ª e a 3ª em **dois nós de outro rack**. Assim sobrevive à queda de um nó e até de um **rack inteiro**, sem pagar tráfego entre racks em todas as réplicas. Se um DataNode para de mandar heartbeat, o NameNode **re-replica** os blocos dele. As réplicas também dão **localidade**: o escalonador tenta rodar a tarefa num nó (ou rack) que já tem o bloco."
+        },
+        {
+          "type": "open",
+          "q": "**Questão 10.2.** Explique o fluxo de execução de um trabalho MapReduce, descrevendo o papel das funções Map e Reduce, bem como o impacto de desempenho causado pela fase de Shuffle na rede do cluster. Em seguida, esclareça como a introdução do YARN dissociou o gerenciamento de recursos do modelo de processamento, permitindo que outros frameworks (como o Apache Spark) compartilhassem o mesmo cluster HDFS.",
+          "answer": "**Fluxo.**\n1. **Split**: a entrada no HDFS é dividida em partes (em geral um bloco cada).\n2. **Map**: uma tarefa por split, de preferência **no nó que tem o bloco**. A função map lê registros e emite pares **(chave, valor)**. Ex. WordCount: para cada palavra emite (palavra, 1).\n3. (Opcional) **Combiner**: pré-soma local, reduzindo o que vai para a rede.\n4. **Shuffle e sort**: os pares são **particionados por chave** (todos os valores de uma chave vão para o mesmo reducer), transferidos pela rede e **ordenados/agrupados**.\n5. **Reduce**: recebe (chave, lista de valores) e produz o resultado. Ex.: (palavra, soma). A saída vai para o HDFS.\n\n**Impacto do shuffle.** É a única fase em que praticamente **todos os nós trocam dados com todos** (comunicação todos-para-todos). Envolve escrever as saídas dos maps em disco, transferir pela rede e ordenar: costuma ser o **gargalo** do job, saturando a rede e os discos. Combiner, compressão e boa escolha de chaves reduzem esse custo. O reduce só começa de fato depois que os maps terminam, e um map lento (**straggler**) atrasa tudo; daí as tarefas especulativas.\n\n**YARN.** No Hadoop 1, o JobTracker fazia **duas coisas**: gerenciar recursos do cluster e coordenar jobs MapReduce; só rodava MapReduce. O YARN separa: um **ResourceManager** global só aloca **contêineres** (CPU e memória), os **NodeManagers** os executam em cada nó, e **cada aplicação tem seu ApplicationMaster**, que negocia contêineres e coordena suas tarefas. Como o gerenciador não sabe nada de MapReduce, **qualquer framework** que implemente um ApplicationMaster (Spark, Tez, Flink) roda no mesmo cluster, sobre os mesmos dados do HDFS."
+        },
+        {
+          "type": "open",
+          "q": "**Questão 10.3.** Compare as limitações de desempenho do processamento em lote (batch) via MapReduce no Hadoop com a abordagem de processamento em memória do Apache Spark (utilizando RDDs/DataFrames) sobre o mesmo sistema de arquivos HDFS. Aponte ainda as restrições do HDFS quanto ao armazenamento de milhões de arquivos pequenos (small files problem) e ao suporte a operações de modificação aleatória de registros.",
+          "answer": "Complemento (os slides só citam o Spark; o resto vem da documentação do Spark e do Hadoop):\n\n**MapReduce.** Cada job lê do HDFS, grava as saídas intermediárias **em disco**, passa pelo shuffle e grava o resultado **de volta no HDFS**. Um algoritmo **iterativo** (k-means, PageRank, gradiente) vira uma **cadeia de jobs**, e cada iteração relê e regrava tudo em disco, com replicação. Somado ao custo de subir tarefas, a latência é de minutos: ruim para ML e consultas interativas.\n\n**Spark.** Representa os dados como **RDDs/DataFrames** particionados e imutáveis, e o programa como um **DAG** de transformações avaliadas de forma **preguiçosa** (só executa numa ação). Os dados intermediários ficam **em memória** (cache/persist) entre etapas e iterações; o disco só é usado no shuffle ou quando a memória não basta. A tolerância a falhas vem da **linhagem**: uma partição perdida é **recomputada** a partir das transformações, sem replicar os intermediários. Resultado: iterativos ficam muitas vezes mais rápidos, e o Spark continua **lendo e gravando no mesmo HDFS**, rodando sob o YARN.\n\n**Arquivos pequenos.** Cada arquivo, diretório e bloco ocupa **~150 bytes na memória do NameNode**; milhões de arquivos pequenos esgotam a memória dele, que é um só. Além disso, cada arquivo vira pelo menos uma tarefa map, gerando milhares de tarefas curtas com mais overhead que trabalho. Solução: agrupar (SequenceFile, HAR, formatos colunares).\n\n**Modificação aleatória.** O HDFS é **escreva uma vez, leia muitas**: permite criar e **acrescentar no fim** (append), mas **não alterar um registro no meio** do arquivo. Atualizar exige reescrever o arquivo; para acesso aleatório por chave usa-se HBase sobre o HDFS."
+        }
+      ]
+    },
+    {
+      "id": "revisao-20",
+      "title": "Tema 10: Frameworks de Big Data — variações",
+      "explain": "Variações comuns: simular o WordCount numa frase, perguntar onde ficam as 3 réplicas de um bloco, o que acontece quando um DataNode cai, o que é um straggler e a tarefa especulativa, ou por que o Spark é mais rápido em algoritmos iterativos.",
+      "check": [
+        {
+          "type": "open",
+          "q": "Simula o WordCount para as linhas \"a b a\" (map 1) e \"b c\" (map 2): o que cada map emite, o que cada reducer recebe após o shuffle e a saída final.",
+          "answer": "**Map 1** emite (a,1), (b,1), (a,1). **Map 2** emite (b,1), (c,1). **Shuffle e sort** agrupam por chave: a → [1,1]; b → [1,1]; c → [1] (cada chave vai inteira para um único reducer). **Reduce** soma: (a,2), (b,2), (c,1). Com um combiner, o map 1 já mandaria (a,2), (b,1), reduzindo o tráfego do shuffle."
+        },
+        {
+          "type": "mc",
+          "q": "Com fator de replicação 3 e a política padrão do HDFS, onde ficam as réplicas de um bloco gravado a partir do nó N1 do rack R1?",
+          "options": [
+            "As três em N1",
+            "Três nós diferentes do rack R1",
+            "Uma em N1 e duas em nós diferentes de um outro rack",
+            "Uma em cada um de três racks diferentes"
+          ],
+          "answer": 2,
+          "why": "A primeira réplica fica no nó local; as outras duas vão para dois nós de um rack remoto. Tolera a perda de um rack inteiro e economiza tráfego entre racks em relação a três racks."
+        },
+        {
+          "type": "mc",
+          "q": "Uma tarefa map está muito mais lenta que as outras por causa de um disco ruim. O que o Hadoop faz?",
+          "options": [
+            "Aborta o job inteiro",
+            "Lança uma cópia especulativa da tarefa em outro nó e usa a que terminar primeiro",
+            "Espera indefinidamente",
+            "Reinicia o NameNode"
+          ],
+          "answer": 1,
+          "why": "Essa tarefa é um straggler. A execução especulativa roda uma cópia em outro nó; a primeira a terminar vale e a outra é descartada."
+        },
+        {
+          "type": "mc",
+          "q": "Por que um k-means com 20 iterações tende a ser muito mais rápido no Spark que no MapReduce?",
+          "options": [
+            "O Spark não lê do HDFS",
+            "O Spark mantém os dados em memória entre as iterações, em vez de gravar e reler do disco a cada job",
+            "O MapReduce não consegue rodar algoritmos iterativos",
+            "O Spark dispensa o shuffle"
+          ],
+          "answer": 1,
+          "why": "No MapReduce cada iteração é um job que relê e regrava no HDFS. O Spark faz cache do RDD/DataFrame em memória e reaproveita nas iterações. Ele também tem shuffle e também lê do HDFS."
+        }
+      ]
+    }
+  ],
+  "final": []
+}

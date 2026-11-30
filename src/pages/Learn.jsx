@@ -88,10 +88,10 @@ export default function Learn({ abrir = null }) {
         {c.sections.map((s, i) => (
           <li key={s.id} className={i === si ? 'on' : ''}>
             <button className="link" onClick={() => open(deck.id, i)}>{prog.done[s.id] ? '✓ ' : ''}{s.title}</button>
-            <span className="muted small"> p. {s.pages[0]}–{s.pages[1]}</span>
+            {s.pages && <span className="muted small"> p. {s.pages[0]}–{s.pages[1]}</span>}
           </li>
         ))}
-        <li className={si === 'final' ? 'on' : ''}><button className="link" onClick={() => open(deck.id, 'final')}>★ Questões de prova</button></li>
+        {c.final.length > 0 && <li className={si === 'final' ? 'on' : ''}><button className="link" onClick={() => open(deck.id, 'final')}>★ Questões de prova</button></li>}
       </ol>
     </details>
   )
@@ -114,19 +114,20 @@ export default function Learn({ abrir = null }) {
   const s = c.sections[si]
   const done = !!prog.done[s.id]
   const respondeu = s.check.every((_, i) => prog.q[qKey(s.id, i)])
-  const next = () => open(deck.id, si + 1 < c.sections.length ? si + 1 : 'final')
+  // Depois do último bloco: Questões de prova, ou o roteiro se o deck não tem (questionário de revisão)
+  const next = () => si + 1 < c.sections.length ? open(deck.id, si + 1) : c.final.length ? open(deck.id, 'final') : setView({ deck: null })
   return (
     <div className="aprender">
       {back}{blocos}
       <div className="card destaque">
         <p className="muted small">{deck.title} · bloco {si + 1} de {c.sections.length}</p>
         <h2>{s.title}</h2>
-        <p className="small"><span className="chip">Slides: {deck.title}, p. {s.pages[0]}–{s.pages[1]}</span></p>
+        {s.pages && <p className="small"><span className="chip">Slides: {deck.title}, p. {s.pages[0]}–{s.pages[1]}</span></p>}
       </div>
-      {SLIDES_BASE && <Slides key={s.id} deck={deck.id} pages={s.pages} />}
+      {SLIDES_BASE && s.pages && <Slides key={s.id} deck={deck.id} pages={s.pages} />}
       <div className="card"><h3>Explicação</h3><Md text={s.explain} /></div>
-      <div className="card exemplo"><h3>Exemplo</h3><Md text={s.example} /></div>
-      <div className="card pegadinha"><h3>Pegadinha de prova</h3><Md text={s.trap} /></div>
+      {s.example && <div className="card exemplo"><h3>Exemplo</h3><Md text={s.example} /></div>}
+      {s.trap && <div className="card pegadinha"><h3>Pegadinha de prova</h3><Md text={s.trap} /></div>}
       <h3 className="secao">Checagem: responde sem olhar</h3>
       {s.check.map((q, i) => <Check key={qKey(s.id, i)} k={qKey(s.id, i)} q={q} prev={prog.q[qKey(s.id, i)]} rate={rate} />)}
       {erroSalvar && <p className="error" role="alert">{erroSalvar}</p>}
@@ -162,7 +163,7 @@ function Roteiro({ prog, open, review }) {
             <button key={d.id} className="card deck" onClick={() => open(d.id)}>
               <span className={d === hoje ? 'chip' : 'chip amarelo'}>{d === hoje ? `Hoje · ${d.day}` : d.day}</span>
               <b>{d.title}</b>
-              <span className="muted small">{d.pages} páginas · {n}/{d.blocks} blocos</span>
+              <span className="muted small">{d.pages ? `${d.pages} páginas` : 'Questões do professor e variações'} · {n}/{d.blocks} blocos</span>
               <span className="bar"><span style={{ width: `${Math.round(n / d.blocks * 100)}%` }} /></span>
             </button>
           )
