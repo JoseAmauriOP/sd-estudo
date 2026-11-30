@@ -123,10 +123,14 @@ export default function Learn({ abrir = null }) {
         <h2>{s.title}</h2>
         <p className="small"><span className="chip">Slides: {deck.title}, p. {s.pages[0]}–{s.pages[1]}</span></p>
       </div>
-      {SLIDES_BASE && <Slides key={s.id} deck={deck.id} pages={s.pages} />}
-      <div className="card"><h3>Explicação</h3><Md text={s.explain} /></div>
-      <div className="card exemplo"><h3>Exemplo</h3><Md text={s.example} /></div>
-      <div className="card pegadinha"><h3>Pegadinha de prova</h3><Md text={s.trap} /></div>
+      <div className={SLIDES_BASE ? 'split' : ''}>
+        {SLIDES_BASE && <Slides key={s.id} deck={deck.id} pages={s.pages} />}
+        <div>
+          <div className="card"><h3>Explicação</h3><Md text={s.explain} /></div>
+          <div className="card exemplo"><h3>Exemplo</h3><Md text={s.example} /></div>
+          <div className="card pegadinha"><h3>Pegadinha de prova</h3><Md text={s.trap} /></div>
+        </div>
+      </div>
       <h3 className="secao">Checagem: responde sem olhar</h3>
       {s.check.map((q, i) => <Check key={qKey(s.id, i)} k={qKey(s.id, i)} q={q} prev={prog.q[qKey(s.id, i)]} rate={rate} />)}
       {erroSalvar && <p className="error" role="alert">{erroSalvar}</p>}
@@ -216,18 +220,35 @@ function Check({ k, q, prev, rate }) {
   )
 }
 
-// Prévia das páginas do bloco. Só aparece quando as imagens estão publicadas (SLIDES_BASE, ver issue #9).
+// Páginas do slide do bloco, ao lado da explicação. Setas do teclado passam as páginas (fora de campos de texto).
 function Slides({ deck, pages: [a, b] }) {
   const [pg, setPg] = useState(a)
-  const src = n => `${SLIDES_BASE}/${deck}/${String(n).padStart(3, '0')}.jpg`
+  const src = n => `${SLIDES_BASE}/${deck}/${String(n).padStart(3, '0')}.webp`
+  const go = n => setPg(Math.min(Math.max(n, a), b))
+  useEffect(() => {
+    if (pg < b) new Image().src = src(pg + 1) // pré-carrega a próxima página
+    const onKey = e => {
+      if (/TEXTAREA|INPUT/.test(document.activeElement?.tagName)) return
+      if (e.key === 'ArrowRight') go(pg + 1)
+      if (e.key === 'ArrowLeft') go(pg - 1)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+  const pages = Array.from({ length: b - a + 1 }, (_, i) => a + i)
   return (
     <div className="card slides">
-      <img src={src(pg)} alt={`Slide, página ${pg}`} />
+      <img src={src(pg)} alt={`Slide, página ${pg}`} width="1100" height="825" />
       <div className="row">
-        <button className="ghost" disabled={pg === a} onClick={() => setPg(pg - 1)} aria-label="Página anterior">←</button>
+        <button className="ghost" disabled={pg === a} onClick={() => go(pg - 1)} aria-label="Página anterior">←</button>
         <span className="small">página <b>{pg}</b> ({pg - a + 1} de {b - a + 1} do bloco)</span>
-        <button className="ghost" disabled={pg === b} onClick={() => setPg(pg + 1)} aria-label="Próxima página">→</button>
+        <button className="ghost" disabled={pg === b} onClick={() => go(pg + 1)} aria-label="Próxima página">→</button>
       </div>
+      {pages.length > 1 && (
+        <div className="paginas">
+          {pages.map(n => <button key={n} className={n === pg ? 'on' : ''} onClick={() => go(n)} aria-label={`Página ${n}`}>{n}</button>)}
+        </div>
+      )}
     </div>
   )
 }

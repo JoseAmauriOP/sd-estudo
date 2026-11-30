@@ -214,6 +214,10 @@ test('aprender: checagem libera o bloco e o progresso volta noutra sessão', asy
   await login(page, 'Iris')
   await nav(page, 'Aprender')
   await page.getByRole('button', { name: /Programação MPI/ }).click()
+  const slide = page.getByRole('img', { name: /Slide, página 1/ })
+  await slide.waitFor()
+  await page.waitForFunction(() => document.querySelector('.slides img')?.complete)
+  assert(await slide.evaluate(i => i.naturalWidth > 0), 'imagem do slide carregou')
   await page.getByRole('button', { name: 'Pular bloco' }).waitFor()
   for (const card of await page.locator('.check').all()) {
     if (await card.locator('.opcoes').count()) await card.locator('.opcoes button').first().click()
