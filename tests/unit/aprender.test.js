@@ -11,13 +11,17 @@ describe('conteúdo da aba Aprender', () => {
   it.each(decks.map(d => [d.id, d]))('%s: blocos cobrem todas as páginas e estão completos', async (_id, d) => {
     const c = await loadDeck(d.id)
     expect(c.sections.length).toBe(d.blocks)
+    // Deck sem páginas (questionário de revisão) não segue um PDF: só exige título, explicação e checagem
+    const slides = !!d.pages
     let next = 1
     c.sections.forEach((s, i) => {
       expect(s.id).toBe(`${d.id}-${String(i + 1).padStart(2, '0')}`)
-      expect(s.pages[0], `${s.id} começa onde o anterior terminou`).toBe(next)
-      expect(s.pages[1]).toBeGreaterThanOrEqual(s.pages[0])
-      next = s.pages[1] + 1
-      for (const f of ['title', 'explain', 'example', 'trap']) expect(s[f]?.trim(), `${s.id}.${f}`).toBeTruthy()
+      if (slides) {
+        expect(s.pages[0], `${s.id} começa onde o anterior terminou`).toBe(next)
+        expect(s.pages[1]).toBeGreaterThanOrEqual(s.pages[0])
+        next = s.pages[1] + 1
+      } else expect(s.pages, `${s.id} sem páginas`).toBeUndefined()
+      for (const f of slides ? ['title', 'explain', 'example', 'trap'] : ['title', 'explain']) expect(s[f]?.trim(), `${s.id}.${f}`).toBeTruthy()
       expect(s.check.length).toBeGreaterThanOrEqual(2)
       expect(s.check.length).toBeLessThanOrEqual(4)
       for (const q of s.check) {
@@ -28,11 +32,20 @@ describe('conteúdo da aba Aprender', () => {
         } else expect(q.answer).toBeTruthy()
       }
     })
-    expect(next - 1, 'último bloco termina na última página').toBe(d.pages)
-    expect(c.final.length).toBeGreaterThanOrEqual(4)
+    if (slides) {
+      expect(next - 1, 'último bloco termina na última página').toBe(d.pages)
+      expect(c.final.length).toBeGreaterThanOrEqual(4)
+    }
     for (const q of c.final) expect(q.q && q.answer).toBeTruthy()
     // Padrão do projeto: tratar o aluno por "tu"
     expect(JSON.stringify(c)).not.toMatch(/\bvocê/i)
+  })
+
+  it('questionário de revisão traz as 28 questões do professor, na ordem', async () => {
+    const c = await loadDeck('revisao')
+    const nums = c.sections.flatMap(s => s.check.map(q => q.q.match(/^\*\*Questão (\d+\.\d)\.\*\*/)?.[1]).filter(Boolean))
+    const esperado = [2, 3, 3, 3, 3, 3, 3, 3, 3, 3].flatMap((n, t) => Array.from({ length: n }, (_, i) => `${t + 1}.${i + 1}`))
+    expect(nums).toEqual(esperado)
   })
 
   it('revisar lista só o que foi marcado como errei ou parcial', async () => {
@@ -52,6 +65,7 @@ describe('deckDoDia', () => {
     expect(deckDoDia('2026-11-30').id).toBe('intro')
     expect(deckDoDia('2026-12-01').id).toBe('pthreads')
     expect(deckDoDia('2026-12-05').id).toBe('iot')
-    expect(deckDoDia('2026-12-06')).toBeNull()
+    expect(deckDoDia('2026-12-06').id).toBe('revisao')
+    expect(deckDoDia('2026-12-07')).toBeNull()
   })
 })

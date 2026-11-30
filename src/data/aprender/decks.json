@@ -47,5 +47,11 @@
     "pages": 149,
     "day": "05/12",
     "blocks": 25
+  },
+  {
+    "id": "revisao",
+    "title": "Questionário de revisão do professor",
+    "day": "06/12",
+    "blocks": 20
   }
 ]
